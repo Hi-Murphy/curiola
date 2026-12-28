@@ -1,8 +1,16 @@
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import { loadContent } from '../src/content/load.js';
 import { listRoutes, routeFromPath } from '../src/pages/routes.js';
 import { renderPage } from '../src/pages/render.js';
 import { buildPageFiles, entryAssets } from '../src/pages/emit.js';
+
+/** True for URLs under the base that could be a page (no file extension other than .html). */
+function isPageUrl(pathname, base) {
+  if (pathname !== base.replace(/\/$/, '') && !pathname.startsWith(base)) return false;
+  const last = pathname.split('/').pop();
+  const dot = last.lastIndexOf('.');
+  return dot === -1 || last.slice(dot) === '.html';
+}
 
 /** Serves route pages in dev and writes them as static files on build. */
 export function curiolaPages({ contentDir = resolve('content'), entry = 'src/main.js' } = {}) {
@@ -14,13 +22,17 @@ export function curiolaPages({ contentDir = resolve('content'), entry = 'src/mai
     },
     configureServer(server) {
       server.watcher.add(contentDir);
-      server.watcher.on('change', (file) => {
-        if (file.startsWith(contentDir)) server.ws.send({ type: 'full-reload' });
-      });
+      const reload = (file) => {
+        if (file.startsWith(contentDir + sep)) server.ws.send({ type: 'full-reload' });
+      };
+      server.watcher.on('add', reload);
+      server.watcher.on('unlink', reload);
+      server.watcher.on('change', reload);
       server.middlewares.use(async (req, res, next) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') return next();
         try {
           const { pathname } = new URL(req.url, 'http://localhost');
+          if (!isPageUrl(pathname, base)) return next();
           const content = loadContent(contentDir);
           const route = routeFromPath(pathname, listRoutes(content), base);
           if (!route) return next();
