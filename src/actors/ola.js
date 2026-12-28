@@ -1,4 +1,5 @@
 // Ola the owl, approved model v5.1 (docs/prototypes/owl5.js). Built ~1.1 units tall, facing +z.
+// Note: body, eye and wing colours come from shaders/vertex colours, so soften() only affects the beak and kit.
 import * as THREE from 'three';
 import { goggles, belt, backpack, boot, mesh, group, mat } from './kit.js';
 
@@ -72,6 +73,7 @@ col = mix(col, tan, face);
 col = mix(col, vec3(0.75, 0.52, 0.3), clamp(${marks}, 0.0, 1.0) * step(0.0, q.z) * (1.0 - face));
 diffuseColor.rgb = pow(col, vec3(2.2));`);
   };
+  m.customProgramCacheKey = () => 'ola-feather';
   return m;
 }
 
@@ -98,6 +100,7 @@ col = mix(col, vec3(1.0), clamp(sparkle, 0.0, 1.0));
 diffuseColor.rgb = pow(col, vec3(2.2));`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(clamp(sparkle, 0.0, 1.0)) * 0.5;');
   };
+  m.customProgramCacheKey = () => (closed ? 'ola-eye-closed' : 'ola-eye-open');
   return m;
 }
 

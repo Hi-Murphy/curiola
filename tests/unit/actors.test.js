@@ -24,6 +24,22 @@ describe('createOla', () => {
     expect(createOla().userData.pose).toBe('idle');
   });
 
+  it('gives open and closed eyes different shader cache keys', () => {
+    const eyeKey = (pose) => {
+      let key;
+      createOla({ pose }).traverse((o) => {
+        const k = o.isMesh && o.material.customProgramCacheKey?.();
+        if (typeof k === 'string' && k.startsWith('ola-eye')) key = k;
+      });
+      return key;
+    };
+    const rest = eyeKey('rest');
+    const idle = eyeKey('idle');
+    expect(rest).toBeDefined();
+    expect(idle).toBeDefined();
+    expect(rest).not.toBe(idle);
+  });
+
   it('rejects unknown poses', () => {
     expect(() => createOla({ pose: 'dance' })).toThrow(/Unknown Ola pose "dance"/);
   });
