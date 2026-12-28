@@ -46,7 +46,7 @@ describe('loadContent', () => {
     const t = volcano();
     t.cards = t.cards.slice(0, 2);
     write({ things: [t] });
-    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/cards/);
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/cards must NOT have fewer than 3 items/);
   });
 
   it('rejects invalid JSON', () => {
@@ -79,6 +79,17 @@ describe('loadContent', () => {
   it('rejects an open section with no things', () => {
     write({ sections: [{ ...nature(), things: [] }], things: [] });
     expect(() => loadContent(dir)).toThrow(/open section "nature" has no things/);
+  });
+
+  it('rejects missing sections and things folders', () => {
+    const missing = join(dir, 'nope');
+    expect(() => loadContent(missing)).toThrow(/sections\/: missing folder/);
+    expect(() => loadContent(missing)).toThrow(/things\/: missing folder/);
+  });
+
+  it('names an unknown key', () => {
+    write({ things: [{ ...volcano(), sayItt: 'oops' }] });
+    expect(() => loadContent(dir)).toThrow(/must NOT have additional properties "sayItt"/);
   });
 
   it('reports every problem at once', () => {

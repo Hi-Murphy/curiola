@@ -10,10 +10,20 @@ const ajv = new Ajv({ allErrors: true });
 const validateSection = ajv.compile(readSchema('section'));
 const validateThing = ajv.compile(readSchema('thing'));
 
+function describeError(e) {
+  let text = `${e.instancePath || '/'} ${e.message}`;
+  if (e.params.additionalProperty) text += ` "${e.params.additionalProperty}"`;
+  if (e.params.allowedValues) text += ` (${e.params.allowedValues.join(', ')})`;
+  return text;
+}
+
 function readFolder(root, folder, validate, key, errors) {
   const out = {};
   const dir = join(root, folder);
-  if (!existsSync(dir)) return out;
+  if (!existsSync(dir)) {
+    errors.push(`${folder}/: missing folder`);
+    return out;
+  }
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
     const file = `${folder}/${name}`;
     let data;
@@ -24,7 +34,7 @@ function readFolder(root, folder, validate, key, errors) {
       continue;
     }
     if (!validate(data)) {
-      for (const e of validate.errors) errors.push(`${file}: ${e.instancePath || '/'} ${e.message}`);
+      for (const e of validate.errors) errors.push(`${file}: ${describeError(e)}`);
       continue;
     }
     if (data[key] !== basename(name, '.json')) {
