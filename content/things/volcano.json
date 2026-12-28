@@ -1,0 +1,35 @@
+{
+  "slug": "volcano",
+  "name": "Volcano",
+  "emoji": "🌋",
+  "section": "nature",
+  "sayIt": "vol·CAY·no",
+  "description": "What is a volcano? Make one erupt, peek inside and find out where lava comes from. A 3D encyclopedia page for kids.",
+  "lead": "A volcano is a mountain with a hole on top. Deep down it’s so hot that rock melts. When the melted rock pushes out, the volcano erupts!",
+  "didYouKnow": "Under the ground, melted rock is called magma. When it comes out, it’s called lava.",
+  "cards": [
+    { "icon": "🔥", "title": "Super hot", "text": "Lava is hotter than an oven" },
+    { "icon": "⛰️", "title": "It grows", "text": "Each eruption adds a new layer" },
+    { "icon": "🪐", "title": "Biggest one", "text": "is on the planet Mars" }
+  ],
+  "toy": { "label": "Erupt!", "icon": "🌋" },
+  "inside": [
+    { "title": "Magma", "text": "Deep underground, rock gets so hot it melts. That’s magma." },
+    { "title": "The pipe", "text": "Magma is lighter than rock, so it pushes up the pipe." },
+    { "title": "Lava!", "text": "It bursts out the top as lava. Each time, the mountain grows!" }
+  ],
+  "quiz": {
+    "question": "Under the ground, melted rock is called…",
+    "options": ["Magma", "Lava", "Sand"],
+    "answer": 0,
+    "hint": "It starts with the letter M."
+  },
+  "grownUps": "Ask “Where does the lava come from?” then open Look inside together.",
+  "next": [],
+  "island": { "x": -1.6, "z": -1.4 },
+  "sources": [
+    { "name": "USGS Volcano Hazards Program", "url": "https://www.usgs.gov/programs/VHP" },
+    { "name": "Smithsonian Global Volcanism Program", "url": "https://volcano.si.edu/" },
+    { "name": "NASA Science: Mars", "url": "https://science.nasa.gov/mars/" }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug", "name", "emoji", "section", "sayIt", "description", "lead", "didYouKnow",
+    "cards", "toy", "inside", "quiz", "grownUps", "next", "island", "sources"
+  ],
+  "definitions": {
+    "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "text": { "type": "string", "minLength": 1 }
+  },
+  "properties": {
+    "slug": { "$ref": "#/definitions/slug" },
+    "name": { "$ref": "#/definitions/text" },
+    "emoji": { "$ref": "#/definitions/text" },
+    "section": { "$ref": "#/definitions/slug" },
+    "sayIt": { "$ref": "#/definitions/text" },
+    "description": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "lead": { "$ref": "#/definitions/text" },
+    "didYouKnow": { "$ref": "#/definitions/text" },
+    "cards": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["icon", "title", "text"],
+        "properties": {
+          "icon": { "$ref": "#/definitions/text" },
+          "title": { "$ref": "#/definitions/text" },
+          "text": { "$ref": "#/definitions/text" }
+        }
+      }
+    },
+    "toy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "icon"],
+      "properties": {
+        "label": { "$ref": "#/definitions/text" },
+        "icon": { "$ref": "#/definitions/text" }
+      }
+    },
+    "inside": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "text"],
+        "properties": {
+          "title": { "$ref": "#/definitions/text" },
+          "text": { "$ref": "#/definitions/text" }
+        }
+      }
+    },
+    "quiz": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "options", "answer", "hint"],
+      "properties": {
+        "question": { "$ref": "#/definitions/text" },
+        "options": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/definitions/text" } },
+        "answer": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "hint": { "$ref": "#/definitions/text" }
+      }
+    },
+    "grownUps": { "$ref": "#/definitions/text" },
+    "next": { "type": "array", "maxItems": 3, "uniqueItems": true, "items": { "$ref": "#/definitions/slug" } },
+    "island": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "properties": {
+        "x": { "type": "number" },
+        "z": { "type": "number" },
+        "dock": { "$ref": "#/definitions/slug" }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "url"],
+        "properties": {
+          "name": { "$ref": "#/definitions/text" },
+          "url": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    }
+  }
+}
