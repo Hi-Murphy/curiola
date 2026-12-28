@@ -1,0 +1,223 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Volcano — Curiola</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+  :root { --ink: #2b3a55; --ink2: #6b7690; --cream: #fffdf8; --paper: #fbf6ec; --line: #eee4d3; --coral: #ee8a5e; --coral-d: #cf6f45; --leaf: #5fae7a; --leaf-bg: #e4f2e7; --sun: #f4c455; --sun-bg: #fff3cf; }
+  body.thing { background: var(--paper); color: var(--ink); }
+  .thing .bar { background: var(--paper); border-bottom: 2px solid var(--line); }
+  .logo { color: var(--ink); }
+  .logo-mark { background: var(--coral); box-shadow: 0 4px 0 var(--coral-d); }
+  .crumbs { color: var(--ink2); font-size: 15px; } .crumbs b { color: var(--ink); }
+  .pill { background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 rgba(43,58,85,.12); }
+  .pill.back { background: var(--leaf); color: #fff; box-shadow: 0 3px 0 #4a8f62; }
+  .stage { background: linear-gradient(#bfe1f0 0%, #e3f1ee 70%, #f2efe2 100%); }
+  .inside .stage { background: linear-gradient(#cfe6f0 0%, #eef3ec 60%, #f3ede0 100%); }
+  .stage .spin { color: var(--ink2); background: rgba(255,253,248,.85); }
+  .ctl { background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 rgba(43,58,85,.14); font-size: 15px; padding: 11px 16px; }
+  .ctl.on { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #1c2840; }
+  .bigbtn { white-space: nowrap; position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  .erupt { background: var(--coral); color: #fff; font-size: 21px; font-weight: 900; padding: 14px 28px; border-radius: 999px; box-shadow: 0 5px 0 var(--coral-d); }
+  .meter { position: absolute; left: 22px; top: 70px; width: 70px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .meter .tube { width: 32px; height: 220px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px #eadbc6; position: relative; overflow: hidden; }
+  .meter .fill { position: absolute; left: 5px; right: 5px; bottom: 5px; height: 88%; border-radius: 999px; background: linear-gradient(#e9775a, var(--coral) 45%, var(--sun)); }
+  .meter b { font-size: 12px; color: var(--ink2); font-weight: 800; letter-spacing: .4px; }
+  .meter .face { font-size: 26px; }
+  .tapfast { position: absolute; left: 6px; top: 372px; width: 110px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--ink2); line-height: 1.3; }
+  .boom { position: absolute; left: 96px; top: 58px; background: var(--sun); color: var(--ink); font-weight: 900; font-size: 22px; padding: 6px 14px; border-radius: 14px; transform: rotate(-8deg); box-shadow: 0 4px 0 #d3a43b; }
+  .bubble { position: absolute; background: var(--cream); color: var(--ink); font-weight: 800; font-size: 16px; padding: 10px 14px; border-radius: 16px; box-shadow: 0 4px 14px rgba(43,58,85,.18); white-space: nowrap; }
+  .bubble.r::before { left: 14%; }
+  .bubble::before { content: ""; position: absolute; left: 70%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+  .facts { padding-top: 4px; }
+  .kicker { color: #3f8a5a; background: var(--leaf-bg); }
+  .facts h1 { font-size: 52px; margin: 8px 0 0; }
+  .say { color: var(--ink2); } .say b { color: var(--coral-d); }
+  .say .spk { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cream); box-shadow: 0 2px 0 rgba(43,58,85,.12); margin-left: 6px; font-size: 15px; }
+  .lead { font-size: 20px; line-height: 1.5; margin: 12px 0 14px; color: var(--ink); }
+  .dyk { background: var(--sun-bg); color: var(--ink); margin-bottom: 14px; }
+  .pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .pic { background: var(--cream); border: 2px solid var(--line); border-radius: 18px; padding: 10px 12px; text-align: center; }
+  .pic .e { font-size: 34px; line-height: 1.1; }
+  .pic b { display: block; font-size: 15px; margin-top: 4px; }
+  .pic span { display: block; font-size: 13px; color: var(--ink2); font-weight: 600; line-height: 1.3; }
+  .sticker { display: flex; align-items: center; gap: 12px; background: var(--leaf-bg); border-radius: 18px; padding: 10px 14px; font-weight: 800; font-size: 15px; }
+  .sticker .s { font-size: 30px; background: var(--cream); width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; box-shadow: 0 3px 0 rgba(43,58,85,.1); transform: rotate(-6deg); }
+  .sticker small { color: var(--ink2); font-weight: 700; }
+  .nextup { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-weight: 800; font-size: 14px; color: var(--ink2); }
+  .nextup span { background: var(--cream); border: 2px solid var(--line); color: var(--ink); padding: 7px 12px; border-radius: 99px; font-size: 14px; }
+  .grown { margin-top: 12px; border: 2px dashed #e2d6c2; border-radius: 16px; padding: 10px 14px; font-size: 14px; color: var(--ink2); line-height: 1.45; }
+  .grown b { color: var(--ink); }
+  /* inside */
+  .num { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: var(--cream); border: 3px solid var(--ink); display: grid; place-items: center; font-weight: 900; font-size: 16px; color: var(--ink); transform: translate(-50%, -50%); box-shadow: 0 3px 0 rgba(43,58,85,.2); }
+  .lbl { position: absolute; background: var(--cream); color: var(--ink); font-weight: 800; font-size: 16px; padding: 7px 12px; border-radius: 14px; box-shadow: 0 3px 10px rgba(43,58,85,.14); white-space: nowrap; line-height: 1.25; }
+  .lbl small { display: block; font-weight: 700; color: var(--ink2); font-size: 13px; }
+  .steps { display: grid; gap: 8px; margin: 12px 0 14px; }
+  .step { display: flex; gap: 12px; align-items: center; background: var(--cream); border: 2px solid var(--line); border-radius: 16px; padding: 9px 12px; font-size: 16px; line-height: 1.4; }
+  .step i { font-style: normal; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 900; }
+  .quiz { background: var(--sun-bg); border-radius: 18px; padding: 12px 14px; }
+  .quiz .q { font-weight: 800; font-size: 16px; margin-bottom: 8px; }
+  .quiz .opts { display: flex; gap: 8px; }
+  .quiz .opts span { flex: 1; text-align: center; background: var(--cream); border-radius: 14px; padding: 10px; font-weight: 800; font-size: 16px; box-shadow: 0 3px 0 rgba(43,58,85,.12); }
+  .quiz .opts span.ok { background: var(--leaf); color: #fff; box-shadow: 0 3px 0 #4a8f62; }
+  .quiz .fb { margin-top: 8px; font-weight: 800; color: #3f8a5a; font-size: 14px; }
+</style>
+</head>
+<body class="thing">
+  <header class="bar">
+    <div class="logo"><span class="logo-mark">C</span>Curiola</div>
+    <div class="crumbs">🌍 Earth &nbsp;›&nbsp; 🌿 Nature &nbsp;›&nbsp; <b>Volcano</b></div>
+    <nav><a class="pill">🛂 Passport · 3</a><a class="pill back">↩ Back to Nature</a></nav>
+  </header>
+  <main class="layout" style="grid-template-columns: minmax(0,1.2fr) minmax(0,1fr)">
+    <section class="stage" id="stage"><canvas id="c" aria-hidden="true"></canvas></section>
+    <article class="facts" id="facts"></article>
+  </main>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as O from './objects.js';
+import { owl5 } from './owl5.js';
+const MODE = new URLSearchParams(location.search).get('mode') || 'play'; // play | inside
+const IN = MODE === 'inside';
+if (IN) document.body.classList.add('inside');
+const stage = document.getElementById('stage'), facts = document.getElementById('facts');
+const w = stage.clientWidth, h = stage.clientHeight;
+const r = O.makeRenderer(document.getElementById('c'), w, h);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe0cf, 1.3));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.position.set(6, 10, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; scene.add(sun);
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+const glowM = (c, e, i) => new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: i, roughness: 0.5, flatShading: true });
+// soft lava palette: warm apricot + butter yellow, no harsh red
+const LAVA = 0xf08a4b, LAVA_E = 0xe8692e, LAVA2 = 0xf6c35a, LAVA2_E = 0xf0a23a;
+const soften = (obj) => obj.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (!m.color || (m.emissive && m.emissive.getHex() !== 0)) return; const s = {}; m.color.getHSL(s); m.color.setHSL(s.h, s.s * 0.8, s.l + (1 - s.l) * 0.08); }); });
+const glowSprite = (size, color) => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(size); return s; };
+const toScreen = (cam, v) => { const s = new THREE.Vector3(...v).project(cam); return [(s.x + 1) / 2 * w, (1 - s.y) / 2 * h]; };
+const add = (html) => stage.insertAdjacentHTML('beforeend', html);
+const blob = (R) => { const s = new THREE.Shape(); for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, rr = R + 0.14 * Math.sin(3 * a + 0.6) + 0.08 * Math.cos(5 * a); const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? s.lineTo(x, y) : s.moveTo(x, y); } return s; };
+const layer = (R, d, top, side, y) => { const g = new THREE.ExtrudeGeometry(blob(R), { depth: d, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 4, curveSegments: 96 }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, [top, side]); m.position.y = y; m.receiveShadow = m.castShadow = true; scene.add(m); return m; };
+
+if (!IN) {
+  // ---------- PLAY: a little piece of the Nature island, volcano erupting ----------
+  const sea = new THREE.Mesh(new RoundedBoxGeometry(6.6, 0.36, 6.6, 4, 0.18), M(0x7ccbe2, { roughness: 0.25, transparent: true, opacity: 0.94 })); sea.position.y = -0.48; sea.receiveShadow = true; scene.add(sea);
+  const soil = new THREE.Mesh(new RoundedBoxGeometry(6.58, 0.5, 6.58, 4, 0.22), M(0xb89574)); soil.position.y = -0.86; scene.add(soil);
+  const rock = new THREE.Mesh(new RoundedBoxGeometry(6.56, 0.8, 6.56, 4, 0.3), M(0x9c8a78)); rock.position.y = -1.4; scene.add(rock);
+  const sand = M(0xf1dcae), gTop = M(0x9fd486), gSide = M(0x88b86f);
+  layer(2.95, 0.16, sand, sand, -0.5);
+  layer(2.62, 0.24, gTop, gSide, -0.36);
+  const v = O.volcano(); v.rotation.y = 0.5;
+  v.children.filter(c => c.geometry?.type === 'IcosahedronGeometry').forEach(c => c.visible = false);
+  v.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissive.getHex() !== 0) { o.material = glowM(LAVA, LAVA_E, 0.75); } });
+  soften(v); scene.add(v);
+  [[-2.0, 0.6, 0.6], [-1.6, -1.4, 0.7], [1.7, -1.5, 0.6], [-2.1, -0.5, 0.5]].forEach(([x, z, s], i) => { const t = O.tree(s, i % 2 ? 0x6cc483 : 0x56b871); t.position.set(x, 0, z); soften(t); scene.add(t); });
+  const bushM = M(0x7fc48d, { flatShading: true });
+  for (const [x, z] of [[-1.2, 1.7], [1.0, 1.9], [2.2, 0.2]]) for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.08, 1), bushM); b.position.set(x + (rnd() - 0.5) * 0.4, 0.1, z + (rnd() - 0.5) * 0.4); b.castShadow = true; scene.add(b); }
+  const crater = new THREE.Vector3(0, 1.86, 0);
+  const lA = glowM(LAVA, LAVA_E, 0.9), lB = glowM(LAVA2, LAVA2_E, 0.9), rockM = M(0x6b5a52, { flatShading: true });
+  for (let i = 0; i < 170; i++) {
+    const a = rnd() * Math.PI * 2, vh = 0.35 + rnd() * 0.9, vy = 2.6 + rnd() * 1.3, t = rnd() * 1.05;
+    const p = new THREE.Vector3(Math.cos(a) * vh * t, crater.y + vy * t - 2.6 * t * t, Math.sin(a) * vh * t);
+    if (p.y < 1.25) continue;
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035 + rnd() * 0.05, 0), rnd() < 0.4 ? lB : lA); m.position.copy(p); scene.add(m);
+  }
+  for (let i = 0; i < 8; i++) { const a = rnd() * Math.PI * 2, d = 0.4 + rnd() * 1.2; const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06 + rnd() * 0.05, 0), rockM); m.position.set(Math.cos(a) * d, 2.2 + rnd(), Math.sin(a) * d); m.castShadow = true; scene.add(m); }
+  // soft smoke: warm grey to cream, no dark soot
+  for (let i = 0; i < 14; i++) { const t = i / 13, s = 0.22 + t * 0.38; const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), M(new THREE.Color(0xb2aaa6).lerp(new THREE.Color(0xf3efe8), t), { flatShading: true, roughness: 1 })); m.position.set(-0.25 - t * 0.85 + (rnd() - 0.5) * 0.35, 3.0 + t * 1.45 + (rnd() - 0.5) * 0.2, -0.4 - t * 0.6); scene.add(m); }
+  for (const a of [0.3, 2.4, 4.4]) { const pool = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 8), glowM(LAVA, LAVA_E, 0.7)); pool.scale.set(1.3, 0.12, 0.9); pool.position.set(Math.cos(a) * 1.55, 0.02, Math.sin(a) * 1.55); pool.rotation.y = -a; scene.add(pool); }
+  const glow = glowSprite(2.2, 'rgba(255,200,120,0.8)'); glow.position.set(0, 2.1, 0); scene.add(glow);
+  const pl = new THREE.PointLight(0xffa060, 4, 5); pl.position.set(0, 2.3, 0); scene.add(pl);
+  const ola = owl5({ pose: 'wave' }); ola.scale.setScalar(0.7); ola.position.set(1.95, 0, 0.95); ola.rotation.y = 0.15; scene.add(ola);
+  const cam = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+  cam.position.set(5.6, 4.6, 10.2); cam.lookAt(0.3, 1.25, 0);
+  r.render(scene, cam);
+  const [bx, by] = toScreen(cam, [1.95, 1.15, 0.95]);
+  add(`<div class="spin">👆 Drag to spin</div>
+    <div class="meter"><span class="face">😮</span><b>PRESSURE</b><div class="tube"><div class="fill"></div></div></div>
+    <div class="boom">BOOM!</div>
+    <div class="tapfast">Tap <b>Erupt!</b> fast to fill it up</div>
+    <div class="bubble r" style="left:${bx - 24}px;top:${by - 80}px">Whoa! Hot lava! 🔥</div>
+    <div class="bigbtn"><span class="ctl">↻ Spin</span><span class="erupt">🌋 Erupt!</span><span class="ctl">🔍 Look inside</span></div>`);
+  facts.innerHTML = `
+    <span class="kicker">🌿 Nature</span>
+    <h1>Volcano</h1>
+    <div class="say">say it: <b>vol·CAY·no</b><span class="spk">🔊</span></div>
+    <p class="lead" style="font-size:19px">A volcano is a mountain with a hole on top. Deep down it's so hot that rock <b>melts</b>. When the melted rock pushes out, the volcano <b>erupts</b>!</p>
+    <div class="dyk"><span class="big">💡</span><div><b>Did you know?</b> Under the ground it's called <b>magma</b>. When it comes out, it's <b>lava</b>.</div></div>
+    <div class="pics">
+      <div class="pic"><div class="e">🔥</div><b>Super hot</b><span>Lava is hotter than an oven</span></div>
+      <div class="pic"><div class="e">⛰️</div><b>It grows</b><span>Each eruption adds a new layer</span></div>
+      <div class="pic"><div class="e">🪐</div><b>Biggest one</b><span>is on the planet Mars</span></div>
+    </div>
+    <div class="sticker"><span class="s">🌋</span><div>New sticker! <span style="color:#3f8a5a">You made it erupt.</span><br><small>Next: tap 🔍 Look inside</small></div></div>
+    <div class="nextup">Next to explore: <span>⛰ Mountain</span><span>💎 Crystal</span><span>🪨 Rock</span></div>
+    <div class="grown"><b>👪 For grown-ups:</b> Ask “Where does the lava come from?” then tap <b>Look inside</b> together.</div>`;
+} else {
+  // ---------- INSIDE: the island slice is cut open, three big steps ----------
+  const X0 = -3, X1 = 3, Y0 = -2.3, Y1 = 1.8, PX = 200;
+  const cv = document.createElement('canvas'); cv.width = (X1 - X0) * PX; cv.height = (Y1 - Y0) * PX;
+  const g = cv.getContext('2d');
+  const P = (x, y) => [(x - X0) * PX, (Y1 - y) * PX];
+  let gr = g.createLinearGradient(0, P(0, 0)[1], 0, P(0, Y0)[1]); gr.addColorStop(0, '#d2b08a'); gr.addColorStop(0.5, '#b98d6c'); gr.addColorStop(1, '#a5765e');
+  g.fillStyle = gr; g.fillRect(0, P(0, 0)[1], cv.width, cv.height);
+  const band = (y, th, col, amp = 0.05) => { g.beginPath(); for (let x = X0; x <= X1 + 0.01; x += 0.05) { const [px, py] = P(x, y + Math.sin(x * 2.1 + y * 5) * amp); x === X0 ? g.moveTo(px, py) : g.lineTo(px, py); } for (let x = X1; x >= X0 - 0.01; x -= 0.05) { const [px, py] = P(x, y - th + Math.sin(x * 2.1 + y * 5) * amp); g.lineTo(px, py); } g.closePath(); g.fillStyle = col; g.fill(); };
+  band(0.02, 0.08, '#9fd486', 0); band(-0.06, 0.14, '#a98262', 0.01);
+  [[-0.45, '#c6a07e'], [-0.95, '#b28767']].forEach(([y, c]) => band(y, 0.16, c));
+  // little fossils + pebbles for curiosity
+  g.fillStyle = '#e8d6bf'; for (const [x, y, rr] of [[-2.3, -0.7, 10], [-1.7, -1.4, 7], [2.1, -0.5, 9], [2.5, -1.5, 12], [-2.6, -1.9, 8], [1.6, -2.0, 7]]) { const [px, py] = P(x, y); g.beginPath(); g.ellipse(px, py, rr * 1.4, rr, 0.3, 0, Math.PI * 2); g.fill(); }
+  // cone, layered
+  g.save(); g.beginPath(); [[-1.6, 0], [-0.55, 1.8], [0.55, 1.8], [1.6, 0]].forEach(([x, y], i) => { const [px, py] = P(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath(); g.clip();
+  g.fillStyle = '#ad8068'; g.fillRect(0, 0, cv.width, P(0, 0)[1] + 2);
+  for (let k = 0; k < 6; k++) { const d = 0.12 + k * 0.2; g.lineWidth = 0.08 * PX; g.strokeStyle = k % 2 ? '#94695a' : '#c9a58e'; for (const s of [-1, 1]) { g.save(); g.beginPath(); g.rect(s < 0 ? 0 : P(0, 0)[0], 0, P(0, 0)[0], cv.height); g.clip(); g.beginPath(); g.moveTo(...P(s * (1.6 - d), 0)); g.lineTo(...P(s * (1.6 - d) - s * 1.47, 2.52)); g.stroke(); g.restore(); } }
+  g.restore();
+  // magma pool
+  g.save(); const [cx, cy] = P(0, -1.6); g.translate(cx, cy); g.scale(1, 0.45);
+  gr = g.createRadialGradient(0, 0, 10, 0, 0, 1.05 * PX); gr.addColorStop(0, '#fbe09a'); gr.addColorStop(0.55, '#f3a165'); gr.addColorStop(1, '#e27a52');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1.05 * PX, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#c96a4c'; g.stroke(); g.restore();
+  // bubbles in the magma
+  g.fillStyle = 'rgba(255,246,220,.75)'; for (const [x, y, rr] of [[-0.5, -1.55, 9], [0.35, -1.7, 12], [0.7, -1.5, 7], [-0.2, -1.8, 6]]) { const [px, py] = P(x, y); g.beginPath(); g.arc(px, py, rr, 0, Math.PI * 2); g.fill(); }
+  // pipe
+  g.beginPath(); [[-0.16, -1.3], [-0.12, 1.55], [-0.42, 1.8], [0.42, 1.8], [0.12, 1.55], [0.16, -1.3]].forEach(([x, y], i) => { const [px, py] = P(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath();
+  gr = g.createLinearGradient(0, P(0, 1.8)[1], 0, P(0, -1.3)[1]); gr.addColorStop(0, '#f6c35a'); gr.addColorStop(1, '#ee8a5e');
+  g.fillStyle = gr; g.fill(); g.lineWidth = 6; g.strokeStyle = '#c96a4c'; g.stroke();
+  // up-arrows inside the pipe
+  g.fillStyle = 'rgba(255,253,248,.9)'; for (const y of [-0.7, 0.2, 1.05]) { const [px, py] = P(0, y); g.beginPath(); g.moveTo(px, py - 18); g.lineTo(px + 14, py + 6); g.lineTo(px - 14, py + 6); g.closePath(); g.fill(); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const shape = new THREE.Shape(); [[X0, Y0], [X1, Y0], [X1, 0], [1.6, 0], [0.55, 1.8], [-0.55, 1.8], [-1.6, 0], [X0, 0]].forEach(([x, y], i) => i ? shape.lineTo(x, y) : shape.moveTo(x, y));
+  const sg = new THREE.ShapeGeometry(shape); const uv = sg.attributes.uv, pp = sg.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pp.getX(i) - X0) / (X1 - X0), (pp.getY(i) - Y0) / (Y1 - Y0));
+  const face = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 })); face.position.z = 0.003; scene.add(face);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(6, 2.3, 3), M(0xb48b6a)); block.position.set(0, -1.15, -1.5); block.receiveShadow = true; scene.add(block);
+  const grass = new THREE.Mesh(new THREE.BoxGeometry(6.02, 0.1, 3.02), M(0x9fd486)); grass.position.set(0, 0, -1.5); grass.receiveShadow = true; scene.add(grass);
+  const half = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.6, 1.8, 28, 1, true, Math.PI / 2, Math.PI), M(0x9c6f5a, { flatShading: true, side: THREE.DoubleSide })); half.position.y = 0.9; half.castShadow = true; scene.add(half);
+  const lavaTop = new THREE.Mesh(new THREE.CircleGeometry(0.52, 24, 0, Math.PI), glowM(LAVA, LAVA_E, 0.7)); lavaTop.rotation.x = -Math.PI / 2; lavaTop.position.y = 1.79; scene.add(lavaTop);
+  [[-2.3, -1.6, 0.7], [2.4, -2.1, 0.65], [-1.9, -2.5, 0.55], [2.1, -0.8, 0.5]].forEach(([x, z, s], i) => { const t = O.tree(s, i % 2 ? 0x6cc483 : 0x56b871); t.position.set(x, 0.05, z); soften(t); scene.add(t); });
+  const ola = owl5({ pose: 'wave' }); ola.scale.setScalar(0.55); ola.position.set(-2.35, 0.05, -0.55); ola.rotation.y = 0.35; scene.add(ola);
+  const cam = new THREE.PerspectiveCamera(32, w / h, 0.1, 100);
+  cam.position.set(3.0, 2.2, 11.4); cam.lookAt(0.1, -0.4, -0.6);
+  r.render(scene, cam);
+  const L = [[[0, -1.6, 0], '1', 'Magma', 'melted rock, deep down', 60, -20], [[0, 0.3, 0], '2', 'The pipe', 'magma pushes up', 52, -24], [[0, 1.85, 0], '3', 'Lava!', 'it comes out the top', 52, -40]];
+  let html = '';
+  for (const [p, n, t, s, dx, dy] of L) { const [x, y] = toScreen(cam, p); html += `<div class="num" style="left:${x}px;top:${y}px">${n}</div><div class="lbl" style="left:${x + dx - 18}px;top:${y + dy}px">${t}<small>${s}</small></div>`; }
+  const [ox, oy] = toScreen(cam, [-2.35, 1.05, -0.55]);
+  add(html + `<div class="bubble" style="left:${ox - 40}px;top:${oy - 60}px">Let's peek inside! 👀</div>
+    <div class="bigbtn"><span class="ctl">🌋 Erupt</span><span class="ctl on">🔍 Look inside</span><span class="ctl">↻ Spin</span></div>`);
+  facts.innerHTML = `
+    <span class="kicker">🌿 Nature</span>
+    <h1>Volcano</h1>
+    <div class="say">say it: <b>vol·CAY·no</b><span class="spk">🔊</span></div>
+    <p class="lead" style="margin-bottom:6px">What's inside a volcano? Follow the numbers!</p>
+    <div class="steps">
+      <div class="step"><i>1</i><div>Deep underground, rock gets so hot it melts. That's <b>magma</b>.</div></div>
+      <div class="step"><i>2</i><div>Magma is lighter than rock, so it <b>pushes up</b> the pipe.</div></div>
+      <div class="step"><i>3</i><div>It bursts out the top as <b>lava</b>. Each time, the mountain grows!</div></div>
+    </div>
+    <div class="quiz"><div class="q">🦉 Quick quiz: under the ground, melted rock is called…</div>
+      <div class="opts"><span class="ok">✓ Magma</span><span>Lava</span><span>Sand</span></div>
+      <div class="fb">Yes! You earned a golden feather 🪶</div></div>
+    <div class="grown"><b>👪 For grown-ups:</b> Try a kitchen “volcano” with baking soda and vinegar to show pressure pushing up.</div>`;
+}
+document.body.dataset.ready = '1';
+</script>
+</body></html>

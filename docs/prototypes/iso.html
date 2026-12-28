@@ -1,0 +1,266 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Curiola — Explore</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+  /* comfortable palette: soft cream panels, navy ink (not black), coral accent (not neon orange) */
+  :root { --ink: #2b3a55; --ink2: #6b7690; --cream: #fffdf8; --coral: #ee8a5e; --coral-d: #cf6f45; --leaf: #5fae7a; --sun: #f4c455; }
+  body.home { background: var(--sky); color: var(--ink); }
+  .home .bar { background: transparent; }
+  .search, .pill, .quest, .chips, .tag { background: var(--cream) !important; }
+  .tag { color: var(--ink); box-shadow: 0 3px 0 rgba(43,58,85,.14); }
+  .tag::after { border-top-color: var(--cream) !important; }
+  .tag.found { background: #fff3cf !important; } .tag.found::after { border-top-color: #fff3cf !important; }
+  .night .logo { color: #fffdf8; } .night .tag { background: rgba(255,253,248,.92) !important; }
+  .chip.on { background: var(--leaf) !important; }
+  .quest-bar span { background: linear-gradient(90deg, #f4c455, var(--coral)) !important; }
+  #stars { position: fixed; inset: 0; pointer-events: none; }
+  #stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff7d6; opacity: .8; }
+  .moon { position: fixed; left: 150px; top: 120px; width: 56px; height: 56px; border-radius: 50%; background: #fff4cf; box-shadow: 0 0 40px 12px rgba(255,240,190,.35); }
+  .moon::after { content: ""; position: absolute; left: 16px; top: -6px; width: 52px; height: 52px; border-radius: 50%; background: var(--skytop); }
+  .sky { position: fixed; left: 24px; bottom: 24px; width: 262px; background: var(--cream); border-radius: 22px; padding: 14px 16px 14px; box-shadow: 0 8px 24px rgba(43,58,85,.16); }
+  .sky .h { font-weight: 800; font-size: 14px; color: var(--ink2); display: flex; justify-content: space-between; }
+  .sky .h b { color: var(--ink); }
+  .sky svg { display: block; margin: 2px auto 0; }
+  .wx { display: flex; gap: 8px; margin-top: 8px; }
+  .wx span { flex: 1; text-align: center; font-size: 22px; padding: 7px 0; border-radius: 14px; background: #f1ede4; }
+  .wx span.on { background: #dff0fa; box-shadow: inset 0 0 0 3px #7cbfe0; }
+  .rot { position: fixed; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 8px; background: var(--cream); padding: 8px; border-radius: 999px; box-shadow: 0 8px 24px rgba(43,58,85,.16); }
+  .rot .b { width: 46px; height: 46px; border-radius: 50%; background: #f1ede4; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: var(--ink); }
+  .rot .compass { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #e6dfd2; display: grid; place-items: center; position: relative; }
+  .rot .compass i { position: absolute; width: 0; height: 0; border: 7px solid transparent; border-bottom: 16px solid var(--coral); top: 2px; transform-origin: 50% 20px; }
+  .rot .compass b { font-size: 11px; color: var(--ink2); margin-top: 18px; }
+  .turnhint { position: fixed; right: 24px; bottom: 90px; background: var(--ink); color: #fff; font-weight: 800; font-size: 13px; padding: 7px 12px; border-radius: 12px; }
+  .bubble { position: fixed; background: var(--cream); color: var(--ink); font-weight: 800; font-size: 16px; padding: 10px 14px; border-radius: 16px; box-shadow: 0 4px 14px rgba(43,58,85,.18); max-width: 240px; line-height: 1.35; }
+  .bubble::before { content: ""; position: absolute; left: 80%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+  .chips { left: 50% !important; }
+</style>
+</head>
+<body class="home">
+  <div id="stars"></div>
+  <header class="bar">
+    <div class="logo"><span class="logo-mark" style="background:var(--coral)">C</span>Curiola</div>
+    <div class="search">🔍&nbsp; Search for a thing… volcano, rainbow</div>
+    <nav><a class="pill ghost">☰ List view</a><a class="pill ghost">⚙︎</a></nav>
+  </header>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <div id="labels"></div>
+  <aside class="quest">
+    <div class="quest-title">Your adventure</div>
+    <div class="quest-bar"><span style="width:30%"></span></div>
+    <div class="quest-text"><b>3 of 10</b> things discovered</div>
+    <div class="stickers"><span>🌋</span><span>🌈</span><span>🍄</span><span class="empty">?</span><span class="empty">?</span></div>
+  </aside>
+  <footer class="chips">
+    <span class="chip on">🌍 Nature</span>
+    <span class="chip off">🐾 Animals <small>soon</small></span>
+    <span class="chip off">🚀 Space <small>soon</small></span>
+  </footer>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as O from './objects.js';
+import { owl5 } from './owl5.js';
+import { leafBoat } from './boat.js';
+const Q = new URLSearchParams(location.search);
+const TIME = Q.get('t') || 'day', WX = Q.get('w') || 'sun', ROT = +(Q.get('rot') || 0), SAY = Q.get('say');
+const W = innerWidth, H = innerHeight;
+
+// ---------- sky + light presets (soft, low-glare) ----------
+const SKY = {
+  morning: { top: '#bfe1f0', bot: '#fbe7d2', hemi: [0xfff4e6, 0xd9cdb8, 1.25], sun: [0xffe2c0, 2.0, [8, 6, 6]], exp: 1.0 },
+  day:     { top: '#a8d8ec', bot: '#e8f4ee', hemi: [0xffffff, 0xcfe0cf, 1.3],  sun: [0xfff1dc, 2.2, [6, 10, 4]], exp: 1.0 },
+  sunset:  { top: '#f3b49a', bot: '#dcc8e8', hemi: [0xffe2cc, 0xb7a6d6, 1.45], sun: [0xffb47a, 1.7, [9, 7, -2]], exp: 1.05 },
+  night:   { top: '#27314f', bot: '#47507a', hemi: [0x9aa6d6, 0x3a3f66, 0.95], sun: [0xc2ccff, 0.9, [-6, 9, 3]], exp: 1.05 },
+};
+let sky = { ...SKY[TIME] };
+if (WX === 'rain') { sky.top = TIME === 'night' ? '#202a40' : '#9fb0c0'; sky.bot = TIME === 'night' ? '#3a4560' : '#d3dbe0'; }
+if (WX === 'snow' && TIME !== 'night') { sky.top = '#c3d6e6'; sky.bot = '#eef3f7'; }
+document.body.style.setProperty('--sky', `linear-gradient(${sky.top}, ${sky.bot})`);
+document.body.style.setProperty('--skytop', sky.top);
+if (TIME === 'night') {
+  document.body.classList.add('night');
+  if (WX !== 'rain') {
+    const st = document.getElementById('stars'); let s = 11; const rr = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 90; i++) { const e = document.createElement('i'); e.style.left = rr() * 100 + '%'; e.style.top = rr() * 70 + '%'; e.style.opacity = 0.35 + rr() * 0.6; st.appendChild(e); }
+    st.insertAdjacentHTML('afterend', '<div class="moon"></div>');
+  }
+}
+
+const r = O.makeRenderer(document.getElementById('c'), W, H);
+r.toneMappingExposure = sky.exp;
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(...sky.hemi); scene.add(hemi);
+const sun = new THREE.DirectionalLight(sky.sun[0], sky.sun[1] * (WX === 'rain' ? 0.55 : 1)); sun.position.set(...sky.sun[2]);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, far: 60 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const world = new THREE.Group(); world.rotation.y = THREE.MathUtils.degToRad(ROT); scene.add(world);
+const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+const grassMats = [];
+
+// ---------- diorama tile ----------
+const T = 13.6;
+const rockBase = new THREE.Mesh(new RoundedBoxGeometry(T, 1.3, T, 4, 0.35), M(0x9c8a78)); rockBase.position.y = -1.6; world.add(rockBase);
+const soil = new THREE.Mesh(new RoundedBoxGeometry(T + 0.02, 0.55, T + 0.02, 4, 0.3), M(0xb89574)); soil.position.y = -0.95; world.add(soil);
+const seaCol = WX === 'snow' ? 0x9fd3e4 : TIME === 'night' ? 0x9a98a0 : 0x7ccbe2;
+const sea = new THREE.Mesh(new RoundedBoxGeometry(T + 0.04, 0.42, T + 0.04, 4, 0.2), M(seaCol, { roughness: 0.25, transparent: true, opacity: 0.94 })); sea.position.y = -0.6; sea.receiveShadow = true; world.add(sea);
+// island: soft organic blob, extruded with bevel
+const blob = (R) => { const s = new THREE.Shape(); for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, rr = R + 0.32 * Math.sin(3 * a + 0.6) + 0.18 * Math.cos(5 * a); const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? s.lineTo(x, y) : s.moveTo(x, y); } return s; };
+const layer = (R, h, top, side, y) => { const g = new THREE.ExtrudeGeometry(blob(R), { depth: h, bevelEnabled: true, bevelSize: 0.18, bevelThickness: 0.14, bevelSegments: 4, curveSegments: 96 }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, [top, side]); m.position.y = y; m.receiveShadow = true; m.castShadow = true; world.add(m); return m; };
+const sandM = M(0xf1dcae), grassTop = M(0x9fd486), grassSide = M(0x88b86f);
+grassMats.push(grassTop, grassSide);
+layer(5.85, 0.2, sandM, sandM, -0.62);
+layer(5.35, 0.3, grassTop, grassSide, -0.44);
+
+// ---------- things ----------
+const soften = (obj) => obj.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (!m.color || (m.emissiveIntensity > 0.5)) return; const hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, hsl.s * 0.8, hsl.l + (1 - hsl.l) * 0.08); }); });
+const items = [
+  ['Volcano', O.volcano(), [-1.6, 0, -1.4], 0.9, true], ['Mountain', O.mountain(), [2.2, 0, -2.4], 0.9], ['Rainbow', O.rainbow(), [0.6, 0, -3.4], 1.0, true],
+  ['Tree', O.tree(1.3), [-3.4, 0, 0.6], 1], ['Mushroom', O.mushroom(), [-1.2, 0, 1.9], 1.3, true], ['Crystal', O.crystal(), [3.2, 0, 0.9], 1.1],
+  ['Rock', O.rock(), [1.3, 0, 2.6], 1], ['River', new THREE.Group(), [0.25, 0.02, 1.6], 1], ['Cloud', O.cloud(1), [-4.2, 2.3, 2.4], 1], ['Ocean', new THREE.Group(), [6.4, -0.4, -2.6], 1],
+];
+const anchors = [], byName = {};
+for (const [name, obj, p, s, found] of items) {
+  obj.position.set(...p); obj.scale.multiplyScalar(s); soften(obj); world.add(obj); byName[name] = obj;
+  const box = new THREE.Box3().setFromObject(obj);
+  const top = box.isEmpty() ? new THREE.Vector3(p[0], p[1] + 0.3, p[2]) : new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.25, (box.min.z + box.max.z) / 2);
+  if (name === 'River') top.set(0.4, 0.3, 0.9);
+  anchors.push([name, top, found]);
+}
+const trees = [];
+[[-4.2, -1.2, 0.8], [-3.9, 1.8, 0.9], [-2.6, -2.9, 0.75], [4.0, -1.4, 0.8], [2.4, 3.6, 0.7], [-0.4, 3.9, 0.8], [-3.1, 3.0, 0.6], [3.6, 2.6, 0.55]].forEach(([x, z, s], i) => {
+  const t = O.tree(s, i % 2 ? 0x6cc483 : 0x56b871); t.position.set(x, 0, z); soften(t); world.add(t); trees.push(t);
+});
+trees.push(byName.Tree);
+// bushes + flowers for a softer, lived-in feel
+let sd = 5; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+const bushM = M(0x7fc48d, { flatShading: true }); grassMats.push(bushM);
+for (const [x, z] of [[-2.2, 0.4], [1.9, 1.4], [-0.9, -2.8], [3.4, -0.2], [-1.9, 3.6], [0.9, -1.0], [-4.3, 0.2]]) {
+  for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 + rnd() * 0.1, 1), bushM); b.position.set(x + (rnd() - 0.5) * 0.5, 0.12, z + (rnd() - 0.5) * 0.5); b.castShadow = true; world.add(b); }
+  for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M([0xf7a8b8, 0xf6d36b, 0xffffff, 0xc7b2f0][k % 4])); f.position.set(x + (rnd() - 0.5) * 0.9, 0.06, z + (rnd() - 0.5) * 0.9); world.add(f); }
+}
+// river
+const route = new THREE.CatmullRomCurve3([[0.3, 5.6], [0.1, 3.7], [-0.1, 2.3], [0.15, 1.0], [-0.25, 0.0], [-0.55, -0.55]].map(([x, z]) => new THREE.Vector3(x, 0.02, z)));
+{
+  const pts = route.getSpacedPoints(120), pos = [], idx = [];
+  pts.forEach((p, i) => { const t = route.getTangentAt(i / 120), n = new THREE.Vector3(-t.z, 0, t.x), w = 0.42 - 0.12 * (i / 120); pos.push(p.x + n.x * w, 0.012, p.z + n.z * w, p.x - n.x * w, 0.012, p.z - n.z * w); if (i < 120) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const riverCol = WX === 'snow' ? 0xa9d6ea : TIME === 'night' ? 0x8f9ab0 : 0x6cc0e4;
+  const rv = new THREE.Mesh(g, M(riverCol, { roughness: 0.2, side: THREE.DoubleSide })); rv.receiveShadow = true; world.add(rv);
+}
+// home dock + boat
+const wood = M(0xb08158, { flatShading: true });
+const home = new THREE.Vector3(1.05, -0.38, 5.55);
+for (let k = 0; k < 5; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.14), wood); p.position.set(home.x, home.y, home.z - 0.3 + k * 0.16); p.castShadow = p.receiveShadow = true; world.add(p); }
+for (const dx of [-0.32, 0.32]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 8), wood); post.position.set(home.x + dx, home.y + 0.05, home.z + 0.4); world.add(post); }
+const boat = new THREE.Group(); boat.add(leafBoat()); boat.scale.setScalar(0.42); boat.position.set(0.2, -0.36, 5.55); boat.rotation.y = 0.15; world.add(boat);
+// floating clouds around the diorama
+const fluff = [];
+for (const [x, y, z, s] of [[-8.5, -0.5, 4, 1.2], [8, 0.5, -6, 1.0], [-6, 3.8, -7, 0.9], [7.5, -1.6, 5.5, 1.1]]) { const c = O.cloud(s); c.position.set(x, y, z); c.traverse(o => o.castShadow = false); scene.add(c); fluff.push(c); }
+
+// ---------- weather ----------
+if (WX === 'rain') {
+  const grey = M(TIME === 'night' ? 0x58627a : 0x9aa6b6, { flatShading: true, roughness: 1 });
+  for (const [x, y, z, s] of [[-1.2, 4.4, -0.6, 1.4], [1.9, 4.6, 0.8, 1.2], [-0.2, 4.9, 2.4, 1.0], [3.2, 4.3, -2.6, 1.1]]) { const c = O.cloud(s); c.traverse(o => { if (o.isMesh) o.material = grey; }); c.position.set(x, y, z); world.add(c); }
+  byName.Cloud.traverse(o => { if (o.isMesh) o.material = grey; });
+  fluff.forEach(c => c.traverse(o => { if (o.isMesh) o.material = grey; }));
+  const drop = new THREE.InstancedMesh(new THREE.BoxGeometry(0.02, 0.34, 0.02), new THREE.MeshBasicMaterial({ color: 0xe6f2fb, transparent: true, opacity: 0.7 }), 800);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.15));
+  for (let i = 0; i < 800; i++) { m4.compose(new THREE.Vector3((rnd() - 0.5) * 12, 0.2 + rnd() * 4.2, (rnd() - 0.5) * 12), q, new THREE.Vector3(1, 1, 1)); drop.setMatrixAt(i, m4); }
+  world.add(drop);
+  for (let i = 0; i < 14; i++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14 + rnd() * 0.08, 0.013, 6, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })); ring.rotation.x = Math.PI / 2; const t = rnd(), p = i < 6 ? route.getPointAt(t) : new THREE.Vector3((rnd() - 0.5) * 9, -0.38, (rnd() - 0.5) * 9); ring.position.set(p.x, i < 6 ? 0.03 : 0.03, p.z); world.add(ring); }
+  // puddles
+  for (const [x, z] of [[-2.0, 1.1], [1.9, 0.4], [-0.9, 3.0]]) { const pd = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), M(0x8fc8de, { roughness: 0.1 })); pd.rotation.x = -Math.PI / 2; pd.scale.set(1.4, 0.8, 1); pd.position.set(x, 0.01, z); world.add(pd); }
+}
+if (WX === 'snow') {
+  const snowify = (m, k) => m.color.lerp(new THREE.Color(0xf3f7fb), k);
+  grassMats.forEach(m => snowify(m, 0.82)); snowify(sandM, 0.5);
+  trees.forEach(t => t.traverse(o => { if (o.isMesh && o.geometry.type === 'ConeGeometry') { o.material = o.material.clone(); snowify(o.material, 0.55); } }));
+  for (const nm of ['Volcano', 'Mountain', 'Rock', 'Mushroom']) byName[nm].traverse(o => { if (o.isMesh && o.material.emissiveIntensity < 0.5) { o.material = o.material.clone(); snowify(o.material, nm === 'Mushroom' ? 0.15 : 0.35); } });
+  const flake = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 0), new THREE.MeshBasicMaterial({ color: 0xffffff }), 700);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < 700; i++) { m4.makeTranslation((rnd() - 0.5) * 13, 0.2 + rnd() * 4.5, (rnd() - 0.5) * 13); flake.setMatrixAt(i, m4); }
+  world.add(flake);
+  // little snowman by the dock
+  const sm = new THREE.Group(), sn = M(0xffffff);
+  [[0, 0.18, 0.2], [0, 0.46, 0.14], [0, 0.66, 0.1]].forEach(([x, y, rr]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(rr, 20, 14), sn); b.position.set(x, y, 0); b.castShadow = true; sm.add(b); });
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), M(0xee8a5e)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 0.66, 0.12); sm.add(nose);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 20), M(0x6fa8dc)); scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.56; sm.add(scarf);
+  sm.position.set(2.2, 0, 4.3); world.add(sm);
+}
+
+// ---------- night extras ----------
+const glowSprite = (size, color) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(size); return s; };
+if (TIME === 'night') {
+  byName.Crystal.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive.set(0x8a6cff); o.material.emissiveIntensity = 0.9; } });
+  const cg = glowSprite(2.2, 'rgba(160,130,255,0.55)'); cg.position.set(3.2, 0.6, 0.9); world.add(cg);
+  byName.Mushroom.traverse(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius < 0.1) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xbfffe0); o.material.emissiveIntensity = 1.2; } });
+  // lantern on the dock
+  const lan = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.12), M(0xffd08a, { emissive: 0xffb45e, emissiveIntensity: 1.6 })); lan.position.set(home.x - 0.32, home.y + 0.33, home.z + 0.4); world.add(lan);
+  const lg = glowSprite(0.9, 'rgba(255,190,110,0.8)'); lg.position.copy(lan.position); world.add(lg);
+  const pl = new THREE.PointLight(0xffb86b, 4, 4.5); pl.position.copy(lan.position).add(new THREE.Vector3(0, 0.2, 0)); world.add(pl);
+  if (WX !== 'rain' && WX !== 'snow') for (let i = 0; i < 34; i++) {
+    const p = new THREE.Vector3((rnd() - 0.5) * 9.5, 0.25 + rnd() * 1.1, (rnd() - 0.5) * 9.5);
+    if (p.length() > 5) continue;
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0xf2ffa8 })); f.position.copy(p); world.add(f);
+    const g = glowSprite(0.42, 'rgba(230,255,140,0.75)'); g.position.copy(p); world.add(g);
+  }
+}
+
+// ---------- Ola ----------
+const pose = TIME === 'night' ? 'rest' : (WX === 'snow' || TIME === 'morning' || !SAY || SAY === 'hi') ? 'wave' : 'idle';
+const ola = owl5({ pose }); ola.scale.setScalar(0.75); ola.position.set(home.x, home.y + 0.03, home.z); ola.rotation.y = -0.6 - THREE.MathUtils.degToRad(ROT) + Math.PI / 4; world.add(ola);
+
+// ---------- isometric camera ----------
+const VH = 12.2, asp = W / H;
+const cam = new THREE.OrthographicCamera(-VH * asp / 2, VH * asp / 2, VH / 2, -VH / 2, -100, 200);
+cam.position.set(20, 20, 20); cam.lookAt(0.4, 0.1, 0.4);
+cam.position.y += 0; cam.updateProjectionMatrix();
+scene.updateMatrixWorld(true);
+r.render(scene, cam);
+
+// ---------- labels + UI ----------
+const scr = (v) => { const s = world.localToWorld(v.clone()).project(cam); return [(s.x + 1) / 2 * W, (1 - s.y) / 2 * H]; };
+const labelEl = document.getElementById('labels');
+for (const [name, v, found] of anchors) {
+  const [x, y] = scr(v); const el = document.createElement('a');
+  el.className = 'tag' + (found ? ' found' : ''); el.innerHTML = (found ? '★ ' : '') + name;
+  el.style.left = x + 'px'; el.style.top = y + 'px'; labelEl.appendChild(el);
+}
+{
+  const els = [...labelEl.children].map(e => ({ e, r: e.getBoundingClientRect() })).sort((a, b) => b.r.bottom - a.r.bottom);
+  const placed = [];
+  for (const it of els) {
+    let r = it.r, moved = 0;
+    for (let pass = 0; pass < 6; pass++) {
+      const hit = placed.find(p => r.left < p.right + 4 && r.right > p.left - 4 && r.top < p.bottom + 3 && r.bottom > p.top - 3);
+      if (!hit) break;
+      const dy = r.bottom - hit.top + 4; moved += dy;
+      r = { left: r.left, right: r.right, top: r.top - dy, bottom: r.bottom - dy };
+    }
+    if (moved) it.e.style.top = (parseFloat(it.e.style.top) - moved) + 'px';
+    placed.push(r);
+  }
+}
+const SAYS = { hi: "Hi, I'm <b>Ola</b>! Try the weather and time ☀️🌧❄️", rain: 'Splash! Puddles everywhere 💧', snow: 'Brrr! Let’s build a snowman ⛄', sunset: 'Look at the pink sky! 🌇', night: 'Zzz… 💤 Tap me to wake up' };
+const say = SAY || (TIME === 'night' ? 'night' : WX === 'rain' ? 'rain' : WX === 'snow' ? 'snow' : TIME === 'sunset' ? 'sunset' : 'hi');
+{
+  const [x, y] = scr(new THREE.Vector3(home.x, home.y + 0.95, home.z));
+  const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = SAYS[say];
+  b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.transform = 'translate(-82%, calc(-100% - 8px))'; document.body.appendChild(b);
+}
+// sky control: drag the sun/moon along the arc; tap a weather button
+const stops = ['morning', 'day', 'sunset', 'night'], icons = { morning: '🌅', day: '☀️', sunset: '🌇', night: '🌙' };
+const ti = stops.indexOf(TIME), ang = (k) => Math.PI - (k / 3) * Math.PI;
+let arc = `<svg width="230" height="86" viewBox="0 0 250 92"><defs><linearGradient id="ag" x1="0" x2="1"><stop offset="0" stop-color="#f7c9a0"/><stop offset=".35" stop-color="#9fd4ec"/><stop offset=".7" stop-color="#f0a98e"/><stop offset="1" stop-color="#4a5490"/></linearGradient></defs><path d="M20 84 A105 72 0 0 1 230 84" fill="none" stroke="url(#ag)" stroke-width="10" stroke-linecap="round"/>`;
+stops.forEach((s, k) => { const x = 125 + Math.cos(ang(k)) * 105, y = 84 - Math.sin(ang(k)) * 72; arc += k === ti ? `<circle cx="${x}" cy="${y}" r="17" fill="#fffdf8" stroke="#2b3a55" stroke-width="3"/><text x="${x}" y="${y + 7}" font-size="19" text-anchor="middle">${icons[s]}</text>` : `<text x="${x}" y="${y + 6}" font-size="15" text-anchor="middle" opacity=".55">${icons[s]}</text>`; });
+arc += '</svg>';
+document.body.insertAdjacentHTML('beforeend', `
+  <div class="sky"><div class="h"><span>Time</span><b>${TIME[0].toUpperCase() + TIME.slice(1)}</b></div>${arc}
+    <div class="h" style="margin-top:6px"><span>Weather</span></div>
+    <div class="wx"><span class="${WX === 'sun' ? 'on' : ''}">☀️</span><span class="${WX === 'rain' ? 'on' : ''}">🌧</span><span class="${WX === 'snow' ? 'on' : ''}">❄️</span></div></div>
+  <div class="turnhint">👆 Drag to turn the island</div>
+  <div class="rot"><span class="b">⟲</span><span class="compass"><i style="transform:rotate(${-ROT}deg)"></i><b>N</b></span><span class="b">⟳</span></div>`);
+document.body.dataset.ready = '1';
+</script>
+</body></html>
