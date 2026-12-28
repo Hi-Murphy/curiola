@@ -7,6 +7,7 @@ import { buildPageFiles, entryAssets } from '../src/pages/emit.js';
 /** True for URLs under the base that could be a page (no file extension other than .html). */
 function isPageUrl(pathname, base) {
   if (pathname !== base.replace(/\/$/, '') && !pathname.startsWith(base)) return false;
+  if (pathname.includes('/@')) return false; // Vite internals: /@vite/client, /@fs/…
   const last = pathname.split('/').pop();
   const dot = last.lastIndexOf('.');
   return dot === -1 || last.slice(dot) === '.html';
