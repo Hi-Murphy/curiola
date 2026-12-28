@@ -13,7 +13,7 @@ export function earthView(route, content, base) {
     title: 'Curiola · An adventurer’s encyclopedia',
     description:
       'Spin the Earth, fly down with Ola the owl and explore volcanoes, rainbows and more. A 3D encyclopedia for kids.',
-    crumbs: crumbTrail([{ label: '🌍 Earth' }]),
+    crumbs: crumbTrail([{ icon: '🌍', label: 'Earth' }]),
     body: `<h1>Explore the world with Ola</h1>
 <p class="lead">Pick a place on Earth and we’ll fly there!</p>
 <ul class="places">${places}</ul>`,

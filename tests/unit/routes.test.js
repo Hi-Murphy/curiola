@@ -40,6 +40,7 @@ describe('routeFromPath', () => {
     expect(at('/curiola/animals/')).toBeNull();
     expect(at('/curiola/things/rainbow/')).toBeNull();
     expect(at('/elsewhere/')).toBeNull();
+    expect(at('/curiola/things/volcanoindex.html')).toBeNull();
   });
 
   it('works with the root base', () => {

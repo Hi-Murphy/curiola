@@ -17,7 +17,7 @@ export function listView(route, content, base) {
   return {
     title: 'All things · Curiola',
     description: 'Every thing in Curiola, in one simple list.',
-    crumbs: crumbTrail([{ label: '🌍 Earth', href: base }, { label: 'All things' }]),
+    crumbs: crumbTrail([{ icon: '🌍', label: 'Earth', href: base }, { label: 'All things' }]),
     body: `<h1>All things</h1>${groups}`,
   };
 }

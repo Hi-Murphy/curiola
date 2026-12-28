@@ -27,7 +27,7 @@ describe('renderPage', () => {
     expect(html).toContain('href="/curiola/nature/"');
     expect(html).toContain('Animals<small>soon</small>');
     expect(html).not.toContain('href="/curiola/animals/"');
-    expect(html).toContain('<span aria-current="page">🌍 Earth</span>');
+    expect(html).toContain('<span aria-current="page"><span aria-hidden="true">🌍</span> Earth</span>');
   });
 
   it('renders a section with its things', () => {
@@ -43,7 +43,7 @@ describe('renderPage', () => {
     expect(html).toContain('<title>Volcano · Nature · Curiola</title>');
     expect(html).toContain('<meta name="description" content="What is a volcano?');
     expect(html).toContain('<h1>Volcano</h1>');
-    expect(html).toContain('<a href="/curiola/nature/">🌿 Nature</a>');
+    expect(html).toContain('<a href="/curiola/nature/"><span aria-hidden="true">🌿</span> Nature</a>');
     expect(html).toContain('<span aria-current="page">Volcano</span>');
     expect(html).toContain('↩ Back to Nature');
     expect(html).toContain('data-slug="volcano"');

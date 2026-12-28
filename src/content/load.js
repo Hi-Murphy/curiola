@@ -10,6 +10,9 @@ const ajv = new Ajv({ allErrors: true });
 const validateSection = ajv.compile(readSchema('section'));
 const validateThing = ajv.compile(readSchema('thing'));
 
+// Section ids that would collide with fixed routes (/things/..., /list/).
+const RESERVED_IDS = ['things', 'list'];
+
 function describeError(e) {
   let text = `${e.instancePath || '/'} ${e.message}`;
   if (e.params.additionalProperty) text += ` "${e.params.additionalProperty}"`;
@@ -58,6 +61,7 @@ export function loadContent(root) {
 
   for (const s of Object.values(sections)) {
     const file = `sections/${s.id}.json`;
+    if (RESERVED_IDS.includes(s.id)) errors.push(`${file}: id "${s.id}" is reserved`);
     if (s.status === 'open' && s.things.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
     for (const slug of s.things) {
       const t = things[slug];
@@ -70,6 +74,7 @@ export function loadContent(root) {
     const file = `things/${t.slug}.json`;
     const s = sections[t.section];
     if (!s) errors.push(`${file}: unknown section "${t.section}"`);
+    else if (s.status !== 'open') errors.push(`${file}: section "${s.id}" is not open yet`);
     else if (!s.things.includes(t.slug)) errors.push(`${file}: section "${s.id}" does not list this thing`);
     for (const n of t.next) {
       if (n === t.slug) errors.push(`${file}: next cannot point to itself`);

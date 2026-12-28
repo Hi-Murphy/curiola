@@ -25,6 +25,12 @@ describe('crumbTrail', () => {
     );
   });
 
+  it('hides an optional icon from screen readers', () => {
+    expect(crumbTrail([{ icon: '🌍', label: 'Earth', href: '/' }, { icon: '🌿', label: 'Nature' }])).toBe(
+      '<a href="/"><span aria-hidden="true">🌍</span> Earth</a><span class="sep" aria-hidden="true">›</span><span aria-current="page"><span aria-hidden="true">🌿</span> Nature</span>',
+    );
+  });
+
   it('escapes labels and links', () => {
     expect(crumbTrail([{ label: '<b>', href: '/?a="1"' }, { label: 'x' }])).toContain(
       '<a href="/?a=&quot;1&quot;">&lt;b&gt;</a>',

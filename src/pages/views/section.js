@@ -12,7 +12,7 @@ export function sectionView(route, content, base) {
   return {
     title: `${s.name} · Curiola`,
     description: s.intro,
-    crumbs: crumbTrail([{ label: '🌍 Earth', href: base }, { label: `${s.emoji} ${s.name}` }]),
+    crumbs: crumbTrail([{ icon: '🌍', label: 'Earth', href: base }, { icon: s.emoji, label: s.name }]),
     body: `<span class="kicker">${esc(s.emoji)} ${esc(s.name)}</span>
 <h1>${esc(s.name)}</h1>
 <p class="lead">${esc(s.intro)}</p>

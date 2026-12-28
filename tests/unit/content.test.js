@@ -71,6 +71,19 @@ describe('loadContent', () => {
     expect(() => loadContent(dir)).toThrow(/lists unknown thing "rainbow"/);
   });
 
+  it('rejects section ids that collide with fixed routes', () => {
+    write({ sections: [nature(), { ...nature(), id: 'list', status: 'soon', things: [] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/list\.json: id "list" is reserved/);
+    rmSync(join(dir, 'sections/list.json'));
+    write({ sections: [nature(), { ...nature(), id: 'things', status: 'soon', things: [] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/things\.json: id "things" is reserved/);
+  });
+
+  it('rejects a thing whose section is not open', () => {
+    write({ sections: [{ ...nature(), status: 'soon' }] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: section "nature" is not open yet/);
+  });
+
   it('rejects next links to unknown things', () => {
     write({ things: [{ ...volcano(), next: ['mountain'] }] });
     expect(() => loadContent(dir)).toThrow(/next points to unknown thing "mountain"/);

@@ -26,8 +26,8 @@ export function thingView(route, content, base) {
     title: `${t.name} · ${s.name} · Curiola`,
     description: t.description,
     crumbs: crumbTrail([
-      { label: '🌍 Earth', href: base },
-      { label: `${s.emoji} ${s.name}`, href: sectionHref },
+      { icon: '🌍', label: 'Earth', href: base },
+      { icon: s.emoji, label: s.name, href: sectionHref },
       { label: t.name },
     ]),
     actions: `<a class="pill back" href="${esc(sectionHref)}">↩ Back to ${esc(s.name)}</a>`,

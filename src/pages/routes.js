@@ -17,7 +17,7 @@ export function listRoutes(content) {
 export function routeFromPath(pathname, routes, base = '/') {
   if (`${pathname}/` === base) return routes.find((r) => r.path === '/') ?? null;
   if (!pathname.startsWith(base)) return null;
-  let path = `/${pathname.slice(base.length)}`.replace(/index\.html$/, '');
+  let path = `/${pathname.slice(base.length)}`.replace(/(^|\/)index\.html$/, '$1');
   if (!path.endsWith('/')) path += '/';
   return routes.find((r) => r.path === path) ?? null;
 }
