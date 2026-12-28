@@ -25,6 +25,8 @@ export function applyPage(doc, next) {
     const to = doc.querySelector(selector);
     if (from && to) to.innerHTML = from.innerHTML;
   }
+  const panel = doc.querySelector('#panel');
+  if (panel) panel.scrollTop = 0;
   for (const key of ROUTE_KEYS) {
     const value = next.body.dataset[key];
     if (value) doc.body.dataset[key] = value;
@@ -48,8 +50,10 @@ export async function fadeSwap(doc, swap) {
 async function fetchHtml(href) {
   const res = await fetch(href, { headers: { Accept: 'text/html' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
+  return { html: await res.text(), url: res.url || href };
 }
+
+const pageKey = (loc) => loc.pathname + loc.search;
 
 export function createRouter({
   base,
@@ -61,25 +65,27 @@ export function createRouter({
   assign = (url) => win.location.assign(url),
 }) {
   let latest = null;
+  let current = pageKey(win.location);
 
   async function navigate(href, { push = true } = {}) {
     const ticket = Symbol('navigation');
     latest = ticket;
-    let html;
     try {
-      html = await fetchPage(href);
+      const { html, url } = await fetchPage(href);
+      if (latest !== ticket) return;
+      const next = new win.DOMParser().parseFromString(html, 'text/html');
+      if (!next.querySelector('#panel')) throw new Error('Page has no #panel');
+      let route;
+      await transition(() => { if (latest === ticket) route = applyPage(doc, next); });
+      if (latest !== ticket) return;
+      if (push) win.history.pushState({ curiola: true }, '', url);
+      current = pageKey(win.location);
+      doc.getElementById('panel')?.focus({ preventScroll: true });
+      win.scrollTo?.(0, 0);
+      onRoute(route);
     } catch {
-      assign(href);
-      return;
+      if (latest === ticket) assign(href);
     }
-    if (latest !== ticket) return;
-    const next = new win.DOMParser().parseFromString(html, 'text/html');
-    let route;
-    await transition(() => { route = applyPage(doc, next); });
-    if (push) win.history.pushState({ curiola: true }, '', href);
-    doc.getElementById('panel')?.focus({ preventScroll: true });
-    win.scrollTo?.(0, 0);
-    onRoute(route);
   }
 
   function onClick(event) {
@@ -92,6 +98,7 @@ export function createRouter({
   }
 
   function onPopState() {
+    if (pageKey(win.location) === current) return;
     navigate(win.location.href, { push: false });
   }
 

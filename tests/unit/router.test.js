@@ -12,6 +12,7 @@ const EARTH = page({ title: 'Earth', level: 'earth', crumbs: 'Earth', panel: '<h
 const NATURE = page({ title: 'Nature', level: 'section', crumbs: 'Earth › Nature', actions: '<a href="/curiola/">Home</a>', panel: '<h1>Nature</h1>' });
 const VOLCANO = page({ title: 'Volcano', level: 'thing', slug: 'volcano', crumbs: '… › Volcano', panel: '<h1>Volcano</h1>' });
 
+const ok = (html) => vi.fn(async (href) => ({ html, url: href }));
 const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
 function show(html) {
   const next = parse(html);
@@ -31,7 +32,7 @@ afterEach(() => router?.stop());
 const makeRouter = (overrides = {}) => {
   router = createRouter({
     base: '/curiola/',
-    fetchPage: vi.fn(async () => NATURE),
+    fetchPage: ok(NATURE),
     transition: (swap) => swap(),
     assign: vi.fn(),
     onRoute: vi.fn(),
@@ -49,6 +50,14 @@ describe('applyPage', () => {
     expect(document.querySelector('.bar-actions').innerHTML).toBe('<a href="/curiola/">Home</a>');
     expect(document.querySelector('#panel h1').textContent).toBe('Nature');
     expect(route).toEqual({ level: 'section', section: undefined, slug: undefined });
+  });
+
+  it('resets the panel scroll position', () => {
+    const panel = document.getElementById('panel');
+    let top = 120;
+    Object.defineProperty(panel, 'scrollTop', { get: () => top, set: (v) => { top = v; } });
+    applyPage(document, parse(NATURE));
+    expect(top).toBe(0);
   });
 
   it('removes data attributes the next page does not have', () => {
@@ -104,7 +113,7 @@ describe('createRouter', () => {
   });
 
   it('intercepts clicks on internal links', async () => {
-    const fetchPage = vi.fn(async () => NATURE);
+    const fetchPage = ok(NATURE);
     const onRoute = vi.fn();
     makeRouter({ fetchPage, onRoute }).start();
     const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
@@ -115,7 +124,7 @@ describe('createRouter', () => {
   });
 
   it('leaves modified clicks alone', () => {
-    const fetchPage = vi.fn(async () => NATURE);
+    const fetchPage = ok(NATURE);
     makeRouter({ fetchPage }).start();
     const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
     document.getElementById('go').dispatchEvent(event);
@@ -132,14 +141,83 @@ describe('createRouter', () => {
   });
 
   it('handles Back without pushing a new history entry', async () => {
-    const fetchPage = vi.fn(async () => EARTH);
+    const fetchPage = ok(EARTH);
     const onRoute = vi.fn();
-    makeRouter({ fetchPage, onRoute }).start();
+    const r = makeRouter({ fetchPage, onRoute });
+    r.start();
+    await r.navigate('/curiola/nature/');
+    fetchPage.mockClear();
+    onRoute.mockClear();
+    window.history.replaceState({}, '', '/curiola/');
     const push = vi.spyOn(window.history, 'pushState');
     window.dispatchEvent(new PopStateEvent('popstate'));
     await vi.waitFor(() => expect(onRoute).toHaveBeenCalled());
     expect(fetchPage).toHaveBeenCalledWith(window.location.href);
     expect(push).not.toHaveBeenCalled();
     push.mockRestore();
+  });
+
+  it('ignores hash-only popstate (skip link) without fetching', async () => {
+    const fetchPage = ok(EARTH);
+    makeRouter({ fetchPage }).start();
+    window.history.replaceState({}, '', '/curiola/#panel');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(fetchPage).not.toHaveBeenCalled();
+  });
+
+  it('does not redirect when a stale navigation fails', async () => {
+    const assign = vi.fn();
+    let failA;
+    const fetchPage = vi.fn((href) => (href.includes('nature')
+      ? new Promise((_, reject) => { failA = () => reject(new Error('offline')); })
+      : Promise.resolve({ html: VOLCANO, url: href })));
+    const r = makeRouter({ fetchPage, assign });
+    const a = r.navigate('/curiola/nature/');
+    await r.navigate('/curiola/volcano/');
+    failA();
+    await a;
+    expect(assign).not.toHaveBeenCalled();
+    expect(document.querySelector('#panel h1').textContent).toBe('Volcano');
+  });
+
+  it('drops a navigation that was superseded during the transition', async () => {
+    let openA;
+    const gates = [new Promise((res) => { openA = res; }), Promise.resolve()];
+    const transition = vi.fn((swap) => gates.shift().then(swap));
+    const fetchPage = vi.fn(async (href) => ({ html: href.includes('nature') ? NATURE : VOLCANO, url: href }));
+    const r = makeRouter({ fetchPage, transition });
+    const push = vi.spyOn(window.history, 'pushState');
+    const a = r.navigate('/curiola/nature/');
+    await vi.waitFor(() => expect(transition).toHaveBeenCalledTimes(1));
+    await r.navigate('/curiola/volcano/');
+    openA();
+    await a;
+    expect(document.querySelector('#panel h1').textContent).toBe('Volcano');
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe('/curiola/volcano/');
+    push.mockRestore();
+  });
+
+  it('pushes and tracks the final URL after a redirect', async () => {
+    const fetchPage = vi.fn(async () => ({ html: NATURE, url: 'http://localhost:3000/curiola/nature/' }));
+    const r = makeRouter({ fetchPage });
+    await r.navigate('/curiola/old-nature/');
+    expect(window.location.pathname).toBe('/curiola/nature/');
+  });
+
+  it('falls back to a full page load when the page has no panel', async () => {
+    const assign = vi.fn();
+    const r = makeRouter({ fetchPage: ok('<!doctype html><html><body><p>oops</p></body></html>'), assign });
+    await r.navigate('/curiola/nature/');
+    expect(assign).toHaveBeenCalledWith('/curiola/nature/');
+    expect(document.querySelector('#panel h1').textContent).toBe('Earth');
+  });
+
+  it('falls back to a full page load when something throws after fetching', async () => {
+    const assign = vi.fn();
+    const r = makeRouter({ assign, transition: () => { throw new Error('boom'); } });
+    await r.navigate('/curiola/nature/');
+    expect(assign).toHaveBeenCalledWith('/curiola/nature/');
   });
 });
