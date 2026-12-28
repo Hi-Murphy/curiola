@@ -50,6 +50,7 @@ test('links travel inside the app and Back returns', async ({ page }) => {
   await expect(page).toHaveURL(/\/curiola\/nature\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nature');
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'section');
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 
   await page.locator('#panel').getByRole('link', { name: /Volcano/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Volcano');
@@ -58,6 +59,7 @@ test('links travel inside the app and Back returns', async ({ page }) => {
 
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nature');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'section');
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 

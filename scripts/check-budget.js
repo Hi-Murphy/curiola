@@ -1,6 +1,6 @@
 // Fails when the JS a first visit can load is over budget (spec §14: ≤ 300 KB gzipped).
 // Part 1 counts everything reachable from the entry. Later parts exclude per-thing chunks.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,7 +25,12 @@ export function reachableFiles(manifest, entryKey) {
 
 function main() {
   const dist = 'dist';
-  const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
+  const manifestPath = join(dist, '.vite', 'manifest.json');
+  if (!existsSync(manifestPath)) {
+    console.error('No build manifest found. Run `npm run build` first.');
+    process.exit(1);
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   let total = 0;
   for (const file of reachableFiles(manifest, 'src/main.js')) {
     const bytes = gzipSync(readFileSync(join(dist, file))).length;
