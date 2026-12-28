@@ -101,5 +101,4 @@ const boot = (x, y, z, rotY = 0) => group([x, y, z], [0, rotY, 0],
   mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.08, 20), LEATHER_DARK, [0, 0.06, -0.02]),
   mesh(new THREE.TorusGeometry(0.105, 0.018, 6, 24), LEATHER_DARK, [0, 0.1, -0.02], [1, 1, 1], [Math.PI / 2, 0, 0]));
 
-// ---------------------------------------------------------------- Curi v3
 export { goggles, belt, backpack, boot, mesh, group, mat };
