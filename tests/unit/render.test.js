@@ -1,0 +1,80 @@
+import { describe, it, expect } from 'vitest';
+import { resolve } from 'node:path';
+import { loadContent } from '../../src/content/load.js';
+import { listRoutes, NOT_FOUND } from '../../src/pages/routes.js';
+import { renderPage } from '../../src/pages/render.js';
+
+const content = loadContent(resolve('content'));
+const routes = listRoutes(content);
+const route = (kind) => routes.find((r) => r.kind === kind);
+const opts = { base: '/curiola/', scripts: ['/curiola/assets/main.js'], styles: ['/curiola/assets/main.css'] };
+const render = (r, c = content) => renderPage(r, c, opts);
+
+describe('renderPage', () => {
+  it('links the script and stylesheet on every page', () => {
+    for (const r of [...routes, NOT_FOUND]) {
+      const html = render(r);
+      expect(html).toContain('<script type="module" src="/curiola/assets/main.js"></script>');
+      expect(html).toContain('<link rel="stylesheet" href="/curiola/assets/main.css">');
+      expect(html).toContain('<div id="stage" aria-hidden="true"></div>');
+      expect(html).toContain(`data-level="${r.kind}"`);
+    }
+  });
+
+  it('renders Earth with open sections as links and soon sections as text', () => {
+    const html = render(route('earth'));
+    expect(html).toContain('<h1>Explore the world with Ola</h1>');
+    expect(html).toContain('href="/curiola/nature/"');
+    expect(html).toContain('Animals<small>soon</small>');
+    expect(html).not.toContain('href="/curiola/animals/"');
+    expect(html).toContain('<span aria-current="page">🌍 Earth</span>');
+  });
+
+  it('renders a section with its things', () => {
+    const html = render(route('section'));
+    expect(html).toContain('<title>Nature · Curiola</title>');
+    expect(html).toContain('<h1>Nature</h1>');
+    expect(html).toContain('href="/curiola/things/volcano/"');
+    expect(html).toContain('data-section="nature"');
+  });
+
+  it('renders a thing with its facts, crumbs and back link', () => {
+    const html = render(route('thing'));
+    expect(html).toContain('<title>Volcano · Nature · Curiola</title>');
+    expect(html).toContain('<meta name="description" content="What is a volcano?');
+    expect(html).toContain('<h1>Volcano</h1>');
+    expect(html).toContain('<a href="/curiola/nature/">🌿 Nature</a>');
+    expect(html).toContain('<span aria-current="page">Volcano</span>');
+    expect(html).toContain('↩ Back to Nature');
+    expect(html).toContain('data-slug="volcano"');
+    expect(html).toContain('Did you know?');
+    expect(html).toContain('Super hot');
+    for (const step of ['Magma', 'The pipe', 'Lava!']) expect(html).toContain(`<b>${step}</b>`);
+    expect(html).toContain('Under the ground, melted rock is called…');
+    expect(html).toContain('role="img" aria-label="Volcano"');
+    expect(html).toContain('href="https://www.usgs.gov/programs/VHP"');
+    expect(html).not.toContain('Next to explore');
+  });
+
+  it('renders the list page with every thing', () => {
+    const html = render(route('list'));
+    expect(html).toContain('<h1>All things</h1>');
+    expect(html).toContain('href="/curiola/things/volcano/"');
+  });
+
+  it('renders the not-found page with a link home', () => {
+    const html = render(NOT_FOUND);
+    expect(html).toContain('<h1>Oops! Ola got lost.</h1>');
+    expect(html).toContain('href="/curiola/"');
+  });
+
+  it('escapes content text', () => {
+    const c = structuredClone(content);
+    c.things.volcano.lead = '<script>alert(1)</script>';
+    expect(render(route('thing'), c)).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  });
+
+  it('throws for an unknown route kind', () => {
+    expect(() => render({ kind: 'moon', path: '/moon/' })).toThrow(/No view for route kind "moon"/);
+  });
+});

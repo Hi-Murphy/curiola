@@ -1,0 +1,21 @@
+import { esc, crumbTrail } from '../html.js';
+
+export function earthView(route, content, base) {
+  const places = Object.values(content.sections)
+    .map((s) => {
+      const label = `<span aria-hidden="true">${esc(s.emoji)}</span> ${esc(s.name)}`;
+      if (s.status !== 'open') return `<li><span class="place soon">${label}<small>soon</small></span></li>`;
+      const count = `${s.things.length} ${s.things.length === 1 ? 'thing' : 'things'}`;
+      return `<li><a class="place" href="${esc(base)}${esc(s.id)}/">${label}<small>${count}</small></a></li>`;
+    })
+    .join('');
+  return {
+    title: 'Curiola · An adventurer’s encyclopedia',
+    description:
+      'Spin the Earth, fly down with Ola the owl and explore volcanoes, rainbows and more. A 3D encyclopedia for kids.',
+    crumbs: crumbTrail([{ label: '🌍 Earth' }]),
+    body: `<h1>Explore the world with Ola</h1>
+<p class="lead">Pick a place on Earth and we’ll fly there!</p>
+<ul class="places">${places}</ul>`,
+  };
+}
