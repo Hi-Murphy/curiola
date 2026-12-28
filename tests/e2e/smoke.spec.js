@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test';
+
+const WEBGL = /(^|\s)webgl(\s|$)/;
+const PAGES = [
+  ['', 'Explore the world with Ola'],
+  ['nature/', 'Nature'],
+  ['things/volcano/', 'Volcano'],
+  ['list/', 'All things'],
+];
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [path, heading] of PAGES) {
+    test(`/${path} shows its text`, async ({ page }) => {
+      const response = await page.goto(path);
+      expect(response.status()).toBe(200);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    });
+  }
+
+  test('the thing page shows its facts and picture', async ({ page }) => {
+    await page.goto('things/volcano/');
+    await expect(page.getByText('Did you know?')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Volcano' })).toBeVisible();
+  });
+});
+
+test('WebGL draws the 3D stage', async ({ page }) => {
+  await page.goto('things/volcano/');
+  await expect(page.locator('html')).toHaveClass(WEBGL);
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'thing');
+  const box = await page.locator('#stage canvas').boundingBox();
+  expect(box.width).toBeGreaterThan(100);
+  expect(box.height).toBeGreaterThan(100);
+  await expect(page.getByRole('img', { name: 'Volcano' })).toBeHidden();
+});
+
+test('?nowebgl falls back to the picture', async ({ page }) => {
+  await page.goto('things/volcano/?nowebgl');
+  await expect(page.locator('html')).toHaveClass(/no-webgl/);
+  await expect(page.locator('#stage canvas')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Volcano' })).toBeVisible();
+});
+
+test('links travel inside the app and Back returns', async ({ page }) => {
+  await page.goto('');
+  await page.evaluate(() => { window.__sameDocument = true; });
+  await page.locator('#panel').getByRole('link', { name: /Nature/ }).click();
+  await expect(page).toHaveURL(/\/curiola\/nature\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nature');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'section');
+
+  await page.locator('#panel').getByRole('link', { name: /Volcano/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Volcano');
+  await expect(page).toHaveTitle('Volcano · Nature · Curiola');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'thing');
+
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nature');
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('navigation still works', async ({ page }) => {
+    await page.goto('nature/');
+    await page.locator('#panel').getByRole('link', { name: /Volcano/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Volcano');
+  });
+});
+
+test('the 404 page helps you home', async ({ page }) => {
+  await page.goto('404.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oops! Ola got lost.');
+  await expect(page.getByRole('link', { name: /Back to Earth/ })).toHaveAttribute('href', '/curiola/');
+});
