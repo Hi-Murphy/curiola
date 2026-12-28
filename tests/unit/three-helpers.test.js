@@ -52,4 +52,16 @@ describe('disposeObject', () => {
     disposeObject(group);
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it('disposes light shadow maps', () => {
+    const light = new THREE.DirectionalLight();
+    light.castShadow = true;
+    const group = new THREE.Group();
+    group.add(light);
+    const spy = vi.spyOn(light, 'dispose');
+    const shadowSpy = vi.spyOn(light.shadow, 'dispose');
+    disposeObject(group);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(shadowSpy).toHaveBeenCalledTimes(1);
+  });
 });

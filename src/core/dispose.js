@@ -7,6 +7,7 @@ export function disposeObject(root) {
     return true;
   };
   root.traverse((object) => {
+    if (object.isLight) object.dispose?.();
     if (once(object.geometry)) object.geometry.dispose();
     for (const material of [object.material].flat()) {
       if (!once(material)) continue;

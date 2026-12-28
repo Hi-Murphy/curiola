@@ -43,7 +43,7 @@ async function boot() {
       root.dataset.scene = create ? level : 'none';
     } catch (err) {
       console.error(`Curiola: the ${level} scene failed to load`, err);
-      fallBack();
+      if (mine === request) fallBack();
     }
   }
 
