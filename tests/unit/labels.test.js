@@ -64,6 +64,18 @@ describe('createLabels', () => {
     expect(tag('nature').style.transform).toBe('translate(196px, 150px)');
   });
 
+  it('clamps labels into the stage before pushing overlapping ones apart', () => {
+    Object.defineProperty(labels.element, 'clientWidth', { value: 300 });
+    for (const id of ['nature', 'animals']) {
+      Object.defineProperty(tag(id), 'offsetWidth', { value: 100 });
+      Object.defineProperty(tag(id), 'offsetHeight', { value: 20 });
+    }
+    // Far apart before clamping, but both end up at the right edge.
+    labels.place([{ id: 'nature', x: 200, y: 150, visible: true }, { id: 'animals', x: 400, y: 150, visible: true }]);
+    expect(tag('nature').style.transform).toBe('translate(150px, 122px)');
+    expect(tag('animals').style.transform).toBe('translate(196px, 98px)');
+  });
+
   it('tells the app when a soon place is pressed', () => {
     tag('animals').click();
     expect(onSoon).toHaveBeenCalledWith('animals');

@@ -17,14 +17,17 @@ describe('projectAnchors', () => {
     const camera = new THREE.PerspectiveCamera(50, 800 / 600, 0.1, 100);
     camera.position.set(0, 0, 10);
     camera.updateMatrixWorld();
-    const [front, behind] = projectAnchors([
+    const [front, behind, offscreen] = projectAnchors([
       { id: 'a', position: new THREE.Vector3(0, 0, 0), visible: true },
       { id: 'b', position: new THREE.Vector3(0, 0, 20), visible: true },
+      { id: 'c', position: new THREE.Vector3(50, 0, 0), visible: true },
     ], camera, SIZE);
     expect(front).toMatchObject({ id: 'a', visible: true });
     expect(front.x).toBeCloseTo(400);
     expect(front.y).toBeCloseTo(300);
     expect(behind.visible).toBe(false);
+    expect(offscreen.x).toBeGreaterThan(SIZE.width);
+    expect(offscreen.visible).toBe(false);
   });
 });
 
@@ -55,8 +58,14 @@ describe('Earth scene', () => {
     expect(byId.nature.visible).toBe(true);
     expect(byId.nature.x).toBeGreaterThan(0);
     expect(byId.nature.x).toBeLessThan(800);
-    expect(byId.ola.visible).toBe(true);
     expect(byId['wild-east'].visible).toBe(false);
+  });
+
+  it('shows Ola on a wide screen', () => {
+    const wide = { width: 1280, height: 800 };
+    const wideView = make(wide);
+    wideView.update(0);
+    expect(wideView.anchors(wide).find((p) => p.id === 'ola').visible).toBe(true);
   });
 
   it('picks the continent under a screen point', () => {
