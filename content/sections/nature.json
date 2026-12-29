@@ -19,5 +19,5 @@
       { "id": "river-top", "river": 0.92 }
     ]
   },
-  "things": ["volcano"]
+  "things": ["volcano", "mountain", "rainbow", "tree", "mushroom", "crystal", "rock", "river", "cloud", "ocean"]
 }

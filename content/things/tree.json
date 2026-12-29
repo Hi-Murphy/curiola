@@ -1,0 +1,34 @@
+{
+  "slug": "tree",
+  "name": "Tree",
+  "emoji": "🌳",
+  "section": "nature",
+  "sayIt": "TREE",
+  "description": "How does a tree grow? Give it sun and water, watch the seasons change and count the rings inside. A 3D encyclopedia page for kids.",
+  "lead": "A tree is a tall plant with a woody trunk. It makes its own food from sunlight, water and air, and some trees live for hundreds of years.",
+  "didYouKnow": "You can tell how old a tree is by counting the rings inside its trunk. Most trees add one ring every year.",
+  "cards": [
+    { "icon": "☀️", "title": "Sun food", "text": "Leaves turn sunlight into food" },
+    { "icon": "💧", "title": "Thirsty roots", "text": "Roots drink water from the soil" },
+    { "icon": "🍂", "title": "Seasons", "text": "Many trees drop their leaves in autumn" }
+  ],
+  "toy": { "label": "Grow!", "icon": "🌱" },
+  "inside": [
+    { "title": "Roots", "text": "Roots spread under the ground and drink water from the soil." },
+    { "title": "Trunk", "text": "The trunk carries water up to the leaves, and it grows a new ring each year." },
+    { "title": "Leaves", "text": "Leaves catch sunlight and use it to make food for the whole tree." }
+  ],
+  "quiz": {
+    "question": "How can you tell how old a tree is?",
+    "options": ["Count its rings", "Count its leaves", "Measure its shadow"],
+    "answer": 0,
+    "hint": "Look inside the trunk."
+  },
+  "grownUps": "Find a tree stump together and try to count its rings.",
+  "next": ["mushroom", "rainbow", "river"],
+  "island": { "x": -3.4, "z": 0.6 },
+  "sources": [
+    { "name": "USDA Forest Service", "url": "https://www.fs.usda.gov/" },
+    { "name": "NOAA: Tree rings", "url": "https://www.ncei.noaa.gov/products/paleoclimatology/tree-ring" }
+  ]
+}

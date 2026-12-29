@@ -6,9 +6,9 @@ import { loadContent } from '../../src/content/load.js';
 
 const REAL = resolve('content');
 const read = (file) => JSON.parse(readFileSync(join(REAL, file), 'utf8'));
-const nature = () => read('sections/nature.json');
+const nature = () => ({ ...read('sections/nature.json'), things: ['volcano'] });
 const moon = () => read('sections/moon.json');
-const volcano = () => read('things/volcano.json');
+const volcano = () => ({ ...read('things/volcano.json'), next: [] });
 
 let dir;
 beforeEach(() => {
@@ -29,6 +29,8 @@ describe('loadContent', () => {
     const content = loadContent(REAL);
     expect(Object.keys(content.sections)).toEqual(['animals', 'city', 'home', 'moon', 'nature', 'station']);
     expect(content.things.volcano.name).toBe('Volcano');
+    expect(Object.keys(content.things)).toHaveLength(10);
+    expect(content.sections.nature.things).toHaveLength(10);
   });
 
   it('requires an island for open sections', () => {

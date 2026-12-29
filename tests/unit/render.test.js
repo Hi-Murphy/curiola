@@ -6,7 +6,7 @@ import { renderPage } from '../../src/pages/render.js';
 
 const content = loadContent(resolve('content'));
 const routes = listRoutes(content);
-const route = (kind) => routes.find((r) => r.kind === kind);
+const route = (kind) => routes.find((r) => r.kind === kind && (kind !== 'thing' || r.slug === 'volcano'));
 const opts = { base: '/curiola/', scripts: ['/curiola/assets/main.js'], styles: ['/curiola/assets/main.css'] };
 const render = (r, c = content) => renderPage(r, c, opts);
 
@@ -71,7 +71,8 @@ describe('renderPage', () => {
     expect(html).toContain('Under the ground, melted rock is called…');
     expect(html).toContain('role="img" aria-label="Volcano"');
     expect(html).toContain('href="https://www.usgs.gov/programs/VHP"');
-    expect(html).not.toContain('Next to explore');
+    expect(html).toContain('Next to explore');
+    expect(html).toContain('href="/curiola/things/mountain/"');
   });
 
   it('renders the list page with every thing', () => {

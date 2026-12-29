@@ -1,0 +1,34 @@
+{
+  "slug": "mountain",
+  "name": "Mountain",
+  "emoji": "🏔️",
+  "section": "nature",
+  "sayIt": "MOWN·tin",
+  "description": "How do mountains grow? Push the land together, peek at folded rock layers and see why peaks wear snow. A 3D encyclopedia page for kids.",
+  "lead": "A mountain is land that rises high above everything around it. Most mountains grow when giant pieces of the Earth push together and crumple upward.",
+  "didYouKnow": "Mount Everest is still growing, a few millimetres taller every year.",
+  "cards": [
+    { "icon": "⛰️", "title": "Super tall", "text": "Everest is the tallest of all" },
+    { "icon": "❄️", "title": "Cold on top", "text": "The higher you go, the colder it gets" },
+    { "icon": "🐐", "title": "Climbers", "text": "Mountain goats hop up steep cliffs" }
+  ],
+  "toy": { "label": "Push!", "icon": "🏔️" },
+  "inside": [
+    { "title": "Plates", "text": "The outside of the Earth is broken into huge pieces called plates. They move very slowly." },
+    { "title": "Squeeze", "text": "When two plates push together, the rock between them has nowhere to go." },
+    { "title": "Fold up", "text": "The rock bends and folds upward, like a rug pushed against a wall. A mountain grows!" }
+  ],
+  "quiz": {
+    "question": "Most mountains grow when giant pieces of land…",
+    "options": ["Push together", "Melt away", "Float off"],
+    "answer": 0,
+    "hint": "Think of pushing a rug against a wall."
+  },
+  "grownUps": "Push a towel together on the table and watch it fold into little mountains.",
+  "next": ["volcano", "rock", "river"],
+  "island": { "x": 2.2, "z": -2.4 },
+  "sources": [
+    { "name": "USGS: This Dynamic Earth", "url": "https://pubs.usgs.gov/gip/dynamic/dynamic.html" },
+    { "name": "National Geographic Education", "url": "https://education.nationalgeographic.org/" }
+  ]
+}

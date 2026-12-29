@@ -1,0 +1,34 @@
+{
+  "slug": "rainbow",
+  "name": "Rainbow",
+  "emoji": "🌈",
+  "section": "nature",
+  "sayIt": "RAIN·bow",
+  "description": "Why do rainbows appear? Put the sun behind you, add some rain and watch light split into colours. A 3D encyclopedia page for kids.",
+  "lead": "A rainbow is sunlight split into colours by raindrops. You see one when the sun is behind you and rain is falling in front of you.",
+  "didYouKnow": "Every rainbow is really a whole circle. From the ground we only see the top part.",
+  "cards": [
+    { "icon": "☀️", "title": "Sun behind you", "text": "Then look toward the rain" },
+    { "icon": "💧", "title": "Tiny prisms", "text": "Each raindrop bends the light" },
+    { "icon": "🎨", "title": "Seven colours", "text": "Red, orange, yellow, green, blue, indigo, violet" }
+  ],
+  "toy": { "label": "Make rain", "icon": "🌧️" },
+  "inside": [
+    { "title": "White light", "text": "Sunlight looks white, but it is really many colours mixed together." },
+    { "title": "Into a drop", "text": "Light bends as it goes into a raindrop, and each colour bends a different amount." },
+    { "title": "Out again", "text": "The light bounces off the back of the drop and comes out split into colours." }
+  ],
+  "quiz": {
+    "question": "To see a rainbow, where should the sun be?",
+    "options": ["Behind you", "In front of you", "Under the ground"],
+    "answer": 0,
+    "hint": "Your shadow points toward the rainbow."
+  },
+  "grownUps": "On a sunny day, stand with your backs to the sun and spray a fine mist from a hose. Look for the rainbow together.",
+  "next": ["cloud", "crystal", "ocean"],
+  "island": { "x": 0.6, "z": -3.4 },
+  "sources": [
+    { "name": "Met Office: Rainbows", "url": "https://www.metoffice.gov.uk/weather/learn-about/weather/optical-effects/rainbows" },
+    { "name": "NOAA National Weather Service", "url": "https://www.weather.gov/" }
+  ]
+}

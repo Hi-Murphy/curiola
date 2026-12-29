@@ -1,0 +1,34 @@
+{
+  "slug": "rock",
+  "name": "Rock",
+  "emoji": "🪨",
+  "section": "nature",
+  "sayIt": "ROK",
+  "description": "How are rocks made? Heat, press and break them to travel the rock cycle, and find a fossil hiding inside. A 3D encyclopedia page for kids.",
+  "lead": "Rocks are made of minerals packed together. Over a very long time, heat, squeezing, wind and water turn one kind of rock into another.",
+  "didYouKnow": "Some rocks hold fossils: the shapes of plants and animals that lived millions of years ago.",
+  "cards": [
+    { "icon": "🔥", "title": "Fire rock", "text": "Made when hot lava cools" },
+    { "icon": "🏖️", "title": "Layer rock", "text": "Sand and mud pressed into layers" },
+    { "icon": "💪", "title": "Squeezed rock", "text": "Changed by heat and pressure deep down" }
+  ],
+  "toy": { "label": "Rock cycle", "icon": "🔄" },
+  "inside": [
+    { "title": "Layers", "text": "Sand and mud settle in layers, and the layers slowly press into rock." },
+    { "title": "Fossil", "text": "A shell trapped in the layers can turn into a fossil inside the rock." },
+    { "title": "Change", "text": "Deep underground, heat and pressure can change the rock into a new kind." }
+  ],
+  "quiz": {
+    "question": "What can you sometimes find inside layered rock?",
+    "options": ["A fossil", "A rainbow", "A cloud"],
+    "answer": 0,
+    "hint": "Something that lived long, long ago."
+  },
+  "grownUps": "Collect a few pebbles and sort them together: smooth or rough, stripy or speckled.",
+  "next": ["crystal", "volcano", "mountain"],
+  "island": { "x": 1.3, "z": 2.6 },
+  "sources": [
+    { "name": "British Geological Survey: Discovering Geology", "url": "https://www.bgs.ac.uk/discovering-geology/" },
+    { "name": "Britannica: Rock", "url": "https://www.britannica.com/science/rock-geology" }
+  ]
+}

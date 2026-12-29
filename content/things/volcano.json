@@ -25,7 +25,7 @@
     "hint": "It starts with the letter M."
   },
   "grownUps": "Ask “Where does the lava come from?” then open Look inside together.",
-  "next": [],
+  "next": ["mountain", "crystal", "rock"],
   "island": { "x": -1.6, "z": -1.4 },
   "sources": [
     { "name": "USGS Volcano Hazards Program", "url": "https://www.usgs.gov/programs/VHP" },

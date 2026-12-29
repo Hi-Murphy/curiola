@@ -9,11 +9,20 @@ describe('buildPageFiles', () => {
     expect(files.map((f) => f.fileName)).toEqual([
       'index.html',
       'nature/index.html',
+      'things/cloud/index.html',
+      'things/crystal/index.html',
+      'things/mountain/index.html',
+      'things/mushroom/index.html',
+      'things/ocean/index.html',
+      'things/rainbow/index.html',
+      'things/river/index.html',
+      'things/rock/index.html',
+      'things/tree/index.html',
       'things/volcano/index.html',
       'list/index.html',
       '404.html',
     ]);
-    expect(files[2].source).toContain('<h1>Volcano</h1>');
+    expect(files.find((f) => f.fileName === 'things/volcano/index.html').source).toContain('<h1>Volcano</h1>');
   });
 });
 
