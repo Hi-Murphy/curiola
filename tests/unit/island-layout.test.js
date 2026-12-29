@@ -99,4 +99,23 @@ describe('Nature island layout', () => {
   it('mixes up where the right quiz answer is', () => {
     expect(new Set(things.map((t) => full[t.slug].quiz.answer)).size).toBeGreaterThan(1);
   });
+
+  it('rule 8: props and low feathers stand on land, clear of every model', () => {
+    const spots = [
+      ...Object.entries(layout.props).map(([id, s]) => ({ id, x: s.x, z: s.z, clear: 0.3 })),
+      ...SECTIONS.nature.feathers.filter((f) => f.y < 1).map((f) => ({ id: `feather:${f.id}`, x: f.x, z: f.z, clear: 0.15 })),
+    ];
+    for (const s of spots) {
+      expect(onLand(s), s.id).toBe(true);
+      for (const t of placed) expect(gap(s, t), `${s.id} vs ${t.slug}`).toBeGreaterThan(s.clear);
+    }
+  });
+
+  it('rule 9: high feathers float above whatever is under them', () => {
+    for (const f of SECTIONS.nature.feathers.filter((f) => f.y >= 1)) {
+      for (const t of placed) {
+        if (gap(f, t) < 0) expect(f.y, `${f.id} over ${t.slug}`).toBeGreaterThan(t.box.max.y + 0.1);
+      }
+    }
+  });
 });

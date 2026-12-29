@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createScene, viewHeight } from '../../src/scenes/island.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
+import { skyLook } from '../../src/island/sky.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -155,5 +156,77 @@ describe('travel', () => {
     await trip.done;
     expect(view.olaAt.thing).toBe('ocean');
     expect(view.scene.getObjectByName('Ola').position.distanceTo(standSpot(THINGS.ocean, ways))).toBeLessThan(0.01);
+  });
+});
+
+describe('sky', () => {
+  const at = (view, name) => view.scene.getObjectByName(name);
+  const grassColor = (view) => [at(view, 'Grass').material].flat()[0].color.getHexString();
+
+  it('starts on a sunny day with no weather', () => {
+    const view = make();
+    expect(view.sky).toEqual({ weather: 'sun', time: 'day' });
+    expect(at(view, 'Rain')).toBeUndefined();
+    expect(at(view, 'Snow')).toBeUndefined();
+    expect(at(view, 'Night').visible).toBe(false);
+    expect(view.skyColors).toEqual({ top: '#a8d8ec', bottom: '#e8f4ee' });
+  });
+
+  it('can start in the saved sky', () => {
+    const view = make({ sky: { weather: 'rain', time: 'sunset' } });
+    expect(at(view, 'Rain')).toBeTruthy();
+    expect(view.skyColors.top).toBe(skyLook({ weather: 'rain', time: 'sunset' }).top);
+  });
+
+  it('snows, then clears up again', () => {
+    const view = make();
+    const sunny = grassColor(view);
+    view.setSky({ weather: 'snow', time: 'day' });
+    expect(at(view, 'Snow')).toBeTruthy();
+    expect(at(view, 'Snowman')).toBeTruthy();
+    expect(grassColor(view)).not.toBe(sunny);
+    view.setSky({ weather: 'sun', time: 'day' });
+    expect(at(view, 'Snow')).toBeUndefined();
+    expect(grassColor(view)).toBe(sunny);
+  });
+
+  it('dims the lights at night, lights the lantern and lets Ola rest', () => {
+    const view = make();
+    view.setSky({ weather: 'sun', time: 'night' });
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
+    expect(at(view, 'Night').visible).toBe(true);
+    expect(at(view, 'Lantern').getObjectByName('Glow').visible).toBe(true);
+    expect(at(view, 'OlaResting').visible).toBe(true);
+    expect(at(view, 'Ola').visible).toBe(false);
+    view.setSky({ weather: 'sun', time: 'day' });
+    expect(at(view, 'Ola').visible).toBe(true);
+    expect(at(view, 'OlaResting').visible).toBe(false);
+  });
+});
+
+describe('golden feathers', () => {
+  const featherIds = (view) => view.labelItems.filter((i) => i.kind === 'feather').map((i) => i.id);
+
+  it('shows a hidden feather only when its sky comes, with a label', () => {
+    const view = make();
+    expect(featherIds(view)).toEqual([]);
+    view.setSky({ weather: 'sun', time: 'night' });
+    expect(featherIds(view)).toEqual(['feather:lantern']);
+    expect(view.labelItems.find((i) => i.id === 'feather:lantern')).toEqual({ id: 'feather:lantern', kind: 'feather', text: '🪶', label: 'Golden feather' });
+    expect(view.anchors(SIZE).find((p) => p.id === 'feather:lantern').visible).toBe(true);
+  });
+
+  it('can be picked and collected, and stays found', () => {
+    const view = make({ sky: { weather: 'snow', time: 'day' } });
+    const feather = view.scene.children.find((c) => c.name === 'Island').children.find((c) => c.userData.featherId === 'snowman');
+    view.update(0);
+    view.camera.updateMatrixWorld();
+    const p = feather.localToWorld(new THREE.Vector3(0, 0.25, 0)).project(view.camera);
+    expect(view.pickAt(((p.x + 1) / 2) * SIZE.width, ((1 - p.y) / 2) * SIZE.height, RECT)).toBe('feather:snowman');
+    expect(view.collectFeather('snowman')).toBe(true);
+    expect(view.collectFeather('snowman')).toBe(false);
+    expect(featherIds(view)).toEqual([]);
+    expect(make({ sky: { weather: 'snow', time: 'day' }, feathersFound: ['island:snowman'] }).labelItems.some((i) => i.kind === 'feather')).toBe(false);
   });
 });
