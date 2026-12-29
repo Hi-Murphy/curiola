@@ -5,7 +5,7 @@ import { thingModel } from '../island/models.js';
 import { soften } from '../core/soften.js';
 
 export const PRESS = 0.2;                 // pressure per tap
-export const LEAK = 0.22;                 // pressure lost per second, so slow taps never get there
+export const LEAK = 0.12;                 // pressure lost per second: about 7 taps at 2 a second, never at one tap per 2 s
 export const ERUPT_SECONDS = 2.2;
 export const CALM_ERUPT_SECONDS = 1;
 export const ROCKS = 36;

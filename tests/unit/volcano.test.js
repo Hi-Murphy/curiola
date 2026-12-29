@@ -33,7 +33,7 @@ describe('volcano toy', () => {
     const { volcano, onDone } = make();
     for (let i = 0; i < 20; i++) {
       volcano.press();
-      run(volcano, 1);
+      run(volcano, 2);
     }
     expect(onDone).not.toHaveBeenCalled();
   });

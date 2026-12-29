@@ -35,7 +35,7 @@ Until 4b and 4c land, the other 9 things already get the new page: the plinth, t
 
 | Piece | Behaviour |
 |---|---|
-| Toy button | `🌋 Erupt!` — each tap adds 0.2 pressure; pressure leaks 0.22/s, so slow taps never get there |
+| Toy button | `🌋 Erupt!` — each tap adds 0.2 pressure; pressure leaks 0.12/s (about 7 taps at 2 a second; one tap every 2 s never gets there) |
 | Meter | "Pressure", fills with taps, drains during the eruption |
 | Eruption | 36 lava rocks (one instanced mesh) burst from the crater and fall for 2.2 s; with reduced motion 12 slow rocks for 1 s |
 | Done | every eruption calls `onDone`; the first one earns the sticker; Ola says "Whoa! Hot lava! 🔥" |
