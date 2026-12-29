@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { tag, setSnow, setRainGrey, setNightGlow } from '../../src/island/looks.js';
+import { tag, setSnow, setRainGrey, setNightGlow, amount } from '../../src/island/looks.js';
 import { buildDiorama } from '../../src/island/diorama.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { thingModel } from '../../src/island/models.js';
@@ -55,5 +55,30 @@ describe('looks', () => {
     expect(thingModel('mushroom').children.some((m) => m.material.userData.nightGlow)).toBe(true);
     expect(thingModel('cloud').children.every((m) => m.material.userData.rainGrey)).toBe(true);
     expect(thingModel('volcano').children.some((m) => m.material.userData.snow === 0.35)).toBe(true);
+  });
+
+  it('can be part-way, for smooth sky changes', () => {
+    const m = tag(new THREE.MeshStandardMaterial({ color: '#000000' }), { snow: 1 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    setSnow(mesh, 1);
+    const full = m.color.r;
+    setSnow(mesh, 0.5);
+    expect(m.color.r).toBeGreaterThan(0);
+    expect(m.color.r).toBeLessThan(full);
+    setSnow(mesh, 0);
+    expect(m.color.getHexString()).toBe('000000');
+  });
+
+  it('fades the night glow part-way too', () => {
+    const m = tag(new THREE.MeshStandardMaterial({ color: '#9b7bff', emissive: '#3a1f99', emissiveIntensity: 0.35 }), { nightGlow: { color: '#8a6cff', intensity: 0.9 } });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    setNightGlow(mesh, 0.5);
+    expect(m.emissiveIntensity).toBeCloseTo(0.625);
+    setNightGlow(mesh, 0);
+    expect(m.emissiveIntensity).toBe(0.35);
+  });
+
+  it('reads true and false as 1 and 0', () => {
+    expect([amount(true), amount(false), amount(0.3)]).toEqual([1, 0, 0.3]);
   });
 });
