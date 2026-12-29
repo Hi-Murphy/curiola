@@ -114,6 +114,27 @@ describe('Earth trips', () => {
     expect(view.anchors(SIZE).find((p) => p.id === 'nature').visible).toBe(false);
   });
 
+  it('flying Ola faces the camera and stays upright on screen the whole dive', () => {
+    const view = make();
+    view.dive('nature');
+    const flyer = view.scene.getObjectByName('OlaFlying');
+    const forward = new THREE.Vector3();
+    const up = new THREE.Vector3();
+    const toCamera = new THREE.Vector3();
+    const cameraUp = new THREE.Vector3();
+    for (let t = 0; t < 2.1; t += 0.1) {
+      view.update(0.1);
+      if (!flyer.visible) continue;
+      flyer.updateMatrixWorld();
+      forward.set(0, 0, 1).applyQuaternion(flyer.quaternion);
+      up.set(0, 1, 0).applyQuaternion(flyer.quaternion);
+      toCamera.copy(view.camera.position).sub(flyer.position).normalize();
+      cameraUp.set(0, 1, 0).applyQuaternion(view.camera.quaternion);
+      expect(forward.dot(toCamera), `facing at ${t.toFixed(1)} s`).toBeGreaterThan(0.75);
+      expect(up.dot(cameraUp), `upright at ${t.toFixed(1)} s`).toBeGreaterThan(0.9);
+    }
+  });
+
   it('reset() brings a finished dive back to orbit with labels and controls', async () => {
     const view = make();
     const trip = view.dive('nature');
