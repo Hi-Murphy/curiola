@@ -18,6 +18,7 @@ import { createPassport } from './ui/passport.js';
 import { createRotateControl } from './ui/rotate-control.js';
 import { createSkyControl } from './ui/sky-control.js';
 import { createQuestCard } from './ui/quest-card.js';
+import { createThingPage } from './app/thing-page.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -49,6 +50,7 @@ async function boot() {
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
   const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
   const questCard = createQuestCard(overlay);
+  const thingPage = createThingPage({ progress });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -198,10 +200,12 @@ async function boot() {
   async function arrive(route, { firstLoad = false, visit = record(route) } = {}) {
     sayIt.reveal();
     if (route.level === 'thing') {
+      thingPage.enter(route, director?.view ?? null);
       if (visit?.completed) bubble.say(QUEST_DONE);
       else bubble.hide();
       return;
     }
+    thingPage.leave();
     if (route.level === 'section') {
       const hello = islandGreeting(progress, SECTIONS[route.section]);
       if (hello.glow) labels.glow(hello.glow);
