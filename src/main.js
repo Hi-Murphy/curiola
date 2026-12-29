@@ -16,7 +16,8 @@ import { createPassport } from './ui/passport.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const reduceMotion = () => motionQuery?.matches ?? false;
 
 async function boot() {
   const sayIt = wireSayIt(document);
@@ -110,7 +111,10 @@ async function boot() {
 
   router = createRouter({
     base,
-    transition: (swap, trip) => (director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap)),
+    transition: (swap, trip) => {
+      bubble.hide();
+      return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
+    },
     onRoute: arrive,
   });
   router.start();

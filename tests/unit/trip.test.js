@@ -70,6 +70,19 @@ describe('createTrip', () => {
     expect(seen.some(Number.isNaN)).toBe(false);
   });
 
+  it('follows the wall clock when frames are slow', () => {
+    let clock = 0;
+    const seen = [];
+    const trip = createTrip({ duration: 2, onUpdate: (t) => seen.push(t), now: () => clock });
+    clock = 1000;
+    trip.advance(0.1);
+    expect(trip.t).toBeCloseTo(0.5);
+    clock = 1016;
+    trip.advance(0.5);
+    expect(trip.t).toBeCloseTo(0.75);
+    expect(seen).toEqual([0, 0.5, 0.75]);
+  });
+
   it('finishes on its own when frames stop coming', async () => {
     vi.useFakeTimers();
     const trip = createTrip({ duration: 2 });

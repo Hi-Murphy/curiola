@@ -127,7 +127,10 @@ export function createDirector({
   }
 
   async function fade(to, swap, stale) {
-    if (sceneKey(to) === current.key) return fadeSwap(doc, swap);
+    if (sceneKey(to) === current.key) {
+      current.view?.reset?.();
+      return fadeSwap(doc, swap);
+    }
     const loading = build(to);
     await Promise.all([setCover(true), fadeSwap(doc, swap)]);
     const result = await loading;

@@ -5,6 +5,7 @@ const SPIN_PER_PX = Math.PI / 700;
 const DRAG_THRESHOLD = 6;      // px a press may wobble and still be a tap
 const ZOOM_COOLDOWN = 0.8;     // s between two zoom-ins
 const IDLE_BEFORE_SPIN = 5;    // s
+const FLING_WINDOW = 80;       // ms: a release later than this after the last move does not fling
 
 /** Globe angles after dragging by dx, dy pixels. Tilt stays within ±25°. */
 export function dragTo({ yaw, tilt }, dx, dy) {
@@ -42,19 +43,20 @@ export function createTurntable(element, state, {
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   };
   function zoom(x, y) {
-    if (clock - lastZoom < ZOOM_COOLDOWN) return;
+    if (clock - lastZoom < ZOOM_COOLDOWN) return false;
     lastZoom = clock;
     onZoomIn(x, y);
+    return true;
   }
 
   function onDown(e) {
-    if (!enabled) return;
+    if (!enabled || e.button > 0) return;
     try { element.setPointerCapture?.(e.pointerId); } catch { /* pointer already gone */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     idle = 0;
     velocity = 0;
     if (pointers.size === 1) {
-      drag = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false, lastDx: 0 };
+      drag = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false, lastDx: 0, lastMove: e.timeStamp };
     } else if (pointers.size === 2) {
       drag = null;
       pinch = distance();
@@ -68,8 +70,7 @@ export function createTurntable(element, state, {
     if (pinch !== null && pointers.size === 2) {
       if (distance() > pinch * 1.4) {
         const { x, y } = midpoint();
-        pinch = null;
-        zoom(x, y);
+        if (zoom(x, y)) pinch = null;   // during the cooldown, keep the pinch so it can fire later
       }
       return;
     }
@@ -79,6 +80,7 @@ export function createTurntable(element, state, {
     const dx = e.clientX - drag.x;
     Object.assign(state, dragTo(state, dx, e.clientY - drag.y));
     drag.lastDx = dx;
+    drag.lastMove = e.timeStamp;
     drag.x = e.clientX;
     drag.y = e.clientY;
   }
@@ -87,7 +89,10 @@ export function createTurntable(element, state, {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     if (drag && !drag.moved && e.type === 'pointerup') onTap(e.clientX, e.clientY);
-    else if (drag?.moved) velocity = drag.lastDx * SPIN_PER_PX * 60;
+    else if (drag?.moved) {
+      const held = e.timeStamp - drag.lastMove > FLING_WINDOW;   // held still before letting go
+      velocity = held ? 0 : drag.lastDx * SPIN_PER_PX * 60;
+    }
     drag = null;
     if (pointers.size < 2) pinch = null;
   }

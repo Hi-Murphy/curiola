@@ -92,6 +92,29 @@ describe('Earth trips', () => {
     expect(view.anchors(SIZE).find((p) => p.id === 'nature').visible).toBe(false);
   });
 
+  it('reset() brings a finished dive back to orbit with labels and controls', async () => {
+    const view = make();
+    const trip = view.dive('nature');
+    run(view, 3);
+    await trip.done;
+    view.reset();
+    expect(view.unroll).toBe(0);
+    expect(view.altitude).toBe('earth');
+    expect(view.anchors(SIZE).find((p) => p.id === 'nature').visible).toBe(true);
+    expect(view.scene.getObjectByName('Ola').visible).toBe(true);
+  });
+
+  it('reset() also stops a dive that is still running', async () => {
+    const view = make();
+    const trip = view.dive('nature');
+    view.update(0.5);
+    view.reset();
+    await trip.done;
+    view.update(0.1);
+    expect(view.unroll).toBe(0);
+    expect(view.anchors(SIZE).find((p) => p.id === 'nature').visible).toBe(true);
+  });
+
   it('returns null for places it cannot dive into', () => {
     const view = make();
     expect(view.dive('moon')).toBeNull();

@@ -18,9 +18,14 @@ import { createOla } from '../actors/ola.js';
 import { projectAnchors } from '../ui/project.js';
 
 const HOME = Object.freeze({ yaw: 0.25, tilt: 0.12 });   // Nature and Animals both in view
-const OLA_HOME = new THREE.Vector3(-6.1, -2.3, 3.2);
+const OLA_HOME = new THREE.Vector3(-6.3, 2.2, 3.2);    // above the facts panel
 const OLA_HEAD = new THREE.Vector3(0.1, 1.15, 0);
-const prefersReducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+// Queried once, on first use (tests stub matchMedia after imports run).
+let motionQuery;
+const prefersReducedMotion = () => {
+  if (motionQuery === undefined) motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+  return motionQuery?.matches ?? false;
+};
 
 export function createScene({
   width,
@@ -76,7 +81,7 @@ export function createScene({
     new THREE.Vector3(0.7, -0.6, R + 1.0),
   );
 
-  const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 200);
+  const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 400);
   const raycaster = new THREE.Raycaster();
   const angles = { ...HOME };
   let distance = orbitDistance(width / height);
@@ -115,8 +120,11 @@ export function createScene({
     }
   }
 
+  /** Jump a running trip to its end, so its last frame lands before anything new starts. */
+  const skipTrip = () => trip?.skip();
+
   function run(next, onDone) {
-    trip?.skip();
+    skipTrip();
     trip = next;
     if (controls) controls.enabled = false;
     next.done.then(() => {
@@ -159,7 +167,7 @@ export function createScene({
   }
 
   const anchorDefs = [
-    ...onEarth.map((p) => ({ id: p.id, dir: p.center, lift: p.status === 'open' ? 1.0 : 0.7 })),
+    ...onEarth.map((p) => ({ id: p.id, dir: p.center, lift: p.status === 'open' ? 1.3 : 0.8 })),
     ...fogLands.map((l) => ({ id: l.id, dir: l.center, lift: 0.75 })),
   ];
   const normal = new THREE.Vector3();
@@ -214,6 +222,7 @@ export function createScene({
     dive(id) {
       const place = placeFor(id);
       if (!place) return null;
+      skipTrip();
       setUnroll(place);
       const from = { ...angles };
       const to = faceAngles(place.center);
@@ -226,6 +235,7 @@ export function createScene({
     rise(id) {
       const place = placeFor(id);
       if (!place) return null;
+      skipTrip();
       setUnroll(place);
       const to = faceAngles(place.center);
       const back = { yaw: to.yaw, tilt: THREE.MathUtils.clamp(to.tilt, -TILT_LIMIT, TILT_LIMIT) };
@@ -237,6 +247,7 @@ export function createScene({
 
     /** First visit: glide in from deep space. */
     intro() {
+      skipTrip();
       const from = { ...angles };
       return run(createTrip({
         duration: INTRO_SECONDS,
@@ -250,6 +261,16 @@ export function createScene({
       }), () => {
         if (controls) controls.enabled = true;
       });
+    },
+
+    /** Back to orbit at once, with labels and controls (a dive was cut short by another page change). */
+    reset() {
+      skipTrip();
+      trip = null;
+      const here = { yaw: angles.yaw, tilt: THREE.MathUtils.clamp(angles.tilt, -TILT_LIMIT, TILT_LIMIT) };
+      applyDive(diveFrame(0, { from: here, to: here, distance }));
+      dived = false;
+      if (controls) controls.enabled = true;
     },
 
     resize(w, h) {

@@ -4,7 +4,9 @@ import { dragTo, createTurntable, TILT_LIMIT } from '../../src/earth/controls.js
 
 const fire = (el, type, props = {}) => {
   const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, { pointerId: 1, clientX: 0, clientY: 0, ...props });
+  const { timeStamp, ...rest } = props;
+  Object.assign(event, { pointerId: 1, clientX: 0, clientY: 0, ...rest });
+  if (timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: timeStamp });
   el.dispatchEvent(event);
   return event;
 };
@@ -59,6 +61,24 @@ describe('createTurntable', () => {
     const step2 = state.yaw - after - step1;
     expect(step1).toBeGreaterThan(0);
     expect(step2).toBeLessThan(step1);
+  });
+
+  it('does not fling after the drag is held still before release', () => {
+    fire(el, 'pointerdown', { clientX: 0, clientY: 0, timeStamp: 0 });
+    fire(el, 'pointermove', { clientX: 30, clientY: 0, timeStamp: 16 });
+    fire(el, 'pointermove', { clientX: 60, clientY: 0, timeStamp: 32 });
+    fire(el, 'pointerup', { clientX: 60, clientY: 0, timeStamp: 400 });
+    const after = state.yaw;
+    controls.update(0.1);
+    expect(state.yaw).toBe(after);
+  });
+
+  it('ignores presses with the right or middle button', () => {
+    fire(el, 'pointerdown', { clientX: 100, clientY: 100, button: 2 });
+    fire(el, 'pointermove', { clientX: 180, clientY: 100, button: 2 });
+    fire(el, 'pointerup', { clientX: 180, clientY: 100, button: 2 });
+    expect(state.yaw).toBe(0);
+    expect(onTap).not.toHaveBeenCalled();
   });
 
   it('spins slowly by itself after 5 idle seconds, unless motion is reduced', () => {

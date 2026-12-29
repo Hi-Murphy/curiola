@@ -105,6 +105,17 @@ describe('createDirector', () => {
     expect(root().dataset.scene).toBe('section');
   });
 
+  it('resets the scene when a fade keeps the same scene', async () => {
+    const d = make();
+    await d.show(EARTH);
+    built[0].reset = vi.fn();
+    const swap = vi.fn();
+    await d.travel(EARTH, EARTH, swap);
+    expect(built[0].reset).toHaveBeenCalledOnce();
+    expect(swap).toHaveBeenCalledOnce();
+    expect(loadScene).toHaveBeenCalledTimes(1);
+  });
+
   it('clears the stage for pages without 3D', async () => {
     const d = make();
     await d.show(NATURE);

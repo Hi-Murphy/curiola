@@ -8,14 +8,25 @@ export const easeOut = (t) => 1 - (1 - t) ** 3;
 /** Progress of `t` inside the window [a, b], as 0..1. */
 export const span = (t, a, b) => clamp01((t - a) / (b - a));
 
+const wallClock = () => globalThis.performance?.now() ?? Date.now();
+
 /**
  * A trip driven by frame time. The scene calls advance(dt) every frame; onUpdate(t) gets
- * 0 at the start and exactly 1 at the end. A timer ends the trip if frames stop coming
- * (hidden tab, paused stage), so navigation can never get stuck.
+ * 0 at the start and exactly 1 at the end. Each step moves by dt or the wall time since the
+ * last step, whichever is longer, so slow frames cannot stretch the trip. A timer ends the
+ * trip if frames stop coming (hidden tab, paused stage), so navigation can never get stuck.
+ * @param now clock in milliseconds
  */
-export function createTrip({ duration = 2.4, onUpdate = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+export function createTrip({
+  duration = 2.4,
+  onUpdate = () => {},
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+  now = wallClock,
+} = {}) {
   const length = Math.max(Math.min(duration, MAX_TRIP_SECONDS), MIN_LENGTH);
   let elapsed = 0;
+  let last = now();
   let finished = false;
   let resolve;
   const done = new Promise((r) => { resolve = r; });
@@ -43,7 +54,9 @@ export function createTrip({ duration = 2.4, onUpdate = () => {}, setTimer = set
     get finished() { return finished; },
     advance(dt) {
       if (finished) return;
-      elapsed += dt;
+      const at = now();
+      elapsed += Math.max(dt, (at - last) / 1000);
+      last = at;
       if (elapsed >= length || length <= MIN_LENGTH) finish();
       else onUpdate(elapsed / length);
     },

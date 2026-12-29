@@ -83,13 +83,17 @@ export function createRouter({
       if (!next.querySelector('#panel')) throw new Error('Page has no #panel');
       const trip = { from: routeOf(doc.body), to: routeOf(next.body) };
       let route;
-      await transition(() => { if (latest === ticket) route = applyPage(doc, next); }, trip);
+      // The URL changes with the page, so Back works even while the trip is still finishing.
+      await transition(() => {
+        if (latest !== ticket) return;
+        route = applyPage(doc, next);
+        if (push) {
+          win.history.pushState({ curiola: true }, '', url);
+          win.scrollTo?.(0, 0);
+        }
+        current = pageKey(win.location);
+      }, trip);
       if (latest !== ticket) return;
-      if (push) {
-        win.history.pushState({ curiola: true }, '', url);
-        win.scrollTo?.(0, 0);
-      }
-      current = pageKey(win.location);
       doc.getElementById('panel')?.focus({ preventScroll: true });
       onRoute(route);
     } catch {

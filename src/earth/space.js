@@ -7,7 +7,7 @@ function stars(rand) {
   const points = [];
   const dir = new THREE.Vector3();
   for (let i = 0; i < 700; i++) {
-    dir.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize().multiplyScalar(70);
+    dir.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1).normalize().multiplyScalar(160);
     points.push(dir.x, dir.y, dir.z);
   }
   const geo = new THREE.BufferGeometry();

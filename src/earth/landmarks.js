@@ -177,7 +177,7 @@ export function buildContinentDecor(place, rand) {
     const ring = i === 0 ? 0 : place.radius * 0.45;
     const dir = dirAt(Math.cos(angle) * ring, Math.sin(angle) * ring);
     const model = createLandmark(kind, rand);
-    model.scale.setScalar(1.7);
+    model.scale.setScalar(1.25);
     standOn(model, dir, rand() * Math.PI * 2);
     group.add(model);
     used.push({ dir, gap: 0.13 });

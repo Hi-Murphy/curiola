@@ -231,6 +231,20 @@ describe('createRouter', () => {
     });
   });
 
+  it('updates the URL as soon as the page is swapped, before the transition ends', async () => {
+    let seen;
+    const transition = async (swap) => {
+      swap();
+      seen = window.location.pathname;
+      await Promise.resolve();
+    };
+    const onRoute = vi.fn();
+    const r = makeRouter({ transition, onRoute });
+    await r.navigate('/curiola/nature/');
+    expect(seen).toBe('/curiola/nature/');
+    expect(onRoute).toHaveBeenCalledOnce();
+  });
+
   it('scrolls to the top for new pages but not on Back', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const onRoute = vi.fn();
