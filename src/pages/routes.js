@@ -1,9 +1,11 @@
+import { sectionsInOrder } from '../content/order.js';
+
 export const NOT_FOUND = Object.freeze({ kind: 'not-found', path: '/404.html' });
 
 /** Every page the site builds, in a stable order. "Soon" sections get no page. */
 export function listRoutes(content) {
   const routes = [{ kind: 'earth', path: '/' }];
-  for (const s of Object.values(content.sections)) {
+  for (const s of sectionsInOrder(content.sections)) {
     if (s.status === 'open') routes.push({ kind: 'section', path: `/${s.id}/`, section: s.id });
   }
   for (const t of Object.values(content.things)) {

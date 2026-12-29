@@ -7,6 +7,7 @@ import { loadContent } from '../../src/content/load.js';
 const REAL = resolve('content');
 const read = (file) => JSON.parse(readFileSync(join(REAL, file), 'utf8'));
 const nature = () => read('sections/nature.json');
+const moon = () => read('sections/moon.json');
 const volcano = () => read('things/volcano.json');
 
 let dir;
@@ -26,8 +27,35 @@ function write({ sections = [nature()], things = [volcano()] } = {}) {
 describe('loadContent', () => {
   it('loads the real content', () => {
     const content = loadContent(REAL);
-    expect(Object.keys(content.sections)).toEqual(['animals', 'nature']);
+    expect(Object.keys(content.sections)).toEqual(['animals', 'city', 'home', 'moon', 'nature', 'station']);
     expect(content.things.volcano.name).toBe('Volcano');
+  });
+
+  it('accepts a space place', () => {
+    write({ sections: [nature(), moon()] });
+    expect(loadContent(dir).sections.moon.body).toBe('moon');
+  });
+
+  it('requires a globe position and landmarks for places on Earth', () => {
+    const s = nature();
+    delete s.globe;
+    write({ sections: [s] });
+    expect(() => loadContent(dir)).toThrow(/sections\/nature\.json: \/ must have required property 'globe'/);
+  });
+
+  it('rejects a globe position on a space place', () => {
+    write({ sections: [nature(), { ...moon(), globe: nature().globe }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/moon\.json: \/globe boolean schema is false/);
+  });
+
+  it('rejects unknown landmarks', () => {
+    write({ sections: [{ ...nature(), landmarks: ['volcano', 'castle'] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/nature\.json: unknown landmark "castle"/);
+  });
+
+  it('rejects two places on the same space body', () => {
+    write({ sections: [nature(), moon(), { ...moon(), id: 'moonbase', name: 'Moon base' }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/moonbase\.json: body "moon" is already used by "moon"/);
   });
 
   it('accepts a valid copy', () => {

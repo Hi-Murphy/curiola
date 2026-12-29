@@ -65,6 +65,7 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .place, .thing-link, .next a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; background: var(--cream); border: 2px solid var(--line); font-weight: 800; text-decoration: none; }
 .place small { font-size: 12px; font-weight: 700; color: var(--ink2); background: var(--paper); padding: 2px 8px; border-radius: 8px; }
 .place.soon { color: var(--ink2); border-style: dashed; }
+.places-title { font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink2); margin: 14px 0 6px; }
 .grown { border: 2px dashed #e2d6c2; border-radius: var(--radius); padding: 10px 14px; color: var(--ink2); margin: 0 0 16px; }
 .grown b { color: var(--ink); }
 .sources { font-size: 13px; color: var(--ink2); }

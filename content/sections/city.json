@@ -1,0 +1,12 @@
+{
+  "id": "city",
+  "name": "City",
+  "emoji": "🏙️",
+  "status": "soon",
+  "intro": "Bridges, trains and tall towers are on their way.",
+  "order": 3,
+  "realm": "earth",
+  "globe": { "lat": 38, "lon": 58, "radius": 0.3, "color": "#c3c9dc" },
+  "landmarks": ["tower"],
+  "things": []
+}

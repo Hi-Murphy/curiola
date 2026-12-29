@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import Ajv from 'ajv';
+import { LANDMARK_KINDS } from '../earth/landmark-kinds.js';
 
 const readSchema = (name) =>
   JSON.parse(readFileSync(new URL(`./schemas/${name}.schema.json`, import.meta.url), 'utf8'));
@@ -59,10 +60,18 @@ export function loadContent(root) {
   const sections = readFolder(root, 'sections', validateSection, 'id', errors);
   const things = readFolder(root, 'things', validateThing, 'slug', errors);
 
+  const bodies = new Map();
   for (const s of Object.values(sections)) {
     const file = `sections/${s.id}.json`;
     if (RESERVED_IDS.includes(s.id)) errors.push(`${file}: id "${s.id}" is reserved`);
     if (s.status === 'open' && s.things.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
+    for (const kind of s.landmarks ?? []) {
+      if (!LANDMARK_KINDS.includes(kind)) errors.push(`${file}: unknown landmark "${kind}" (${LANDMARK_KINDS.join(', ')})`);
+    }
+    if (s.body) {
+      if (bodies.has(s.body)) errors.push(`${file}: body "${s.body}" is already used by "${bodies.get(s.body)}"`);
+      else bodies.set(s.body, s.id);
+    }
     for (const slug of s.things) {
       const t = things[slug];
       if (!t) errors.push(`${file}: lists unknown thing "${slug}"`);

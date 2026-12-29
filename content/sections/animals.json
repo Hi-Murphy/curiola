@@ -4,6 +4,9 @@
   "emoji": "🐾",
   "status": "soon",
   "intro": "Giraffes, whales and more are on their way.",
+  "order": 2,
+  "realm": "earth",
   "globe": { "lat": -14, "lon": 30, "radius": 0.44, "color": "#e3cf8c" },
+  "landmarks": ["giraffe", "acacia"],
   "things": []
 }

@@ -4,6 +4,9 @@
   "emoji": "🌿",
   "status": "open",
   "intro": "Volcanoes, rainbows, crystals and more. Hop in Ola’s leaf boat and explore!",
+  "order": 1,
+  "realm": "earth",
   "globe": { "lat": 28, "lon": -28, "radius": 0.46, "color": "#9fd486" },
+  "landmarks": ["volcano", "mountain", "rainbow", "tree"],
   "things": ["volcano"]
 }

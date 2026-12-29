@@ -35,12 +35,16 @@ describe('renderPage', () => {
     expect(script).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
   });
 
-  it('renders Earth with open sections as links and soon sections as text', () => {
+  it('renders Earth with places on Earth and in space, in order', () => {
     const html = render(route('earth'));
     expect(html).toContain('<h1>Explore the world with Ola</h1>');
     expect(html).toContain('href="/curiola/nature/"');
     expect(html).toContain('Animals<small>soon</small>');
     expect(html).not.toContain('href="/curiola/animals/"');
+    expect(html.indexOf('Nature')).toBeLessThan(html.indexOf('Animals'));
+    expect(html).toContain('<h2 class="places-title">In space</h2>');
+    expect(html).toContain('Moon<small>soon</small>');
+    expect(html).toContain('role="img" aria-label="Earth"');
     expect(html).toContain('<span aria-current="page"><span aria-hidden="true">🌍</span> Earth</span>');
   });
 
