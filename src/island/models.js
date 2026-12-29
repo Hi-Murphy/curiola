@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SEA_Y } from './shape.js';
 import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
+import { tag } from './looks.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });
 const put = (mesh, x, y, z) => {
@@ -21,7 +22,7 @@ function volcano() {
     }
   }
   body.computeVertexNormals();
-  g.add(put(new THREE.Mesh(body, mat('#9c6f58')), 0, 0.81, 0));
+  g.add(put(new THREE.Mesh(body, tag(mat('#9c6f58'), { snow: 0.35 })), 0, 0.81, 0));
   const lava = mat('#f08a4b', { emissive: '#e8692e', emissiveIntensity: 0.6 });
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.07, 9), lava), 0, 1.62, 0));
   for (const a of [0.3, 2.4, 4.4]) {
@@ -39,9 +40,9 @@ function volcano() {
 
 function mountain() {
   const g = new THREE.Group();
-  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.99, 1.8, 6), mat('#8593a3')), 0, 0.9, 0));
+  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.99, 1.8, 6), tag(mat('#8593a3'), { snow: 0.35 })), 0, 0.9, 0));
   g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.68, 6), mat('#f6f3ee')), 0, 1.48, 0));
-  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.17, 6), mat('#7a8899')), 0.72, 0.585, 0.27));
+  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.17, 6), tag(mat('#7a8899'), { snow: 0.35 })), 0.72, 0.585, 0.27));
   return g;
 }
 
@@ -56,16 +57,16 @@ function rainbow() {
 function tree() {
   const g = new THREE.Group();
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.091, 0.13, 0.65, 6), mat('#8a5a3b')), 0, 0.325, 0));
-  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.546, 0.91, 7), mat('#5fb874')), 0, 0.975, 0));
-  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.416, 0.715, 7), mat('#5fb874')), 0, 1.43, 0));
+  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.546, 0.91, 7), tag(mat('#5fb874'), { snow: 0.55 })), 0, 0.975, 0));
+  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.416, 0.715, 7), tag(mat('#5fb874'), { snow: 0.55 })), 0, 1.43, 0));
   return g;
 }
 
 function mushroom() {
   const g = new THREE.Group();
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.169, 0.52, 8), mat('#f4ead8')), 0, 0.26, 0));
-  g.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.416, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#e0705a')), 0, 0.494, 0));
-  const dot = mat('#fff6e8');
+  g.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.416, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tag(mat('#e0705a'), { snow: 0.15 })), 0, 0.494, 0));
+  const dot = tag(mat('#fff6e8'), { nightGlow: { color: '#bfffe0', intensity: 1.2 } });
   for (const [x, y, z] of [[0.156, 0.78, 0.195], [-0.195, 0.754, 0.065], [0.026, 0.858, -0.195], [0.26, 0.676, -0.13]]) {
     g.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.0585, 6, 4), dot), x, y, z));
   }
@@ -74,7 +75,7 @@ function mushroom() {
 
 function crystal() {
   const g = new THREE.Group();
-  const glass = mat('#9b7bff', { roughness: 0.25, metalness: 0.1, emissive: '#3a1f99', emissiveIntensity: 0.35 });
+  const glass = tag(mat('#9b7bff', { roughness: 0.25, metalness: 0.1, emissive: '#3a1f99', emissiveIntensity: 0.35 }), { nightGlow: { color: '#8a6cff', intensity: 0.9 } });
   for (const [x, y, z, s, r] of [[0, 0.495, 0, 0.55, 0], [0.275, 0.33, 0.11, 0.352, 0.4], [-0.242, 0.308, 0.055, 0.33, -0.35]]) {
     const c = put(new THREE.Mesh(new THREE.OctahedronGeometry(s, 0), glass), x, y, z);
     c.scale.set(0.55, 1.4, 0.55);
@@ -86,9 +87,9 @@ function crystal() {
 
 function rock() {
   const g = new THREE.Group();
-  const big = put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), mat('#9a9590')), 0, 0.28, 0);
+  const big = put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), tag(mat('#9a9590'), { snow: 0.35 })), 0, 0.28, 0);
   big.scale.set(1.2, 0.8, 1);
-  g.add(big, put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), mat('#b1aca6')), 0.45, 0.15, 0.1));
+  g.add(big, put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), tag(mat('#b1aca6'), { snow: 0.35 })), 0.45, 0.15, 0.1));
   return g;
 }
 
@@ -109,7 +110,7 @@ function river() {
 
 function cloud() {
   const g = new THREE.Group();
-  const puff = mat('#ffffff', { roughness: 1 });
+  const puff = tag(mat('#ffffff', { roughness: 1 }), { rainGrey: true });
   for (const [x, y, z, r] of [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3]]) {
     g.add(put(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), puff), x, 2.3 + y, z));
   }

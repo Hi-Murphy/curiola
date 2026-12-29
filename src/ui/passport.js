@@ -15,7 +15,8 @@ export function createPassport({ button, panel, sections, progress, doc = docume
     const stamps = items
       .map((i) => `<li class="stamp${i.done ? ' done' : ''}" title="${esc(i.name)}"><span aria-hidden="true">${esc(i.emoji)}</span><span class="sr-only">${esc(i.name)}: ${i.done ? 'visited' : 'not yet'}</span></li>`)
       .join('');
-    panel.innerHTML = `<h2><span aria-hidden="true">🛂</span> Explorer passport</h2><ul class="stamps">${stamps}</ul><p>${visited} of ${total} places visited</p>`;
+    const feathers = progress.get().feathers.length;
+    panel.innerHTML = `<h2><span aria-hidden="true">🛂</span> Explorer passport</h2><ul class="stamps">${stamps}</ul><p>${visited} of ${total} places visited</p><p class="feathers"><span aria-hidden="true">🪶</span> ${feathers} golden feather${feathers === 1 ? '' : 's'}</p>`;
   }
 
   function open(on) {

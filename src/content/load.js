@@ -73,6 +73,22 @@ export function loadContent(root) {
       const homes = s.island.docks.filter((d) => d.home).length;
       if (homes !== 1) errors.push(`${file}: island needs exactly one home dock (found ${homes})`);
     }
+    const twice = (list, what) => {
+      const ids = (list ?? []).map((item) => item.id);
+      const repeated = ids.find((id, i) => ids.indexOf(id) !== i);
+      if (repeated) errors.push(`${file}: ${what} "${repeated}" is listed twice`);
+    };
+    twice(s.quests, 'quest');
+    twice(s.feathers, 'feather');
+    for (const quest of s.quests ?? []) {
+      for (const slug of quest.things) {
+        if (!s.things.includes(slug)) errors.push(`${file}: quest "${quest.id}" lists "${slug}", which is not in this section`);
+      }
+      const need = quest.count ?? quest.things.length;
+      if (need > quest.things.length) {
+        errors.push(`${file}: quest "${quest.id}" needs ${need} visits but lists ${quest.things.length} thing${quest.things.length === 1 ? '' : 's'}`);
+      }
+    }
     for (const kind of s.landmarks ?? []) {
       if (!LANDMARK_KINDS.includes(kind)) errors.push(`${file}: unknown landmark "${kind}" (${LANDMARK_KINDS.join(', ')})`);
     }

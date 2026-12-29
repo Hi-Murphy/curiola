@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const materialKey = (m) =>
-  [m.type, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.flatShading, m.transparent, m.opacity, m.side].join('|');
+  [m.type, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.flatShading, m.transparent, m.opacity, m.side, JSON.stringify({ s: m.userData.snow, r: m.userData.rainGrey, n: m.userData.nightGlow })].join('|');
 
 /**
  * Merge every mesh under `group` into one mesh per material look, so a cluster of small

@@ -17,7 +17,21 @@
       { "id": "west", "coast": 170 },
       { "id": "river-mid", "river": 0.5 },
       { "id": "river-top", "river": 0.775 }
-    ]
+    ],
+    "props": {
+      "snowman": { "x": 2.3, "z": 4.9 },
+      "lantern": { "x": 1.55, "z": 5.5 }
+    }
   },
+  "quests": [
+    { "id": "rocky", "text": "Visit 3 things made of rock.", "things": ["volcano", "mountain", "rock", "crystal"], "count": 3 },
+    { "id": "rain-rainbow", "text": "Make it rain, then visit the Rainbow.", "things": ["rainbow"], "when": { "weather": "rain" } },
+    { "id": "night-glow", "text": "At night, visit 2 things that glow.", "things": ["crystal", "mushroom"], "when": { "time": "night" } }
+  ],
+  "feathers": [
+    { "id": "snowman", "x": 2.75, "y": 0.55, "z": 4.75, "when": { "weather": "snow" } },
+    { "id": "lantern", "x": 1.95, "y": 0.55, "z": 5.2, "when": { "time": "night" } },
+    { "id": "summit", "x": 2.2, "y": 2.25, "z": -2.4, "when": { "time": "sunset" } }
+  ],
   "things": ["volcano", "mountain", "rainbow", "tree", "mushroom", "crystal", "rock", "river", "cloud", "ocean"]
 }

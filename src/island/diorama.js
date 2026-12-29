@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TILE, SAND_R, GRASS_R, SEA_Y, RIVER_Y, islandShape, islandRadius } from './shape.js';
 import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
+import { tag } from './looks.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 const named = (object, name) => {
@@ -82,9 +83,9 @@ function smallTree(scale, color) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.5, 6), mat('#7a4b2a', { flatShading: true }));
   trunk.position.y = 0.25;
-  const low = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 7), mat(color, { flatShading: true }));
+  const low = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 7), tag(mat(color, { flatShading: true }), { snow: 0.55 }));
   low.position.y = 0.75;
-  const high = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 7), mat(color, { flatShading: true }));
+  const high = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 7), tag(mat(color, { flatShading: true }), { snow: 0.55 }));
   high.position.y = 1.1;
   g.add(trunk, low, high);
   g.scale.setScalar(scale);
@@ -111,7 +112,7 @@ function decor(rand, avoid) {
     made++;
   }
 
-  const bush = mat('#7fc48d', { flatShading: true });
+  const bush = tag(mat('#7fc48d', { flatShading: true }), { snow: 0.6 });
   for (let made = 0, tries = 0; made < 9 && tries < 300; tries++) {
     const a = rand() * Math.PI * 2;
     const r = 1 + rand() * 4.2;
@@ -145,7 +146,7 @@ function decor(rand, avoid) {
 
 function fluff() {
   const group = new THREE.Group();
-  const white = mat('#ffffff', { roughness: 1, flatShading: true });
+  const white = tag(mat('#ffffff', { roughness: 1, flatShading: true }), { rainGrey: true });
   const lumps = [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3]];
   for (const [cx, cy, cz, s] of [[-8.5, -0.5, 4, 1.2], [8, 0.5, -6, 1.0], [-6, 3.8, -7, 0.9], [7.5, -1.6, 5.5, 1.1]]) {
     for (const [x, y, z, r] of lumps) {
@@ -168,9 +169,9 @@ export function buildDiorama(layout, waterways, { rand, avoid = [] }) {
     slab('Soil', TILE + 0.02, 0.55, 0.3, '#b89574', -0.95),
     slab('Sea', TILE + 0.04, 0.42, 0.2, '#7ccbe2', SEA_Y - 0.21, { roughness: 0.25, transparent: true, opacity: 0.94 }),
   );
-  const sand = mat('#f1dcae');
+  const sand = tag(mat('#f1dcae'), { snow: 0.5 });
   group.add(layer('Sand', SAND_R, 0.2, sand, sand, -0.62));
-  group.add(layer('Grass', GRASS_R, 0.3, mat('#9fd486'), mat('#88b86f'), -0.44));
+  group.add(layer('Grass', GRASS_R, 0.3, tag(mat('#9fd486'), { snow: 0.82 }), tag(mat('#88b86f'), { snow: 0.82 }), -0.44));
   group.add(riverRibbon(waterways.river));
   group.add(piers(waterways.docks));
 

@@ -24,7 +24,7 @@ export function deoverlap(boxes, gap = 4) {
   return offsets;
 }
 
-function makeTag(item, onSoon, onFocus) {
+function makeTag(item, onSoon, onFocus, onFeather) {
   let el;
   if (item.kind === 'open' || item.kind === 'thing') {
     el = document.createElement('a');
@@ -33,6 +33,11 @@ function makeTag(item, onSoon, onFocus) {
     el = document.createElement('button');
     el.type = 'button';
     el.addEventListener('click', () => onSoon(item.id));
+  } else if (item.kind === 'feather') {
+    el = document.createElement('button');
+    el.type = 'button';
+    el.setAttribute('aria-label', item.label);
+    el.addEventListener('click', () => onFeather(item.id));
   } else {
     el = document.createElement('span');
   }
@@ -57,13 +62,13 @@ function makeTag(item, onSoon, onFocus) {
 }
 
 /**
- * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog, text, href?, found? });
+ * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog|feather, text, href?, found? });
  * things and open places are links; a found thing gets a ★ and the `found` class.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
  * the focused label is never away. onFocus(id) fires when a label gets focus, onFocus(null) when it loses it.
  */
-export function createLabels(container, { onSoon = () => {}, onFocus = () => {} } = {}) {
+export function createLabels(container, { onSoon = () => {}, onFocus = () => {}, onFeather = () => {} } = {}) {
   const root = document.createElement('div');
   root.className = 'tags';
   container.append(root);
@@ -72,12 +77,20 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {} 
   return {
     element: root,
     set(items) {
+      // Rebuilding drops focus and glow, so remember them and put them back.
+      const focused = root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+      const glowing = [...entries].filter(([, { el }]) => el.classList.contains('glow')).map(([id]) => id);
       root.replaceChildren();
       entries = new Map();
       for (const item of items) {
-        const el = makeTag(item, onSoon, onFocus);
+        const el = makeTag(item, onSoon, onFocus, onFeather);
         root.append(el);
         entries.set(item.id, { el, w: 0, h: 0, away: true });
+      }
+      for (const id of glowing) entries.get(id)?.el.classList.add('glow');
+      if (focused !== null) {
+        const target = entries.get(focused)?.el ?? root.querySelector('a, button');
+        target?.focus({ preventScroll: true });
       }
     },
     place(points) {

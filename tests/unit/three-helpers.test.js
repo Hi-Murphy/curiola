@@ -53,6 +53,15 @@ describe('disposeObject', () => {
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it('frees instanced meshes right away', () => {
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 4);
+    const group = new THREE.Group();
+    group.add(mesh);
+    const spy = vi.spyOn(mesh, 'dispose');
+    disposeObject(group);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it('disposes light shadow maps', () => {
     const light = new THREE.DirectionalLight();
     light.castShadow = true;

@@ -1,8 +1,12 @@
 // Explorer progress (spec §12), kept in localStorage. No accounts, no server.
+import { DEFAULT_SKY, isSky } from '../island/sky.js';
+
 export const PROGRESS_KEY = 'curiola:progress';
 const VERSION = 1;
 
-const empty = () => ({ v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, last: null });
+const empty = () => ({
+  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], sky: { ...DEFAULT_SKY }, last: null,
+});
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -11,7 +15,9 @@ function valid(data) {
     && Array.isArray(data.stamps)
     && Array.isArray(data.seen)
     && (data.things === undefined || Array.isArray(data.things))
-    && (data.lastThing === undefined || isPlainObject(data.lastThing));
+    && (data.lastThing === undefined || isPlainObject(data.lastThing))
+    && (data.quests === undefined || (isPlainObject(data.quests) && Object.values(data.quests).every(Array.isArray)))
+    && (data.feathers === undefined || Array.isArray(data.feathers));
 }
 
 /** localStorage if it works (it can throw in private modes), else null. */
@@ -29,7 +35,11 @@ export function browserStorage(win = globalThis) {
 function load(storage) {
   try {
     const data = JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null');
-    if (valid(data)) return { ...empty(), ...data };
+    if (valid(data)) {
+      const state = { ...empty(), ...data };
+      if (!isSky(state.sky)) state.sky = { ...DEFAULT_SKY };
+      return state;
+    }
   } catch {
     // broken data: start fresh
   }
@@ -75,6 +85,20 @@ export function createProgress({ storage = browserStorage() } = {}) {
     },
     hasThing: (slug) => state.things.includes(slug),
     lastThingIn: (section) => (Object.hasOwn(state.lastThing, section) ? state.lastThing[section] : null),
+    sky: () => ({ ...state.sky }),
+    setSky(next) {
+      if (!isSky(next)) return;
+      state.sky = { weather: next.weather, time: next.time };
+      save();
+    },
+    questSteps: (id) => (Object.hasOwn(state.quests, id) ? [...state.quests[id]] : []),
+    /** Count a thing toward a quest. True the first time. */
+    questStep(id, slug) {
+      if (!Object.hasOwn(state.quests, id)) state.quests[id] = [];
+      return addOnce(state.quests[id], slug);
+    },
+    addFeather: (id) => addOnce(state.feathers, id),
+    hasFeather: (id) => state.feathers.includes(id),
     /** True the first time it is called for `key`, then false forever. */
     firstTime: (key) => addOnce(state.seen, key),
     setLast(place) {

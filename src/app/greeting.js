@@ -26,3 +26,6 @@ export function islandGreeting(progress, section) {
 
 /** What Ola says while she travels to a thing. */
 export const travelText = (thing) => `Wheee! To the ${thing.name}!`;
+
+export const QUEST_DONE = 'Quest done! You earned a golden feather 🪶';
+export const FEATHER_FOUND = 'You found a golden feather! 🪶';

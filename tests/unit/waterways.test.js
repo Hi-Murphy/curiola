@@ -86,4 +86,15 @@ describe('mergeByMaterial', () => {
     expect(merged.children).toHaveLength(2);
     expect(merged.children.every((m) => m.castShadow && m.receiveShadow)).toBe(true);
   });
+
+  it('keeps differently tagged materials apart', () => {
+    const group = new THREE.Group();
+    const tagged = (userData) => {
+      const material = new THREE.MeshStandardMaterial({ color: '#ffffff' });
+      Object.assign(material.userData, userData);
+      return new THREE.Mesh(new THREE.BoxGeometry(), material);
+    };
+    group.add(tagged({}), tagged({ snow: 0.5 }), tagged({ nightGlow: true }), tagged({ snow: 0.5 }));
+    expect(mergeByMaterial(group).children).toHaveLength(3);
+  });
 });

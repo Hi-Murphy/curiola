@@ -6,7 +6,7 @@ import { loadContent } from '../../src/content/load.js';
 
 const REAL = resolve('content');
 const read = (file) => JSON.parse(readFileSync(join(REAL, file), 'utf8'));
-const nature = () => ({ ...read('sections/nature.json'), things: ['volcano'] });
+const nature = () => ({ ...read('sections/nature.json'), things: ['volcano'], quests: [] });
 const moon = () => read('sections/moon.json');
 const volcano = () => ({ ...read('things/volcano.json'), next: [] });
 
@@ -31,6 +31,35 @@ describe('loadContent', () => {
     expect(content.things.volcano.name).toBe('Volcano');
     expect(Object.keys(content.things)).toHaveLength(10);
     expect(content.sections.nature.things).toHaveLength(10);
+  });
+
+  it('accepts quests and feathers', () => {
+    const content = loadContent(REAL);
+    expect(content.sections.nature.quests.map((q) => q.id)).toEqual(['rocky', 'rain-rainbow', 'night-glow']);
+    expect(content.sections.nature.feathers.map((f) => f.id)).toEqual(['snowman', 'lantern', 'summit']);
+  });
+
+  it('rejects a quest that asks for a thing the section does not have', () => {
+    write({ sections: [{ ...nature(), quests: [{ id: 'q', text: 'Visit the Moon.', things: ['moon'] }] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/nature\.json: quest "q" lists "moon", which is not in this section/);
+  });
+
+  it('rejects a quest that needs more visits than it has things', () => {
+    write({ sections: [{ ...nature(), quests: [{ id: 'q', text: 'Visit 2.', things: ['volcano'], count: 2 }] }] });
+    expect(() => loadContent(dir)).toThrow(/quest "q" needs 2 visits but lists 1 thing/);
+  });
+
+  it('rejects a feather with an unknown weather or no condition', () => {
+    write({ sections: [{ ...nature(), quests: [], feathers: [{ id: 'f', x: 0, y: 1, z: 0, when: { weather: 'fog' } }] }] });
+    expect(() => loadContent(dir)).toThrow(/\/feathers\/0\/when\/weather must be equal to one of the allowed values \(sun, rain, snow\)/);
+    write({ sections: [{ ...nature(), quests: [], feathers: [{ id: 'f', x: 0, y: 1, z: 0 }] }] });
+    expect(() => loadContent(dir)).toThrow(/\/feathers\/0 must have required property 'when'/);
+  });
+
+  it('rejects duplicate quest or feather ids', () => {
+    const q = { id: 'q', text: 'Visit the Volcano.', things: ['volcano'] };
+    write({ sections: [{ ...nature(), quests: [q, q], feathers: [] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/nature\.json: quest "q" is listed twice/);
   });
 
   it('requires an island for open sections', () => {

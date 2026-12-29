@@ -142,4 +142,41 @@ describe('createLabels', () => {
     labels.set([]);
     expect(container.querySelectorAll('.tag')).toHaveLength(0);
   });
+
+  it('keeps keyboard focus and glow when the labels are rebuilt', () => {
+    document.body.append(container);
+    tag('animals').focus();
+    labels.glow('nature');
+    labels.set(ITEMS);
+    expect(document.activeElement).toBe(tag('animals'));
+    expect(tag('nature').classList.contains('glow')).toBe(true);
+    container.remove();
+  });
+
+  it('moves focus to the first tag when the focused one is gone', () => {
+    document.body.append(container);
+    tag('animals').focus();
+    labels.set([ITEMS[0]]);
+    expect(document.activeElement).toBe(tag('nature'));
+    container.remove();
+  });
+
+  it('does not grab focus when nothing in the labels had it', () => {
+    document.body.append(container);
+    labels.set(ITEMS);
+    expect(document.activeElement).toBe(document.body);
+    container.remove();
+  });
+
+  it('makes feather labels into buttons that collect the feather', () => {
+    const onFeather = vi.fn();
+    const box = document.createElement('div');
+    const featherLabels = createLabels(box, { onFeather });
+    featherLabels.set([{ id: 'feather:lantern', kind: 'feather', text: '🪶', label: 'Golden feather' }]);
+    const el = box.querySelector('[data-id="feather:lantern"]');
+    expect(el.tagName).toBe('BUTTON');
+    expect(el.getAttribute('aria-label')).toBe('Golden feather');
+    el.click();
+    expect(onFeather).toHaveBeenCalledWith('feather:lantern');
+  });
 });

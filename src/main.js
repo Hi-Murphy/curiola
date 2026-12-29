@@ -8,12 +8,16 @@ import { SECTIONS, THINGS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
 import { createDirector } from './app/director.js';
-import { earthGreeting, islandGreeting, soonText, travelText } from './app/greeting.js';
+import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND } from './app/greeting.js';
+import { activeQuest, questProgress, recordVisit, islandFeather } from './app/quests.js';
+import { skyLine } from './island/sky.js';
 import { createLabels } from './ui/labels.js';
 import { createBubble } from './ui/bubble.js';
 import { createAltitudeBar, altitudeFor } from './ui/altitude-bar.js';
 import { createPassport } from './ui/passport.js';
 import { createRotateControl } from './ui/rotate-control.js';
+import { createSkyControl } from './ui/sky-control.js';
+import { createQuestCard } from './ui/quest-card.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -23,6 +27,9 @@ const reduceMotion = () => motionQuery?.matches ?? false;
 async function boot() {
   const sayIt = wireSayIt(document);
   const progress = createProgress();
+  // Save this page's visit first, before any 3D loads, so leaving early still counts.
+  const route = routeOf(document.body);
+  const visit = record(route);
   const sections = sectionsInOrder(SECTIONS);
   createPassport({
     button: document.querySelector('.passport-btn'),
@@ -37,8 +44,11 @@ async function boot() {
   const labels = createLabels(overlay, {
     onSoon: (id) => bubble.say(soonText(SECTIONS[id])),
     onFocus: (id) => director?.view?.focusPlace?.(id),
+    onFeather: (id) => collect(id),
   });
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
+  const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
+  const questCard = createQuestCard(overlay);
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -67,8 +77,61 @@ async function boot() {
     root.classList.add('no-webgl');
   }
 
+  // The island's sky colours the page behind the canvas (and turns the header light at night).
+  function paintSky(view) {
+    const body = document.body;
+    if (view?.setSky) {
+      const { top, bottom } = view.skyColors;
+      body.style.setProperty('--island-top', top);
+      body.style.setProperty('--island-bottom', bottom);
+      body.dataset.time = view.sky.time;
+      body.dataset.weather = view.sky.weather;
+    } else {
+      body.style.removeProperty('--island-top');
+      body.style.removeProperty('--island-bottom');
+      delete body.dataset.time;
+      delete body.dataset.weather;
+    }
+  }
+
+  function changeSky(sky) {
+    const before = progress.sky();
+    progress.setSky(sky);
+    skyControl.set(sky);
+    const view = director?.view;
+    if (view?.setSky) {
+      view.setSky(sky);
+      labels.set(view.labelItems);
+      paintSky(view);
+    }
+    bubble.say(skyLine(before, sky));
+  }
+
+  function collect(labelId) {
+    const id = labelId.replace(/^feather:/, '');
+    const view = director?.view;
+    if (!view?.collectFeather?.(id)) return;
+    progress.addFeather(islandFeather(SECTIONS[view.section], { id }));
+    labels.set(view.labelItems);
+    bubble.say(FEATHER_FOUND);
+  }
+
+  function showQuest(sectionId) {
+    const section = SECTIONS[sectionId];
+    if (!section?.quests?.length) {
+      questCard.show(null);
+      return;
+    }
+    const quest = activeQuest(section, progress);
+    questCard.show(quest ? { text: quest.text, ...questProgress(section, quest, progress) } : { allDone: true });
+  }
+
   // Tapping something in 3D: a thing opens its page; open places start the dive; soon places explain.
   const pick = (id) => {
+    if (id.startsWith('feather:')) {
+      collect(id);
+      return;
+    }
     if (THINGS[id]) {
       router.navigate(`${base}things/${id}/`);
       return;
@@ -91,12 +154,19 @@ async function boot() {
         reduceMotion,
         at: route.level === 'section' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,
+        sky: progress.sky(),
+        feathersFound: progress.get().feathers,
       }),
       onScene: (route, view) => {
         labels.set(view?.labelItems ?? []);
         bubble.place(null);
         altitude.set(altitudeFor(route.level));
         rotate.show(Boolean(view?.rotateBy));
+        skyControl.show(Boolean(view?.setSky));
+        skyControl.set(progress.sky());
+        paintSky(view);
+        if (route.level === 'section') showQuest(route.section);
+        else questCard.show(null);
       },
       onFail: fallBack,
     });
@@ -110,12 +180,27 @@ async function boot() {
     });
   }
 
-  async function arrive(route, { firstLoad = false } = {}) {
-    sayIt.reveal();
-    if (route.level === 'thing') progress.visit(route.slug, route.section);
+  /** Save what opening this page means. Runs before any 3D, so leaving early still counts. */
+  function record(route) {
+    if (route.level === 'thing') {
+      progress.visit(route.slug, route.section);
+      return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
+    }
     if (route.level === 'section') {
       progress.stamp(route.section);
       progress.setLast(route.section);
+    }
+    return null;
+  }
+
+  async function arrive(route, { firstLoad = false, visit = record(route) } = {}) {
+    sayIt.reveal();
+    if (route.level === 'thing') {
+      if (visit?.completed) bubble.say(QUEST_DONE);
+      else bubble.hide();
+      return;
+    }
+    if (route.level === 'section') {
       const hello = islandGreeting(progress, SECTIONS[route.section]);
       if (hello.glow) labels.glow(hello.glow);
       bubble.say(hello.text);
@@ -143,9 +228,8 @@ async function boot() {
   });
   router.start();
 
-  const route = routeOf(document.body);
   await director?.show(route);
-  arrive(route, { firstLoad: true });
+  arrive(route, { firstLoad: true, visit });
 }
 
 boot();
