@@ -9,6 +9,11 @@ import { SECTIONS } from '../../src/content/client.js';
 
 const materialOf = (object) => [object.material].flat()[0];
 const hex = (m) => m.color.getHexString();
+const meshMaterials = (object) => {
+  const list = [];
+  object.traverse((o) => o.isMesh && list.push(o.material));
+  return list;
+};
 
 describe('looks', () => {
   it('whitens tagged materials in snow and restores them exactly', () => {
@@ -51,10 +56,10 @@ describe('looks', () => {
     expect([diorama.getObjectByName('Sand').material].flat()[0].userData.snow).toBe(0.5);
     expect(materialOf(diorama.getObjectByName('Fluff').children[0]).userData.rainGrey).toBe(true);
     expect(diorama.getObjectByName('Decor').children.some((m) => m.material.userData.snow === 0.55)).toBe(true);
-    expect(thingModel('crystal').children.some((m) => m.material.userData.nightGlow)).toBe(true);
-    expect(thingModel('mushroom').children.some((m) => m.material.userData.nightGlow)).toBe(true);
-    expect(thingModel('cloud').children.every((m) => m.material.userData.rainGrey)).toBe(true);
-    expect(thingModel('volcano').children.some((m) => m.material.userData.snow === 0.35)).toBe(true);
+    expect(meshMaterials(thingModel('crystal')).some((m) => m.userData.nightGlow)).toBe(true);
+    expect(meshMaterials(thingModel('mushroom')).some((m) => m.userData.nightGlow)).toBe(true);
+    expect(meshMaterials(thingModel('cloud')).every((m) => m.userData.rainGrey)).toBe(true);
+    expect(meshMaterials(thingModel('volcano')).some((m) => m.userData.snow === 0.35)).toBe(true);
   });
 
   it('can be part-way, for smooth sky changes', () => {
