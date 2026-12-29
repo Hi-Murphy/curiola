@@ -142,4 +142,16 @@ describe('createLabels', () => {
     labels.set([]);
     expect(container.querySelectorAll('.tag')).toHaveLength(0);
   });
+
+  it('makes feather labels into buttons that collect the feather', () => {
+    const onFeather = vi.fn();
+    const box = document.createElement('div');
+    const featherLabels = createLabels(box, { onFeather });
+    featherLabels.set([{ id: 'feather:lantern', kind: 'feather', text: '🪶', label: 'Golden feather' }]);
+    const el = box.querySelector('[data-id="feather:lantern"]');
+    expect(el.tagName).toBe('BUTTON');
+    expect(el.getAttribute('aria-label')).toBe('Golden feather');
+    el.click();
+    expect(onFeather).toHaveBeenCalledWith('feather:lantern');
+  });
 });

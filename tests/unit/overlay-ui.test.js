@@ -103,4 +103,11 @@ describe('passport', () => {
     expect(panel.textContent).toContain('1 of 2 places visited');
     expect(panel.textContent).toContain('Nature: visited');
   });
+
+  it('counts golden feathers', () => {
+    expect(panel.textContent).toContain('0 golden feathers');
+    progress.addFeather('island:lantern');
+    expect(panel.textContent).toContain('1 golden feather');
+    expect(panel.textContent).not.toContain('1 golden feathers');
+  });
 });

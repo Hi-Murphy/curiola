@@ -89,7 +89,7 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
     radial-gradient(circle at 85% 75%, rgba(110, 205, 230, 0.16), transparent 42%),
     linear-gradient(var(--space-top), var(--space-bottom));
 }
-.webgl body[data-level="section"] { background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
+.webgl body[data-level="section"] { background: linear-gradient(var(--island-top, var(--sky-top)), var(--island-bottom, var(--sky-bottom))); }
 .webgl body:is([data-level="earth"], [data-level="section"]) .bar { background: transparent; position: relative; z-index: 3; }
 .webgl body[data-level="earth"] .bar { border-color: rgba(255, 253, 248, 0.12); color: var(--cream); }
 .webgl body[data-level="section"] .bar { border-color: rgba(43, 58, 85, 0.08); }
@@ -211,4 +211,51 @@ html[data-trip] .tag { pointer-events: none; }
 @media (max-width: 899px) {
   .rot { right: 12px; bottom: auto; top: 60px; }
   .rot .compass { display: none; }
+}
+
+/* island at night: stars and a soft moon behind the canvas, and a light header */
+.webgl body[data-level="section"][data-time="night"] {
+  background:
+    radial-gradient(circle at 14% 22%, rgba(255, 244, 207, 0.95) 0 22px, rgba(255, 240, 190, 0.25) 23px 48px, transparent 49px),
+    radial-gradient(1.5px 1.5px at 30% 12%, #fff7d6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 48% 26%, #fff7d6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 62% 9%, #fff7d6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 78% 21%, #fff7d6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 88% 34%, #fff7d6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 22% 40%, #fff7d6 99%, transparent),
+    radial-gradient(1.5px 1.5px at 70% 44%, #fff7d6 99%, transparent),
+    linear-gradient(var(--island-top), var(--island-bottom));
+}
+.webgl body[data-level="section"][data-time="night"] .bar { color: var(--cream); border-color: rgba(255, 253, 248, 0.12); }
+.webgl body[data-level="section"][data-time="night"] .crumbs,
+.webgl body[data-level="section"][data-time="night"] .crumbs [aria-current] { color: var(--cream); }
+
+/* feather labels */
+.tag.feather { --tag-bg: var(--sun); color: var(--ink); font-size: 18px; padding: 6px 12px; animation: tag-glow 1.6s ease-in-out infinite; }
+
+/* sky control: top-left on the island */
+.sky-control { position: absolute; left: 16px; top: 16px; z-index: 2; pointer-events: auto; }
+.sky-toggle { display: none; }
+.sky-panel { width: 232px; padding: 12px 14px; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
+.sky-title { display: block; font-size: 13px; font-weight: 800; color: var(--ink2); }
+.sky-arc { position: relative; height: 96px; margin: 2px 0 6px; }
+.sky-arc::before { content: ""; position: absolute; left: 22px; right: 22px; top: 30px; height: 64px; border: 8px solid transparent; border-bottom: 0; border-radius: 120px 120px 0 0; background: linear-gradient(90deg, #f7c9a0, #9fd4ec, #f0a98e, #4a5490) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); opacity: 0.8; }
+.sky-arc .sky-btn { position: absolute; }
+.sky-row { display: flex; gap: 8px; margin-top: 6px; }
+.sky-btn { width: 44px; height: 44px; border: 0; border-radius: 14px; background: #f1ede4; font-size: 20px; cursor: pointer; }
+.sky-btn[aria-pressed="true"] { background: #dff0fa; box-shadow: inset 0 0 0 3px #4f9bc4; }
+
+/* Ola's quest card: top-right on the island */
+.quest-card { position: absolute; right: 16px; top: 16px; z-index: 2; width: 240px; padding: 12px 14px; pointer-events: auto; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
+.quest-card h2 { margin: 0; font-size: 14px; color: var(--ink2); }
+.quest-text { margin: 4px 0; font-weight: 800; }
+.quest-count { margin: 0; font-size: 13px; font-weight: 800; color: var(--coral-strong); }
+
+@media (max-width: 899px) {
+  .sky-control { left: auto; right: 12px; top: 116px; }
+  .sky-toggle { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 50%; background: var(--cream); font-size: 22px; box-shadow: 0 6px 18px rgba(43, 58, 85, 0.16); cursor: pointer; }
+  .sky-panel { display: none; margin-top: 8px; }
+  .sky-control.open .sky-panel { display: block; }
+  .quest-card { top: auto; right: auto; left: 12px; bottom: calc(40% + 12px); width: auto; max-width: calc(100% - 24px); padding: 8px 12px; }
+  .quest-card h2 { display: none; }
 }
