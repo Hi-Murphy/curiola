@@ -7,11 +7,11 @@ const ZOOM_COOLDOWN = 0.8;     // s between two zoom-ins
 const IDLE_BEFORE_SPIN = 5;    // s
 const FLING_WINDOW = 80;       // ms: a release later than this after the last move does not fling
 
-/** Globe angles after dragging by dx, dy pixels. Tilt stays within ±25°. */
-export function dragTo({ yaw, tilt }, dx, dy) {
+/** Globe angles after dragging by dx, dy pixels. Tilt stays within ±tiltLimit (25° by default). */
+export function dragTo({ yaw, tilt }, dx, dy, tiltLimit = TILT_LIMIT) {
   return {
     yaw: yaw + dx * SPIN_PER_PX,
-    tilt: THREE.MathUtils.clamp(tilt + dy * SPIN_PER_PX, -TILT_LIMIT, TILT_LIMIT),
+    tilt: THREE.MathUtils.clamp(tilt + dy * SPIN_PER_PX, -tiltLimit, tiltLimit),
   };
 }
 
@@ -24,6 +24,7 @@ export function createTurntable(element, state, {
   onZoomIn = () => {},
   reduceMotion = () => false,
   idleSpin = 0.05,
+  tiltLimit = TILT_LIMIT,
 } = {}) {
   const pointers = new Map();
   let drag = null;
@@ -79,7 +80,7 @@ export function createTurntable(element, state, {
     if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < DRAG_THRESHOLD) return;
     drag.moved = true;
     const dx = e.clientX - drag.x;
-    Object.assign(state, dragTo(state, dx, e.clientY - drag.y));
+    Object.assign(state, dragTo(state, dx, e.clientY - drag.y, tiltLimit));
     drag.lastDx = dx;
     drag.lastMove = e.timeStamp;
     drag.x = e.clientX;

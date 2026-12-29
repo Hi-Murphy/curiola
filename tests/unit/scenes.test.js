@@ -10,7 +10,7 @@ describe('loadScene', () => {
     expect(await loadScene('not-found')).toBeNull();
   });
 
-  it.each(['section', 'thing'])('loads the preview scene for %s', async (level) => {
+  it.each(['thing'])('loads the preview scene for %s', async (level) => {
     const create = await loadScene(level);
     const view = create({ width: 800, height: 600, level });
     expect(view.scene).toBeInstanceOf(THREE.Scene);
@@ -20,6 +20,13 @@ describe('loadScene', () => {
     view.resize(400, 400);
     expect(view.camera.aspect).toBe(1);
     expect(() => view.update(0.016)).not.toThrow();
+    view.dispose();
+  });
+
+  it('loads the island for a section', async () => {
+    const create = await loadScene('section');
+    const view = create({ width: 800, height: 600, level: 'section', section: 'nature' });
+    expect(view.scene.getObjectByName('Island')).toBeTruthy();
     view.dispose();
   });
 

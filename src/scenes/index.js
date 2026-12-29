@@ -1,7 +1,7 @@
-// One lazy chunk per level. Parts 3–4 point section and thing at their real scenes.
+// One lazy chunk per level. Part 4 points thing at its real scene.
 const LOADERS = {
   earth: () => import('./earth.js'),
-  section: () => import('./preview.js'),
+  section: () => import('./island.js'),
   thing: () => import('./preview.js'),
 };
 
