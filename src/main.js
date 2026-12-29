@@ -27,6 +27,9 @@ const reduceMotion = () => motionQuery?.matches ?? false;
 async function boot() {
   const sayIt = wireSayIt(document);
   const progress = createProgress();
+  // Save this page's visit first, before any 3D loads, so leaving early still counts.
+  const route = routeOf(document.body);
+  const visit = record(route);
   const sections = sectionsInOrder(SECTIONS);
   createPassport({
     button: document.querySelector('.passport-btn'),
@@ -225,8 +228,6 @@ async function boot() {
   });
   router.start();
 
-  const route = routeOf(document.body);
-  const visit = record(route);
   await director?.show(route);
   arrive(route, { firstLoad: true, visit });
 }
