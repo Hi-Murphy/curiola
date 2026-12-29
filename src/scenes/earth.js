@@ -15,6 +15,7 @@ import { seeded } from '../core/random.js';
 import { soften } from '../core/soften.js';
 import { disposeObject } from '../core/dispose.js';
 import { createOla } from '../actors/ola.js';
+import { createOlaMotion } from '../actors/ola-motion.js';
 import { projectAnchors } from '../ui/project.js';
 
 const HOME = Object.freeze({ yaw: 0.25, tilt: 0.12 });   // Nature and Animals both in view
@@ -72,6 +73,7 @@ export function createScene({
   const flyer = createOla({ pose: 'fly' });
   flyer.name = 'OlaFlying';
   flyer.visible = false;
+  const olaMotions = [guide, flyer].map((ola, i) => createOlaMotion(ola, { rand: seeded(31 + i) }));
   soften(guide);
   soften(flyer);
   scene.add(guide, flyer);
@@ -92,6 +94,7 @@ export function createScene({
   let dived = false;
   let target = null;    // angles to turn to while a label has keyboard focus
   let time = 0;
+  let wasStill = false;
 
   function applyCamera({ position, target, fov }) {
     camera.position.copy(position);
@@ -309,10 +312,14 @@ export function createScene({
         }
       }
       globe.group.rotation.set(angles.tilt, angles.yaw, 0);
-      if (reduceMotion()) return;
+      const still = reduceMotion();
+      if (still && !wasStill) for (const m of olaMotions) m.rest();   // motion just went off: back to rest once
+      wasStill = still;
+      if (still) return;
       clouds.update(dt);
       space.update(dt);
       guide.position.y = OLA_HOME.y + Math.sin(time * 1.4) * 0.08;
+      for (const m of olaMotions) m.update(dt);
     },
 
     dispose() {

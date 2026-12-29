@@ -64,3 +64,23 @@ describe('createSnow', () => {
     expect(createSnow({ rand: seeded(9), props: undefined }).group.getObjectByName('Snowman')).toBeUndefined();
   });
 });
+
+describe('weather fades', () => {
+  it('fades rain and snow in and out', () => {
+    const rain = createRain({ rand: seeded(9), waterways: ways, keepOut: [] });
+    rain.setAmount(0.5);
+    expect(rain.group.getObjectByName('Drops').material.opacity).toBeCloseTo(0.35);
+    expect(rain.group.getObjectByName('Puddles').children[0].scale.x).toBeCloseTo(0.7);
+    const snow = createSnow({ rand: seeded(9), props: layout.props });
+    snow.setAmount(0.25);
+    expect(snow.group.getObjectByName('Flakes').material.opacity).toBeCloseTo(0.25);
+    expect(snow.group.getObjectByName('Snowman').scale.x).toBeCloseTo(0.25);
+  });
+
+  it('drifts the rain clouds', () => {
+    const rain = createRain({ rand: seeded(9), waterways: ways, keepOut: [] });
+    const clouds = rain.group.getObjectByName('RainClouds');
+    rain.update(0.1, 2);
+    expect(clouds.position.x).not.toBe(0);
+  });
+});

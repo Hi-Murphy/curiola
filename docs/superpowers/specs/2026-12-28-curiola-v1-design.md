@@ -111,6 +111,7 @@ Prototype: `docs/prototypes/iso.html`, shots `24-iso-day.jpg`, `25-iso-rain.jpg`
 - **Time of day:** morning / day / sunset / night, chosen on an arc control. Each sets
   sky gradient, hemisphere light and sun. Night adds stars, moon, a glowing crystal,
   glowing mushroom spots, a dock lantern and fireflies.
+- **Living island (Part 3c):** every thing has a small idle motion (smoke, a circling bird, a shimmer, swaying, a butterfly, a flowing river, a bobbing whale), decor sways in the wind, Ola breathes, blinks and bounces on landing, and weather or time changes ease over 1.5 s. All of it stops with reduced motion.
 - **Labels** float over each thing. Discovered things show a ★ and a soft yellow label.
 - **Quests and golden feathers:** Ola gives a small quest card ("Find 3 things that
   change in the rain"). Golden feathers hide on the island and are also earned from

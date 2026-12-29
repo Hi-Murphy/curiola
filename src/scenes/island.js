@@ -6,10 +6,11 @@ import { buildWaterways } from '../island/waterways.js';
 import { buildDiorama } from '../island/diorama.js';
 import { thingModel } from '../island/models.js';
 import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
-import { createTrip, easeInOut } from '../core/trip.js';
+import { createTrip, easeInOut, easeOut } from '../core/trip.js';
 import { createTurntable } from '../earth/controls.js';
 import { createLeafBoat } from '../actors/leaf-boat.js';
 import { createOla } from '../actors/ola.js';
+import { createOlaMotion } from '../actors/ola-motion.js';
 import { seeded } from '../core/random.js';
 import { soften } from '../core/soften.js';
 import { disposeObject } from '../core/dispose.js';
@@ -18,6 +19,10 @@ import { DEFAULT_SKY, skyLook } from '../island/sky.js';
 import { setSnow, setRainGrey, setNightGlow } from '../island/looks.js';
 import { createRain, createSnow } from '../island/weather.js';
 import { createLantern, createNight } from '../island/night.js';
+import { createSkyBlend } from '../island/sky-blend.js';
+import { createIdle } from '../island/idle.js';
+import { wind } from '../island/wind.js';
+import { createRiverFlow } from '../island/water.js';
 import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
 
@@ -32,6 +37,16 @@ const FACE_CAMERA = Math.PI / 4;                    // the camera looks from (+x
 let motionQuery;
 const prefersReducedMotion = () =>
   (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;
+
+/** The box of a model's resting pieces: moving visitors (the bird, the butterfly) roam outside it. */
+function restingBox(model) {
+  model.updateWorldMatrix(true, false);
+  const box = new THREE.Box3();
+  for (const child of model.children) {
+    if (child.userData.motion !== 'circle' && child.userData.motion !== 'flutter') box.expandByObject(child);
+  }
+  return box;
+}
 
 /** Visible height of the orthographic view for a screen aspect. */
 export function viewHeight(aspect) {
@@ -80,13 +95,17 @@ export function createScene({
     model.rotation.y = THREE.MathUtils.degToRad(thing.island.turn ?? 0);
     world.add(model);
     models.set(thing.slug, model);
-    const box = new THREE.Box3().setFromObject(model);
+    const box = restingBox(model);
     avoid.push({ x: thing.island.x, z: thing.island.z, r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.2 });
   }
+  const idle = createIdle([...models.values()], { rand: seeded(13) });
   const props = data.island.props ?? {};
   for (const spot of Object.values(props)) avoid.push({ x: spot.x, z: spot.z, r: 0.5 });
   for (const f of data.feathers ?? []) if (f.y < 1) avoid.push({ x: f.x, z: f.z, r: 0.4 });
   world.add(buildDiorama(data.island, waterways, { rand: seeded(5), avoid }));
+  const flow = createRiverFlow(waterways.river, { rand: seeded(7) });
+  world.add(flow.mesh);
+  const fluff = world.getObjectByName('Fluff');
 
   const lantern = props.lantern ? createLantern(props.lantern) : null;
   if (lantern) world.add(lantern.group);
@@ -105,6 +124,7 @@ export function createScene({
     featherModels.set(f.id, model);
   }
   const collected = new Set(feathersFound);
+  const sizeFeather = (model) => model.scale.setScalar(Math.max(easeOut(model.userData.grow ?? 1), 1e-3));
 
   const boat = createLeafBoat();
   boat.scale.setScalar(BOAT_SCALE);
@@ -123,6 +143,13 @@ export function createScene({
     actor.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     world.add(actor);
   }
+  const olas = [guide, flyer, resting];
+  const olaMotions = olas.map((ola, i) => createOlaMotion(ola, { rand: seeded(21 + i) }));
+  const [guideMotion, , restingMotion] = olaMotions;
+  let quietLanding = false;                          // a skipped trip lands without a bounce
+  const bounce = () => {
+    if (!reduceMotion() && !quietLanding) (resting.visible ? restingMotion : guideMotion).squash();
+  };
 
   let olaAt = { dock: waterways.home.id, thing: null };
   if (at && models.has(at)) olaAt = { dock: dockFor(things[at], waterways).id, thing: at };
@@ -138,6 +165,8 @@ export function createScene({
   let sky = { ...DEFAULT_SKY };
   let weather = null;
   let weatherKind = 'sun';                          // which weather `weather` was built for
+  let leaving = null;                               // { effect, kind }: the last weather, fading out
+  const blend = createSkyBlend(startSky);
 
   /** Ola standing still: awake by day, resting at night. */
   function showStanding(position) {
@@ -171,7 +200,7 @@ export function createScene({
   world.updateMatrixWorld(true);
   const labelPoints = new Map();
   for (const [slug, model] of models) {
-    const box = new THREE.Box3().setFromObject(model);
+    const box = restingBox(model);
     labelPoints.set(slug, new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.25, (box.min.z + box.max.z) / 2));
   }
   const thingItems = list.map((t) => ({
@@ -188,6 +217,7 @@ export function createScene({
   let controls = null;
   let time = 0;
   let trip = null;
+  let wasStill = false;
   const ON_BOAT = new THREE.Vector3(0, 0.15, 0);
 
   /** Pose the boat and Ola at time t (0..1) of a travel plan that started at `startDock`. */
@@ -259,42 +289,70 @@ export function createScene({
     return object?.userData.slug ?? null;
   }
 
-  function applySky(next) {
+  function makeWeather(kind) {
+    if (kind === 'rain') return createRain({ rand: seeded(9), waterways, keepOut: avoid });
+    if (kind === 'snow') return createSnow({ rand: seeded(9), props });
+    return null;
+  }
+
+  function dropWeather(effect) {
+    world.remove(effect.group);
+    disposeObject(effect.group);
+  }
+
+  /** Lights and looks for a sky state, which may be part-way between two skies. */
+  function paintLook(state) {
+    hemi.color.set(state.hemi.sky);
+    hemi.groundColor.set(state.hemi.ground);
+    hemi.intensity = state.hemi.intensity;
+    sun.color.set(state.sun.color);
+    sun.intensity = state.sun.intensity;
+    sun.position.set(...state.sun.position);
+    setSnow(world, state.snow);
+    setRainGrey(world, state.rain);
+    setNightGlow(world, state.night);
+    lantern?.setLit(state.night);
+    flow.mesh.material.opacity = 0.7 * (1 - 0.6 * state.night);   // foam does not glow at night
+    night.setAmount(state.night, state.night * (1 - state.rain - state.snow));
+    weather?.setAmount(state[weatherKind]);
+    leaving?.effect.setAmount(state[leaving.kind]);
+  }
+
+  /** Change the sky. Feathers, Ola and new weather change at once; lights and looks ease. */
+  function applySky(next, { instant = false } = {}) {
+    const wasNight = sky.time === 'night';
     sky = { weather: next.weather, time: next.time };
-    const look = skyLook(sky);
-    hemi.color.set(look.hemi.sky);
-    hemi.groundColor.set(look.hemi.ground);
-    hemi.intensity = look.hemi.intensity;
-    sun.color.set(look.sun.color);
-    sun.intensity = look.sun.intensity;
-    sun.position.set(...look.sun.position);
 
-    const isNight = sky.time === 'night';
-    setSnow(world, sky.weather === 'snow');
-    setRainGrey(world, sky.weather === 'rain');
-    setNightGlow(world, isNight);
-    lantern?.setLit(isNight);
-    night.group.visible = isNight;
-    night.setFireflies(sky.weather === 'sun');
-
-    if (sky.weather !== weatherKind) {   // time-only changes keep the particles falling
+    if (sky.weather !== weatherKind) {               // time-only changes keep the particles falling
+      const back = leaving?.kind === sky.weather ? leaving.effect : null;   // changed back before it had gone
+      if (leaving && !back) dropWeather(leaving.effect);
+      leaving = weather ? { effect: weather, kind: weatherKind } : null;
       weatherKind = sky.weather;
-      if (weather) {
-        world.remove(weather.group);
-        disposeObject(weather.group);
-        weather = null;
+      weather = back ?? makeWeather(sky.weather);
+      if (weather && !back) world.add(weather.group);
+    }
+    blend.set(sky, { instant });
+    if (instant && leaving) {
+      dropWeather(leaving.effect);
+      leaving = null;
+    }
+    paintLook(blend.state);
+
+    const showing = new Set(visibleFeathers(data, sky, [...collected]).map((f) => f.id));
+    for (const [id, model] of featherModels) {
+      if (showing.has(id) && !model.visible) {
+        model.userData.grow = instant ? 1 : 0;       // pops in (see update)
+        sizeFeather(model);
       }
-      if (sky.weather === 'rain') weather = createRain({ rand: seeded(9), waterways, keepOut: avoid });
-      if (sky.weather === 'snow') weather = createSnow({ rand: seeded(9), props });
-      if (weather) world.add(weather.group);
+      model.visible = showing.has(id);
     }
 
-    for (const model of featherModels.values()) model.visible = false;
-    for (const f of visibleFeathers(data, sky, [...collected])) featherModels.get(f.id).visible = true;
-
-    if (!trip) showStanding((guide.visible ? guide : resting).position.clone());
+    if (!trip) {
+      showStanding((guide.visible ? guide : resting).position.clone());
+      if (!instant && wasNight !== (sky.time === 'night')) bounce();   // wakes up or settles down with a bounce
+    }
   }
-  applySky(startSky);
+  applySky(startSky, { instant: true });
 
   return {
     scene,
@@ -313,7 +371,7 @@ export function createScene({
       return { top, bottom };
     },
     setSky(next) {
-      applySky(next);
+      applySky(next, { instant: reduceMotion() });
     },
     /** Collect a showing feather. True the first time. */
     collectFeather(id) {
@@ -346,7 +404,9 @@ export function createScene({
     travelTo(slug) {
       const target = things[slug];
       if (!target || !models.has(slug)) return null;
+      quietLanding = true;
       trip?.skip();                                  // an unfinished trip lands first, so olaAt is current
+      quietLanding = false;
       const plan = planTravel({ olaAt, target, things, waterways });
       if (!plan) return null;
       const startDock = olaAt.dock;
@@ -359,6 +419,7 @@ export function createScene({
           trip = null;
           olaAt = { dock: plan.dock, thing: slug };
           placeOla();
+          bounce();   // a little squash as Ola lands
           if (controls) controls.enabled = true;
         },
       });
@@ -403,8 +464,38 @@ export function createScene({
       world.rotation.y = angles.yaw;
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       resting.rotation.y = FACE_CAMERA - angles.yaw;
-      if (!reduceMotion()) {
+      const still = reduceMotion();
+      const landNow = still && blend.blending;         // reduced motion came on mid-blend: land now
+      if (landNow) blend.set(sky, { instant: true });
+      if (landNow || blend.step(dt)) {
+        paintLook(blend.state);
+        if (!blend.blending && leaving) {
+          dropWeather(leaving.effect);
+          leaving = null;
+        }
+      }
+      if (still && !wasStill) {                        // motion just went off: everything back to rest once
+        idle.reset();
+        for (const m of olaMotions) m.rest();
+        lantern?.setLit(blend.state.night);
+        night.rest();
+        if (fluff) fluff.position.x = 0;
+        for (const model of featherModels.values()) {
+          if (!model.visible) continue;
+          model.userData.grow = 1;
+          model.scale.setScalar(1);
+        }
+      }
+      wasStill = still;
+      if (!still) {
+        idle.update(time);
+        wind.value = time;
+        flow.update(time);
+        if (fluff) fluff.position.x = Math.sin(time * 0.15) * 0.4;
+        lantern?.update(time);
+        for (let i = 0; i < olas.length; i++) if (olas[i].visible) olaMotions[i].update(dt);
         weather?.update(dt, time);
+        leaving?.effect.update(dt, time);
         if (night.group.visible) night.update(dt, time);
         for (const model of featherModels.values()) {
           if (!model.visible) continue;
@@ -412,7 +503,15 @@ export function createScene({
           model.position.y = model.userData.baseY + Math.sin(time * 2) * 0.05;
         }
       }
-      if (!reduceMotion() && !trip) boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
+      for (const model of featherModels.values()) {
+        if (!model.visible) continue;
+        model.userData.grow = Math.min(1, (model.userData.grow ?? 1) + dt / 0.4);
+        sizeFeather(model);
+      }
+      if (!still && !trip) {
+        boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
+        boat.rotation.z = Math.sin(time * 1.3) * 0.04;     // a gentle roll at the dock
+      } else boat.rotation.z = 0;
     },
 
     dispose() {

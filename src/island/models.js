@@ -1,4 +1,5 @@
 // The 10 Nature things at island scale (approved prototype shapes, soft palette). Ground is y = 0.
+// Pieces that move on their own are `part`s (their loops are in idle.js); the rest is merged.
 import * as THREE from 'three';
 import { SEA_Y } from './shape.js';
 import { mergeByMaterial } from '../core/merge.js';
@@ -10,6 +11,20 @@ const put = (mesh, x, y, z) => {
   mesh.position.set(x, y, z);
   return mesh;
 };
+
+/**
+ * A piece that moves on its own. `motion` names its loop in idle.js, `at` is its pivot,
+ * and any other fields are settings for that loop. Meshes are placed relative to the pivot.
+ */
+function part({ motion, at = [0, 0, 0], ...settings }, ...meshes) {
+  const g = new THREE.Group();
+  Object.assign(g.userData, { motion, ...settings });
+  g.position.set(...at);
+  if (meshes.length) g.add(...meshes);
+  return g;
+}
+
+const PUFF = 0.25;   // smoke puff radius before scaling
 
 function volcano() {
   const g = new THREE.Group();
@@ -23,7 +38,7 @@ function volcano() {
   }
   body.computeVertexNormals();
   g.add(put(new THREE.Mesh(body, tag(mat('#9c6f58'), { snow: 0.35 })), 0, 0.81, 0));
-  const lava = mat('#f08a4b', { emissive: '#e8692e', emissiveIntensity: 0.6 });
+  const lava = tag(mat('#f08a4b', { emissive: '#e8692e', emissiveIntensity: 0.6 }), { pulse: { min: 0.45, max: 0.85, speed: 2 } });
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.07, 9), lava), 0, 1.62, 0));
   for (const a of [0.3, 2.4, 4.4]) {
     const stream = put(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.99, 0.045), lava), Math.cos(a) * 0.74, 1.12, Math.sin(a) * 0.74);
@@ -32,9 +47,11 @@ function volcano() {
     g.add(stream);
   }
   const smoke = mat('#d9d4cf');
-  for (const [x, y, z, r] of [[0, 2.02, 0, 0.29], [0.22, 2.38, 0.09, 0.23], [0.05, 2.7, -0.09, 0.18]]) {
-    g.add(put(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), smoke), x, y, z));
-  }
+  [[0, 2.02, 0, 0.29], [0.22, 2.38, 0.09, 0.23], [0.05, 2.7, -0.09, 0.18]].forEach(([x, y, z, r], i) => {
+    const puff = part({ motion: 'smoke', at: [x, y, z], phase: 0.15 + i / 3 }, new THREE.Mesh(new THREE.IcosahedronGeometry(PUFF, 0), smoke));
+    puff.scale.setScalar(r / PUFF);
+    g.add(puff);
+  });
   return g;
 }
 
@@ -43,13 +60,23 @@ function mountain() {
   g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.99, 1.8, 6), tag(mat('#8593a3'), { snow: 0.35 })), 0, 0.9, 0));
   g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.68, 6), mat('#f6f3ee')), 0, 1.48, 0));
   g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.17, 6), tag(mat('#7a8899'), { snow: 0.35 })), 0.72, 0.585, 0.27));
+  // a little bird circling the peak: two wings in a V
+  const bird = new THREE.Group();
+  const feathers = mat('#5b4a44');
+  for (const side of [-1, 1]) {
+    const wing = put(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.022, 0.09), feathers), side * 0.12, 0, 0);
+    wing.rotation.z = side * 0.35;
+    bird.add(wing);
+  }
+  g.add(part({ motion: 'circle', at: [0.75, 2.05, 0.05], center: [0.15, 2.05, 0.05], radius: 0.6, speed: 0.6 }, bird));
   return g;
 }
 
 function rainbow() {
   const g = new THREE.Group();
   ['#e98a7e', '#f2b36b', '#f3d77a', '#8fcf8f', '#86b6e8', '#b39ce6'].forEach((color, i) => {
-    g.add(put(new THREE.Mesh(new THREE.TorusGeometry(1.2 - i * 0.12, 0.06, 6, 28, Math.PI), mat(color, { roughness: 0.6 })), 0, 0.06, 0));
+    const band = tag(mat(color, { roughness: 0.6 }), { shimmer: i });
+    g.add(put(new THREE.Mesh(new THREE.TorusGeometry(1.2 - i * 0.12, 0.06, 6, 28, Math.PI), band), 0, 0.06, 0));
   });
   return g;
 }
@@ -57,31 +84,37 @@ function rainbow() {
 function tree() {
   const g = new THREE.Group();
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.091, 0.13, 0.65, 6), mat('#8a5a3b')), 0, 0.325, 0));
-  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.546, 0.91, 7), tag(mat('#5fb874'), { snow: 0.55 })), 0, 0.975, 0));
-  g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.416, 0.715, 7), tag(mat('#5fb874'), { snow: 0.55 })), 0, 1.43, 0));
+  const leaves = tag(mat('#5fb874'), { snow: 0.55 });
+  g.add(part({ motion: 'sway', at: [0, 0.65, 0] },
+    put(new THREE.Mesh(new THREE.ConeGeometry(0.546, 0.91, 7), leaves), 0, 0.325, 0),
+    put(new THREE.Mesh(new THREE.ConeGeometry(0.416, 0.715, 7), leaves), 0, 0.78, 0)));
   return g;
 }
 
 function mushroom() {
   const g = new THREE.Group();
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.169, 0.52, 8), mat('#f4ead8')), 0, 0.26, 0));
-  g.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.416, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tag(mat('#e0705a'), { snow: 0.15 })), 0, 0.494, 0));
+  const cap = part({ motion: 'breathe', at: [0, 0.494, 0] },
+    new THREE.Mesh(new THREE.SphereGeometry(0.416, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tag(mat('#e0705a'), { snow: 0.15 })));
   const dot = tag(mat('#fff6e8'), { nightGlow: { color: '#bfffe0', intensity: 1.2 } });
   for (const [x, y, z] of [[0.156, 0.78, 0.195], [-0.195, 0.754, 0.065], [0.026, 0.858, -0.195], [0.26, 0.676, -0.13]]) {
-    g.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.0585, 6, 4), dot), x, y, z));
+    cap.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.0585, 6, 4), dot), x, y - 0.494, z));
   }
+  g.add(cap);
   return g;
 }
 
 function crystal() {
   const g = new THREE.Group();
   const glass = tag(mat('#9b7bff', { roughness: 0.25, metalness: 0.1, emissive: '#3a1f99', emissiveIntensity: 0.35 }), { nightGlow: { color: '#8a6cff', intensity: 0.9 } });
+  const cluster = part({ motion: 'spin' });
   for (const [x, y, z, s, r] of [[0, 0.495, 0, 0.55, 0], [0.275, 0.33, 0.11, 0.352, 0.4], [-0.242, 0.308, 0.055, 0.33, -0.35]]) {
     const c = put(new THREE.Mesh(new THREE.OctahedronGeometry(s, 0), glass), x, y, z);
     c.scale.set(0.55, 1.4, 0.55);
     c.rotation.z = r;
-    g.add(c);
+    cluster.add(c);
   }
+  g.add(cluster);
   return g;
 }
 
@@ -90,6 +123,18 @@ function rock() {
   const big = put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), tag(mat('#9a9590'), { snow: 0.35 })), 0, 0.28, 0);
   big.scale.set(1.2, 0.8, 1);
   g.add(big, put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), tag(mat('#b1aca6'), { snow: 0.35 })), 0.45, 0.15, 0.1));
+  // a butterfly fluttering over the rock: two flat wings and a body, facing +z
+  const butterfly = new THREE.Group();
+  const wings = mat('#f6a5c0', { side: THREE.DoubleSide });
+  for (const side of [-1, 1]) {
+    const wing = put(new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), wings), side * 0.085, 0, 0);
+    wing.rotation.x = -Math.PI / 2;
+    butterfly.add(wing);
+  }
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.11, 2, 6), mat('#5b4a44'));
+  body.rotation.x = Math.PI / 2;
+  butterfly.add(body);
+  g.add(part({ motion: 'flutter', at: [0.25, 0.75, -0.05], center: [0.25, 0.75, -0.05], radius: 0.45, speed: 0.8 }, butterfly));
   return g;
 }
 
@@ -111,9 +156,11 @@ function river() {
 function cloud() {
   const g = new THREE.Group();
   const puff = tag(mat('#ffffff', { roughness: 1 }), { rainGrey: true });
+  const drifting = part({ motion: 'drift' });
   for (const [x, y, z, r] of [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3]]) {
-    g.add(put(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), puff), x, 2.3 + y, z));
+    drifting.add(put(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), puff), x, 2.3 + y, z));
   }
+  g.add(drifting);
   return g;
 }
 
@@ -121,18 +168,20 @@ function cloud() {
 function ocean() {
   const g = new THREE.Group();
   const whale = mat('#6f8fc4');
-  const back = put(new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), whale), 0, SEA_Y, 0);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), whale);
   back.scale.set(1.6, 0.6, 0.8);
-  const fluke = put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.2), whale), 0.85, SEA_Y + 0.3, 0);
+  const fluke = put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.2), whale), 0.85, 0.3, 0);
   fluke.rotation.z = 0.35;
-  g.add(back, fluke);
+  g.add(part({ motion: 'surface', at: [0, SEA_Y, 0] }, back, fluke));
   const foam = mat('#f4fbff', { roughness: 0.6 });
-  for (const [x, y] of [[-0.05, 0.3], [0.05, 0.42], [-0.02, 0.54]]) {
-    g.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), foam), x, SEA_Y + y, 0));
+  const spout = part({ motion: 'spout', at: [0, SEA_Y + 0.3, 0] });
+  for (const [x, y] of [[-0.05, 0], [0.05, 0.12], [-0.02, 0.24]]) {
+    spout.add(put(new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), foam), x, y, 0));
   }
-  for (const [x, z] of [[-0.9, 0.5], [0.4, -0.7], [1.1, 0.6]]) {
-    g.add(put(new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 6, 16, Math.PI), foam), x, SEA_Y, z));
-  }
+  g.add(spout);
+  [[-0.9, 0.5], [0.4, -0.7], [1.1, 0.6]].forEach(([x, z], i) => {
+    g.add(part({ motion: 'wave', at: [x, SEA_Y, z], phase: i * 2.1 }, new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 6, 16, Math.PI), foam)));
+  });
   return g;
 }
 
@@ -147,10 +196,28 @@ function sign() {
 
 const MODELS = { volcano, mountain, rainbow, tree, mushroom, crystal, rock, river, cloud, ocean };
 
-/** The island model for a thing (by slug), merged, softened and casting shadows. */
+/** A moving part, merged on its own around its pivot so idle.js can turn and move it. */
+function mergePart(piece) {
+  piece.removeFromParent();
+  const pose = { position: piece.position.clone(), quaternion: piece.quaternion.clone(), scale: piece.scale.clone() };
+  piece.position.set(0, 0, 0);
+  piece.quaternion.identity();
+  piece.scale.set(1, 1, 1);
+  const merged = mergeByMaterial(piece, { shadows: true });
+  merged.position.copy(pose.position);
+  merged.quaternion.copy(pose.quaternion);
+  merged.scale.copy(pose.scale);
+  Object.assign(merged.userData, piece.userData);
+  return merged;
+}
+
+/** The island model for a thing (by slug): merged, softened and casting shadows, with its moving parts kept apart. */
 export function thingModel(slug) {
-  const build = MODELS[slug] ?? sign;
-  const model = mergeByMaterial(soften(build()), { shadows: true });
+  const built = soften((MODELS[slug] ?? sign)());
+  const moving = built.children.filter((child) => child.userData.motion);
+  for (const piece of moving) built.remove(piece);
+  const model = mergeByMaterial(built, { shadows: true });
+  for (const piece of moving) model.add(mergePart(piece));
   model.name = `Thing:${slug}`;
   model.userData.slug = slug;
   return model;

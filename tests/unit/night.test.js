@@ -29,6 +29,13 @@ describe('createLantern', () => {
     expect(lantern.group.getObjectByName('Glow').visible).toBe(false);
     expect(lamp.material.emissiveIntensity).toBe(0);
   });
+
+  it('can be part-lit while the sky changes', () => {
+    const lantern = createLantern({ x: 0, z: 0 });
+    lantern.setLit(0.5);
+    expect(lantern.group.getObjectByName('Lamp').material.emissiveIntensity).toBeCloseTo(0.8);
+    expect(lantern.group.getObjectByName('Glow').material.opacity).toBe(0.5);
+  });
 });
 
 describe('createNight', () => {
@@ -42,8 +49,14 @@ describe('createNight', () => {
     night.update(0.1, 2);
     expect(flies.geometry.attributes.position.getX(0)).not.toBe(before);
     expect(night.group.getObjectByName('CrystalGlow').position.x).toBeCloseTo(3.2);
-    night.setFireflies(false);
+    night.setAmount(1, 0);
     expect(flies.visible).toBe(false);
+    night.setAmount(0.5);
+    expect(flies.material.opacity).toBe(0.5);
+    expect(night.group.getObjectByName('CrystalGlow').material.opacity).toBe(0.5);
+    expect(night.group.visible).toBe(true);
+    night.setAmount(0);
+    expect(night.group.visible).toBe(false);
   });
 });
 
@@ -57,5 +70,24 @@ describe('createFeather', () => {
     expect(box.max.y - box.min.y).toBeLessThan(0.8);
     const gold = feather.getObjectByName('Vane').material;
     expect(gold.emissiveIntensity).toBeGreaterThan(0);
+  });
+});
+
+describe('night life', () => {
+  it('flickers the lantern only while lit', () => {
+    const lantern = createLantern({ x: 0, z: 0 });
+    const glow = lantern.group.getObjectByName('Glow');
+    lantern.update(0.2);
+    expect(glow.scale.x).toBeCloseTo(0.9);
+    lantern.setLit(true);
+    lantern.update(0.2);
+    expect(glow.scale.x).not.toBeCloseTo(0.9, 3);
+  });
+
+  it('pulses the crystal glow', () => {
+    const night = createNight({ rand: seeded(3), crystalAt: new THREE.Vector3(0, 0.6, 0) });
+    const glow = night.group.getObjectByName('CrystalGlow');
+    night.update(0.1, 1);
+    expect(glow.scale.x).not.toBeCloseTo(2.2, 3);
   });
 });

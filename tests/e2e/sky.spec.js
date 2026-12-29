@@ -71,3 +71,24 @@ test.describe('on a phone', () => {
     await expect(body(page)).toHaveAttribute('data-weather', 'snow');
   });
 });
+
+const islandTop = (page) => page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--island-top').trim());
+
+test('the sky colour eases to night', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('nature/');
+  await page.getByRole('button', { name: 'Night' }).click();
+  await expect(body(page)).toHaveAttribute('data-sky-ease', '');
+  expect(await page.evaluate(() => getComputedStyle(document.body).transitionProperty)).toContain('--island-top');
+  // A registered colour property computes to rgb(); unregistered it would stay '#27314f'.
+  await expect.poll(() => islandTop(page)).toBe('rgb(39, 49, 79)');
+});
+
+test('the sky colour changes at once with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(returning);
+  await page.goto('nature/');
+  await page.getByRole('button', { name: 'Night' }).click();
+  await expect(body(page)).toHaveAttribute('data-time', 'night');
+  expect(await islandTop(page)).toBe('rgb(39, 49, 79)');
+});

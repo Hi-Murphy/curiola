@@ -4,6 +4,7 @@ import { createScene, viewHeight } from '../../src/scenes/island.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
 import { skyLook } from '../../src/island/sky.js';
+import { BLEND_SECONDS } from '../../src/island/sky-blend.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -162,6 +163,7 @@ describe('travel', () => {
 describe('sky', () => {
   const at = (view, name) => view.scene.getObjectByName(name);
   const grassColor = (view) => [at(view, 'Grass').material].flat()[0].color.getHexString();
+  const settle = (view) => view.update(2);   // let a sky blend finish
 
   it('starts on a sunny day with no weather', () => {
     const view = make();
@@ -182,10 +184,12 @@ describe('sky', () => {
     const view = make();
     const sunny = grassColor(view);
     view.setSky({ weather: 'snow', time: 'day' });
+    settle(view);
     expect(at(view, 'Snow')).toBeTruthy();
     expect(at(view, 'Snowman')).toBeTruthy();
     expect(grassColor(view)).not.toBe(sunny);
     view.setSky({ weather: 'sun', time: 'day' });
+    settle(view);
     expect(at(view, 'Snow')).toBeUndefined();
     expect(grassColor(view)).toBe(sunny);
   });
@@ -196,6 +200,7 @@ describe('sky', () => {
     view.setSky({ weather: 'rain', time: 'night' });
     expect(at(view, 'Rain')).toBe(rain);
     view.setSky({ weather: 'snow', time: 'night' });
+    settle(view);
     expect(at(view, 'Rain')).toBeUndefined();
     expect(at(view, 'Snow')).toBeTruthy();
   });
@@ -203,6 +208,7 @@ describe('sky', () => {
   it('dims the lights at night, lights the lantern and lets Ola rest', () => {
     const view = make();
     view.setSky({ weather: 'sun', time: 'night' });
+    settle(view);
     const hemi = view.scene.children.find((c) => c.isHemisphereLight);
     expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
     expect(at(view, 'Night').visible).toBe(true);
@@ -212,6 +218,69 @@ describe('sky', () => {
     view.setSky({ weather: 'sun', time: 'day' });
     expect(at(view, 'Ola').visible).toBe(true);
     expect(at(view, 'OlaResting').visible).toBe(false);
+  });
+
+  it('eases into the new sky instead of jumping', () => {
+    const view = make();
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    const day = skyLook({ weather: 'sun', time: 'day' }).hemi.intensity;
+    const night = skyLook({ weather: 'sun', time: 'night' }).hemi.intensity;
+    view.setSky({ weather: 'sun', time: 'night' });
+    expect(hemi.intensity).toBeCloseTo(day);
+    view.update(BLEND_SECONDS / 2);
+    expect(hemi.intensity).toBeCloseTo((day + night) / 2);
+    view.update(BLEND_SECONDS);
+    expect(hemi.intensity).toBeCloseTo(night);
+  });
+
+  it('fades the old weather out, then removes it', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    view.setSky({ weather: 'sun', time: 'day' });
+    expect(at(view, 'Rain')).toBeTruthy();
+    view.update(BLEND_SECONDS / 2);
+    expect(at(view, 'Drops').material.opacity).toBeGreaterThan(0);
+    expect(at(view, 'Drops').material.opacity).toBeLessThan(0.7);
+    settle(view);
+    expect(at(view, 'Rain')).toBeUndefined();
+  });
+
+  it('swaps rain for snow in the middle of a blend', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    view.setSky({ weather: 'sun', time: 'day' });
+    view.update(BLEND_SECONDS / 3);
+    view.setSky({ weather: 'snow', time: 'day' });
+    expect(at(view, 'Rain')).toBeUndefined();
+    expect(at(view, 'Snow')).toBeTruthy();
+    settle(view);
+    expect(at(view, 'Rain')).toBeUndefined();
+    expect(at(view, 'Snow')).toBeTruthy();
+  });
+
+  it('keeps weather that comes back before it had gone', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    const rain = at(view, 'Rain');
+    view.setSky({ weather: 'sun', time: 'day' });
+    view.setSky({ weather: 'rain', time: 'day' });
+    settle(view);
+    expect(at(view, 'Rain')).toBe(rain);
+  });
+
+  it('lands at once when reduced motion comes on in the middle of a blend', () => {
+    let reduce = false;
+    const view = make({ reduceMotion: () => reduce });
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    view.setSky({ weather: 'sun', time: 'night' });
+    reduce = true;
+    view.update(0.016);
+    expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
+  });
+
+  it('changes at once with reduced motion', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' }, reduceMotion: () => true });
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    view.setSky({ weather: 'sun', time: 'night' });
+    expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
+    expect(at(view, 'Rain')).toBeUndefined();
   });
 });
 
@@ -227,6 +296,24 @@ describe('golden feathers', () => {
     expect(view.anchors(SIZE).find((p) => p.id === 'feather:lantern').visible).toBe(true);
   });
 
+  it('pops in small and grows to full size', () => {
+    const view = make();
+    view.setSky({ weather: 'sun', time: 'night' });
+    const feather = view.scene.getObjectByName('Island').children.find((c) => c.userData.featherId === 'lantern');
+    expect(feather.scale.x).toBeLessThan(1);
+    view.update(0.5);
+    expect(feather.scale.x).toBeCloseTo(1);
+  });
+
+  it('is full size at once with reduced motion', () => {
+    const view = make({ reduceMotion: () => true });
+    view.setSky({ weather: 'sun', time: 'night' });
+    const feather = view.scene.getObjectByName('Island').children.find((c) => c.userData.featherId === 'lantern');
+    expect(feather.scale.x).toBeCloseTo(1);
+    view.update(0.016);
+    expect(feather.scale.x).toBeCloseTo(1);
+  });
+
   it('can be picked and collected, and stays found', () => {
     const view = make({ sky: { weather: 'snow', time: 'day' } });
     const feather = view.scene.children.find((c) => c.name === 'Island').children.find((c) => c.userData.featherId === 'snowman');
@@ -238,5 +325,84 @@ describe('golden feathers', () => {
     expect(view.collectFeather('snowman')).toBe(false);
     expect(featherIds(view)).toEqual([]);
     expect(make({ sky: { weather: 'snow', time: 'day' }, feathersFound: ['island:nature:snowman'] }).labelItems.some((i) => i.kind === 'feather')).toBe(false);
+  });
+});
+
+describe('idle motion', () => {
+  const crownOf = (view) => view.scene.getObjectByName('Thing:tree').children.find((c) => c.userData.motion === 'sway');
+
+  it('moves the things', () => {
+    const view = make();
+    view.update(1.3);
+    expect(Math.abs(crownOf(view).rotation.z)).toBeGreaterThan(0);
+  });
+
+  it('keeps them still with reduced motion', () => {
+    const view = make({ reduceMotion: () => true });
+    view.update(1.3);
+    expect(Math.abs(crownOf(view).rotation.z)).toBe(0);
+  });
+
+  it('puts everything back to rest when reduced motion comes on mid-session', () => {
+    let reduce = false;
+    const view = make({ reduceMotion: () => reduce });
+    view.update(1.3);
+    expect(Math.abs(crownOf(view).rotation.z)).toBeGreaterThan(0);
+    expect(Math.abs(view.scene.getObjectByName('LeafBoat').rotation.z)).toBeGreaterThan(0);
+    reduce = true;
+    view.update(0.016);
+    expect(Math.abs(crownOf(view).rotation.z)).toBe(0);
+    expect(Math.abs(view.scene.getObjectByName('LeafBoat').rotation.z)).toBe(0);
+  });
+
+  it('keeps the foam from glowing at night', () => {
+    const view = make({ sky: { weather: 'sun', time: 'night' } });
+    const foam = view.scene.getObjectByName('RiverFlow').material;
+    expect(foam.opacity).toBeCloseTo(0.28);
+  });
+});
+
+describe('Ola landing bounce', () => {
+  const run = (view, seconds, step = 0.02) => { for (let t = 0; t < seconds; t += step) view.update(step); };
+  const rigOf = (view, name) => view.scene.getObjectByName(name).getObjectByName('OlaRig');
+  const worstSquash = (view, seconds) => {
+    let worst = 0;
+    for (let t = 0; t < seconds; t += 0.02) {
+      view.update(0.02);
+      for (const name of ['Ola', 'OlaFlying', 'OlaResting']) worst = Math.max(worst, Math.abs(rigOf(view, name).scale.y - 1));
+    }
+    return worst;
+  };
+
+  it('squashes the Ola who landed', async () => {
+    const view = make();
+    const trip = view.travelTo('volcano');
+    run(view, 3);
+    await trip.done;
+    expect(worstSquash(view, 0.4)).toBeGreaterThan(0.06);
+  });
+
+  it('does not bounce when a new tap skips the trip in progress', () => {
+    const view = make();
+    view.travelTo('volcano');
+    view.update(0.3);
+    view.travelTo('ocean');
+    expect(worstSquash(view, 0.3)).toBeLessThan(0.06);
+  });
+});
+
+describe('label points', () => {
+  it('ignore the bird that circles the mountain top', () => {
+    const view = make();
+    view.update(0);
+    view.scene.updateMatrixWorld(true);
+    const mountain = view.scene.getObjectByName('Thing:mountain');
+    const box = new THREE.Box3();
+    for (const child of mountain.children) if (child.userData.motion !== 'circle') box.expandByObject(child);
+    view.camera.updateMatrixWorld();
+    const rest = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.25, (box.min.z + box.max.z) / 2).project(view.camera);
+    const restY = ((1 - rest.y) / 2) * SIZE.height;
+    const label = view.anchors(SIZE).find((p) => p.id === 'mountain');
+    expect(label.y).toBeGreaterThanOrEqual(restY - 0.5);   // screen y grows downward: not higher than the resting box
   });
 });

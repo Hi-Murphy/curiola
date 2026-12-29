@@ -5,6 +5,7 @@ import { TILE, SAND_R, GRASS_R, SEA_Y, RIVER_Y, islandShape, islandRadius } from
 import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
 import { tag } from './looks.js';
+import { sway } from './wind.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 const named = (object, name) => {
@@ -83,9 +84,9 @@ function smallTree(scale, color) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.5, 6), mat('#7a4b2a', { flatShading: true }));
   trunk.position.y = 0.25;
-  const low = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 7), tag(mat(color, { flatShading: true }), { snow: 0.55 }));
+  const low = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 7), sway(tag(mat(color, { flatShading: true }), { snow: 0.55 }), 0.03));
   low.position.y = 0.75;
-  const high = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 7), tag(mat(color, { flatShading: true }), { snow: 0.55 }));
+  const high = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 7), sway(tag(mat(color, { flatShading: true }), { snow: 0.55 }), 0.03));
   high.position.y = 1.1;
   g.add(trunk, low, high);
   g.scale.setScalar(scale);
@@ -112,7 +113,7 @@ function decor(rand, avoid) {
     made++;
   }
 
-  const bush = tag(mat('#7fc48d', { flatShading: true }), { snow: 0.6 });
+  const bush = sway(tag(mat('#7fc48d', { flatShading: true }), { snow: 0.6 }), 0.2);
   for (let made = 0, tries = 0; made < 9 && tries < 300; tries++) {
     const a = rand() * Math.PI * 2;
     const r = 1 + rand() * 4.2;

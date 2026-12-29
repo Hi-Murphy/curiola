@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { tag, setSnow, setRainGrey, setNightGlow } from '../../src/island/looks.js';
+import { tag, setSnow, setRainGrey, setNightGlow, amount } from '../../src/island/looks.js';
 import { buildDiorama } from '../../src/island/diorama.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { thingModel } from '../../src/island/models.js';
@@ -9,6 +9,11 @@ import { SECTIONS } from '../../src/content/client.js';
 
 const materialOf = (object) => [object.material].flat()[0];
 const hex = (m) => m.color.getHexString();
+const meshMaterials = (object) => {
+  const list = [];
+  object.traverse((o) => o.isMesh && list.push(o.material));
+  return list;
+};
 
 describe('looks', () => {
   it('whitens tagged materials in snow and restores them exactly', () => {
@@ -51,9 +56,38 @@ describe('looks', () => {
     expect([diorama.getObjectByName('Sand').material].flat()[0].userData.snow).toBe(0.5);
     expect(materialOf(diorama.getObjectByName('Fluff').children[0]).userData.rainGrey).toBe(true);
     expect(diorama.getObjectByName('Decor').children.some((m) => m.material.userData.snow === 0.55)).toBe(true);
-    expect(thingModel('crystal').children.some((m) => m.material.userData.nightGlow)).toBe(true);
-    expect(thingModel('mushroom').children.some((m) => m.material.userData.nightGlow)).toBe(true);
-    expect(thingModel('cloud').children.every((m) => m.material.userData.rainGrey)).toBe(true);
-    expect(thingModel('volcano').children.some((m) => m.material.userData.snow === 0.35)).toBe(true);
+    expect(meshMaterials(thingModel('crystal')).some((m) => m.userData.nightGlow)).toBe(true);
+    expect(meshMaterials(thingModel('mushroom')).some((m) => m.userData.nightGlow)).toBe(true);
+    expect(meshMaterials(thingModel('cloud')).every((m) => m.userData.rainGrey)).toBe(true);
+    expect(meshMaterials(thingModel('volcano')).some((m) => m.userData.snow === 0.35)).toBe(true);
+  });
+
+  it('can be part-way, for smooth sky changes', () => {
+    const m = tag(new THREE.MeshStandardMaterial({ color: '#000000' }), { snow: 1 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    setSnow(mesh, 1);
+    const full = m.color.r;
+    setSnow(mesh, 0.5);
+    expect(m.color.r).toBeGreaterThan(0);
+    expect(m.color.r).toBeLessThan(full);
+    setSnow(mesh, 0);
+    expect(m.color.getHexString()).toBe('000000');
+  });
+
+  it('fades the night glow part-way too', () => {
+    const m = tag(new THREE.MeshStandardMaterial({ color: '#9b7bff', emissive: '#3a1f99', emissiveIntensity: 0.35 }), { nightGlow: { color: '#8a6cff', intensity: 0.9 } });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    setNightGlow(mesh, 0.5);
+    expect(m.emissiveIntensity).toBeCloseTo(0.625);
+    setNightGlow(mesh, 0);
+    expect(m.emissiveIntensity).toBe(0.35);
+  });
+
+  it('reads true and false as 1 and 0', () => {
+    expect([amount(true), amount(false), amount(0.3)]).toEqual([1, 0, 0.3]);
+  });
+
+  it('keeps an amount between 0 and 1', () => {
+    expect([amount(-0.2), amount(1.4), amount(0)]).toEqual([0, 1, 0]);
   });
 });

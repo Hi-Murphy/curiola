@@ -164,6 +164,16 @@ describe('Earth trips', () => {
     expect(view.camera.position.z).toBeCloseTo(orbitDistance(800 / 600));
   });
 
+  it('puts Ola back to rest when reduced motion comes on', () => {
+    let reduce = false;
+    const view = make({ reduceMotion: () => reduce });
+    for (let i = 0; i < 5; i++) view.update(0.5);
+    reduce = true;
+    view.update(0.016);
+    const rig = view.scene.getObjectByName('Ola').getObjectByName('OlaRig');
+    expect(rig.scale.toArray()).toEqual([1, 1, 1]);
+  });
+
   it('frees its GPU resources', () => {
     const view = make();
     const geometry = view.scene.getObjectByName('Ground').geometry;

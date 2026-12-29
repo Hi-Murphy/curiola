@@ -78,8 +78,10 @@ async function boot() {
   }
 
   // The island's sky colours the page behind the canvas (and turns the header light at night).
-  function paintSky(view) {
+  // `ease` blends the colours (only when the visitor changes the sky, never on arrival).
+  function paintSky(view, { ease = false } = {}) {
     const body = document.body;
+    body.toggleAttribute('data-sky-ease', ease);
     if (view?.setSky) {
       const { top, bottom } = view.skyColors;
       body.style.setProperty('--island-top', top);
@@ -102,7 +104,7 @@ async function boot() {
     if (view?.setSky) {
       view.setSky(sky);
       labels.set(view.labelItems);
-      paintSky(view);
+      paintSky(view, { ease: true });
     }
     bubble.say(skyLine(before, sky));
   }

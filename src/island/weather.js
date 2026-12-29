@@ -62,8 +62,9 @@ export function createRain({ rand, waterways, keepOut = [] }) {
   });
   group.add(drops.mesh);
 
+  const cloudMaterial = new THREE.MeshStandardMaterial({ color: '#9aa6b6', roughness: 1, flatShading: true, transparent: true });
   const clouds = cloudCluster(
-    new THREE.MeshStandardMaterial({ color: '#9aa6b6', roughness: 1, flatShading: true }),
+    cloudMaterial,
     [[-1.2, 4.4, -0.6, 1.4], [1.9, 4.6, 0.8, 1.2], [-0.2, 4.9, 2.4, 1.0], [3.2, 4.3, -2.6, 1.1]],
   );
   clouds.name = 'RainClouds';
@@ -105,14 +106,25 @@ export function createRain({ rand, waterways, keepOut = [] }) {
   }
   group.add(puddles);
 
+  let amount = 1;
   return {
     group,
+    /** Fade in or out, 0..1: drops and clouds fade, puddles grow and shrink. */
+    setAmount(k) {
+      amount = k;
+      drops.mesh.material.opacity = 0.7 * k;
+      cloudMaterial.opacity = k;
+      cloudMaterial.depthWrite = k >= 1;   // fading clouds must not hide the drops behind them
+      const s = Math.max(k, 1e-3);
+      for (const puddle of puddles.children) puddle.scale.set(1.4 * s, 0.8 * s, 1);
+    },
     update(dt, time) {
+      clouds.position.x = Math.sin(time * 0.2) * 0.4;
       drops.update(dt, time);
       for (const ring of rings) {
         const k = (time * 0.6 + ring.userData.phase) % 1;
         ring.scale.setScalar(0.4 + k * 1.2);
-        ring.material.opacity = 0.75 * (1 - k);
+        ring.material.opacity = 0.75 * (1 - k) * amount;
       }
     },
   };
@@ -145,14 +157,23 @@ export function createSnow({ rand, props }) {
   const flakes = fallers({
     name: 'Flakes', count: 500, rand, speed: 0.7, sway: 0.3, tilt: 0,
     geometry: new THREE.IcosahedronGeometry(0.045, 0),
-    material: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+    material: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true }),
   });
   group.add(flakes.mesh);
+  let man = null;
   if (props?.snowman) {
-    const man = snowman();
+    man = snowman();
     man.position.set(props.snowman.x, 0, props.snowman.z);
     man.rotation.y = Math.PI / 4;           // faces the camera
     group.add(man);
   }
-  return { group, update: (dt, time) => flakes.update(dt, time) };
+  return {
+    group,
+    /** Fade in or out, 0..1: flakes fade and the snowman pops up or melts away. */
+    setAmount(k) {
+      flakes.mesh.material.opacity = k;
+      man?.scale.setScalar(Math.max(k, 1e-3));
+    },
+    update: (dt, time) => flakes.update(dt, time),
+  };
 }
