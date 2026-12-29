@@ -4,6 +4,7 @@ import { createScene, viewHeight } from '../../src/scenes/island.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
 import { skyLook } from '../../src/island/sky.js';
+import { BLEND_SECONDS } from '../../src/island/sky-blend.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -162,6 +163,7 @@ describe('travel', () => {
 describe('sky', () => {
   const at = (view, name) => view.scene.getObjectByName(name);
   const grassColor = (view) => [at(view, 'Grass').material].flat()[0].color.getHexString();
+  const settle = (view) => view.update(2);   // let a sky blend finish
 
   it('starts on a sunny day with no weather', () => {
     const view = make();
@@ -182,10 +184,12 @@ describe('sky', () => {
     const view = make();
     const sunny = grassColor(view);
     view.setSky({ weather: 'snow', time: 'day' });
+    settle(view);
     expect(at(view, 'Snow')).toBeTruthy();
     expect(at(view, 'Snowman')).toBeTruthy();
     expect(grassColor(view)).not.toBe(sunny);
     view.setSky({ weather: 'sun', time: 'day' });
+    settle(view);
     expect(at(view, 'Snow')).toBeUndefined();
     expect(grassColor(view)).toBe(sunny);
   });
@@ -196,6 +200,7 @@ describe('sky', () => {
     view.setSky({ weather: 'rain', time: 'night' });
     expect(at(view, 'Rain')).toBe(rain);
     view.setSky({ weather: 'snow', time: 'night' });
+    settle(view);
     expect(at(view, 'Rain')).toBeUndefined();
     expect(at(view, 'Snow')).toBeTruthy();
   });
@@ -203,6 +208,7 @@ describe('sky', () => {
   it('dims the lights at night, lights the lantern and lets Ola rest', () => {
     const view = make();
     view.setSky({ weather: 'sun', time: 'night' });
+    settle(view);
     const hemi = view.scene.children.find((c) => c.isHemisphereLight);
     expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
     expect(at(view, 'Night').visible).toBe(true);
@@ -212,6 +218,47 @@ describe('sky', () => {
     view.setSky({ weather: 'sun', time: 'day' });
     expect(at(view, 'Ola').visible).toBe(true);
     expect(at(view, 'OlaResting').visible).toBe(false);
+  });
+
+  it('eases into the new sky instead of jumping', () => {
+    const view = make();
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    const day = skyLook({ weather: 'sun', time: 'day' }).hemi.intensity;
+    const night = skyLook({ weather: 'sun', time: 'night' }).hemi.intensity;
+    view.setSky({ weather: 'sun', time: 'night' });
+    expect(hemi.intensity).toBeCloseTo(day);
+    view.update(BLEND_SECONDS / 2);
+    expect(hemi.intensity).toBeCloseTo((day + night) / 2);
+    view.update(BLEND_SECONDS);
+    expect(hemi.intensity).toBeCloseTo(night);
+  });
+
+  it('fades the old weather out, then removes it', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    view.setSky({ weather: 'sun', time: 'day' });
+    expect(at(view, 'Rain')).toBeTruthy();
+    view.update(BLEND_SECONDS / 2);
+    expect(at(view, 'Drops').material.opacity).toBeGreaterThan(0);
+    expect(at(view, 'Drops').material.opacity).toBeLessThan(0.7);
+    settle(view);
+    expect(at(view, 'Rain')).toBeUndefined();
+  });
+
+  it('keeps weather that comes back before it had gone', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    const rain = at(view, 'Rain');
+    view.setSky({ weather: 'sun', time: 'day' });
+    view.setSky({ weather: 'rain', time: 'day' });
+    settle(view);
+    expect(at(view, 'Rain')).toBe(rain);
+  });
+
+  it('changes at once with reduced motion', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' }, reduceMotion: () => true });
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    view.setSky({ weather: 'sun', time: 'night' });
+    expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
+    expect(at(view, 'Rain')).toBeUndefined();
   });
 });
 

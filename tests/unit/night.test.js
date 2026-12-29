@@ -29,6 +29,13 @@ describe('createLantern', () => {
     expect(lantern.group.getObjectByName('Glow').visible).toBe(false);
     expect(lamp.material.emissiveIntensity).toBe(0);
   });
+
+  it('can be part-lit while the sky changes', () => {
+    const lantern = createLantern({ x: 0, z: 0 });
+    lantern.setLit(0.5);
+    expect(lantern.group.getObjectByName('Lamp').material.emissiveIntensity).toBeCloseTo(0.8);
+    expect(lantern.group.getObjectByName('Glow').material.opacity).toBe(0.5);
+  });
 });
 
 describe('createNight', () => {
@@ -42,8 +49,14 @@ describe('createNight', () => {
     night.update(0.1, 2);
     expect(flies.geometry.attributes.position.getX(0)).not.toBe(before);
     expect(night.group.getObjectByName('CrystalGlow').position.x).toBeCloseTo(3.2);
-    night.setFireflies(false);
+    night.setAmount(1, 0);
     expect(flies.visible).toBe(false);
+    night.setAmount(0.5);
+    expect(flies.material.opacity).toBe(0.5);
+    expect(night.group.getObjectByName('CrystalGlow').material.opacity).toBe(0.5);
+    expect(night.group.visible).toBe(true);
+    night.setAmount(0);
+    expect(night.group.visible).toBe(false);
   });
 });
 

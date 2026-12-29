@@ -6,7 +6,7 @@ import { buildWaterways } from '../island/waterways.js';
 import { buildDiorama } from '../island/diorama.js';
 import { thingModel } from '../island/models.js';
 import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
-import { createTrip, easeInOut } from '../core/trip.js';
+import { createTrip, easeInOut, easeOut } from '../core/trip.js';
 import { createTurntable } from '../earth/controls.js';
 import { createLeafBoat } from '../actors/leaf-boat.js';
 import { createOla } from '../actors/ola.js';
@@ -18,6 +18,7 @@ import { DEFAULT_SKY, skyLook } from '../island/sky.js';
 import { setSnow, setRainGrey, setNightGlow } from '../island/looks.js';
 import { createRain, createSnow } from '../island/weather.js';
 import { createLantern, createNight } from '../island/night.js';
+import { createSkyBlend } from '../island/sky-blend.js';
 import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
 
@@ -138,6 +139,8 @@ export function createScene({
   let sky = { ...DEFAULT_SKY };
   let weather = null;
   let weatherKind = 'sun';                          // which weather `weather` was built for
+  let leaving = null;                               // { effect, kind }: the last weather, fading out
+  const blend = createSkyBlend(startSky);
 
   /** Ola standing still: awake by day, resting at night. */
   function showStanding(position) {
@@ -259,42 +262,62 @@ export function createScene({
     return object?.userData.slug ?? null;
   }
 
-  function applySky(next) {
+  function makeWeather(kind) {
+    if (kind === 'rain') return createRain({ rand: seeded(9), waterways, keepOut: avoid });
+    if (kind === 'snow') return createSnow({ rand: seeded(9), props });
+    return null;
+  }
+
+  function dropWeather(effect) {
+    world.remove(effect.group);
+    disposeObject(effect.group);
+  }
+
+  /** Lights and looks for a sky state, which may be part-way between two skies. */
+  function paintLook(state) {
+    hemi.color.set(state.hemi.sky);
+    hemi.groundColor.set(state.hemi.ground);
+    hemi.intensity = state.hemi.intensity;
+    sun.color.set(state.sun.color);
+    sun.intensity = state.sun.intensity;
+    sun.position.set(...state.sun.position);
+    setSnow(world, state.snow);
+    setRainGrey(world, state.rain);
+    setNightGlow(world, state.night);
+    lantern?.setLit(state.night);
+    night.setAmount(state.night, state.night * (1 - state.rain - state.snow));
+    weather?.setAmount(state[weatherKind]);
+    leaving?.effect.setAmount(state[leaving.kind]);
+  }
+
+  /** Change the sky. Feathers, Ola and new weather change at once; lights and looks ease. */
+  function applySky(next, { instant = false } = {}) {
     sky = { weather: next.weather, time: next.time };
-    const look = skyLook(sky);
-    hemi.color.set(look.hemi.sky);
-    hemi.groundColor.set(look.hemi.ground);
-    hemi.intensity = look.hemi.intensity;
-    sun.color.set(look.sun.color);
-    sun.intensity = look.sun.intensity;
-    sun.position.set(...look.sun.position);
 
-    const isNight = sky.time === 'night';
-    setSnow(world, sky.weather === 'snow');
-    setRainGrey(world, sky.weather === 'rain');
-    setNightGlow(world, isNight);
-    lantern?.setLit(isNight);
-    night.group.visible = isNight;
-    night.setFireflies(sky.weather === 'sun');
-
-    if (sky.weather !== weatherKind) {   // time-only changes keep the particles falling
+    if (sky.weather !== weatherKind) {               // time-only changes keep the particles falling
+      const back = leaving?.kind === sky.weather ? leaving.effect : null;   // changed back before it had gone
+      if (leaving && !back) dropWeather(leaving.effect);
+      leaving = weather ? { effect: weather, kind: weatherKind } : null;
       weatherKind = sky.weather;
-      if (weather) {
-        world.remove(weather.group);
-        disposeObject(weather.group);
-        weather = null;
-      }
-      if (sky.weather === 'rain') weather = createRain({ rand: seeded(9), waterways, keepOut: avoid });
-      if (sky.weather === 'snow') weather = createSnow({ rand: seeded(9), props });
-      if (weather) world.add(weather.group);
+      weather = back ?? makeWeather(sky.weather);
+      if (weather && !back) world.add(weather.group);
     }
+    blend.set(sky, { instant });
+    if (instant && leaving) {
+      dropWeather(leaving.effect);
+      leaving = null;
+    }
+    paintLook(blend.state);
 
-    for (const model of featherModels.values()) model.visible = false;
-    for (const f of visibleFeathers(data, sky, [...collected])) featherModels.get(f.id).visible = true;
+    const showing = new Set(visibleFeathers(data, sky, [...collected]).map((f) => f.id));
+    for (const [id, model] of featherModels) {
+      if (showing.has(id) && !model.visible) model.userData.grow = instant ? 1 : 0;   // pops in (see update)
+      model.visible = showing.has(id);
+    }
 
     if (!trip) showStanding((guide.visible ? guide : resting).position.clone());
   }
-  applySky(startSky);
+  applySky(startSky, { instant: true });
 
   return {
     scene,
@@ -313,7 +336,7 @@ export function createScene({
       return { top, bottom };
     },
     setSky(next) {
-      applySky(next);
+      applySky(next, { instant: reduceMotion() });
     },
     /** Collect a showing feather. True the first time. */
     collectFeather(id) {
@@ -403,11 +426,21 @@ export function createScene({
       world.rotation.y = angles.yaw;
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       resting.rotation.y = FACE_CAMERA - angles.yaw;
+      if (blend.step(dt)) {
+        paintLook(blend.state);
+        if (!blend.blending && leaving) {
+          dropWeather(leaving.effect);
+          leaving = null;
+        }
+      }
       if (!reduceMotion()) {
         weather?.update(dt, time);
+        leaving?.effect.update(dt, time);
         if (night.group.visible) night.update(dt, time);
         for (const model of featherModels.values()) {
           if (!model.visible) continue;
+          model.userData.grow = Math.min(1, (model.userData.grow ?? 1) + dt / 0.4);
+          model.scale.setScalar(Math.max(easeOut(model.userData.grow), 1e-3));
           model.rotation.y += dt * 1.2;
           model.position.y = model.userData.baseY + Math.sin(time * 2) * 0.05;
         }

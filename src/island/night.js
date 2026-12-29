@@ -1,6 +1,7 @@
 // Night on the island (spec §7): a glowing crystal, a dock lantern and fireflies.
 // No point lights: they would recompile every material when night starts.
 import * as THREE from 'three';
+import { amount } from './looks.js';
 
 let texture;
 /** A soft white dot (32 × 32, alpha fades to the edge), made once in code. */
@@ -50,11 +51,15 @@ export function createLantern(spot) {
   glow.visible = false;
   group.add(post, lamp, glow);
   group.position.set(spot.x, 0, spot.z);
+  let lit = 0;
   return {
     group,
+    /** How lit, 0..1 (true and false work too). */
     setLit(on) {
-      lamp.material.emissiveIntensity = on ? 1.6 : 0;
-      glow.visible = on;
+      lit = amount(on);
+      lamp.material.emissiveIntensity = 1.6 * lit;
+      glow.material.opacity = lit;
+      glow.visible = lit > 0;
     },
   };
 }
@@ -81,8 +86,10 @@ export function createNight({ rand, crystalAt = null }) {
   group.name = 'Night';
   const flies = fireflies(rand, 30);
   group.add(flies.points);
+  let crystalGlow = null;
   if (crystalAt) {
     const glow = glowSprite('#a082ff', 2.2);
+    crystalGlow = glow;
     glow.name = 'CrystalGlow';
     glow.position.copy(crystalAt);
     group.add(glow);
@@ -90,8 +97,12 @@ export function createNight({ rand, crystalAt = null }) {
   const pos = flies.points.geometry.attributes.position;
   return {
     group,
-    setFireflies(on) {
-      flies.points.visible = on;
+    /** How much night (0..1), and how many fireflies (they only come out when it is dry). */
+    setAmount(glow, fireflies = glow) {
+      group.visible = glow > 0;
+      flies.points.material.opacity = fireflies;
+      flies.points.visible = fireflies > 0;
+      if (crystalGlow) crystalGlow.material.opacity = glow;
     },
     update(dt, time) {
       flies.base.forEach((p, i) => {
