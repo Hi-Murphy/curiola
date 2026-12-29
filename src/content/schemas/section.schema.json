@@ -34,7 +34,7 @@
       "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
     }
   },
-  "if": { "properties": { "realm": { "const": "earth" } } },
+  "if": { "required": ["realm"], "properties": { "realm": { "const": "earth" } } },
   "then": { "type": "object", "required": ["globe", "landmarks"], "properties": { "body": false } },
   "else": { "type": "object", "required": ["body"], "properties": { "globe": false, "landmarks": false } }
 }

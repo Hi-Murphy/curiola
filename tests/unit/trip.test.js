@@ -49,6 +49,27 @@ describe('createTrip', () => {
     expect(onUpdate.mock.calls.map(([t]) => t)).toEqual([0, 1]);
   });
 
+  it('still resolves when the last update throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const trip = createTrip({ duration: 2, onUpdate: (t) => { if (t === 1) throw new Error('boom'); } });
+    trip.skip();
+    await expect(trip.done).resolves.toBeUndefined();
+    expect(trip.finished).toBe(true);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('a zero-length trip reports t without NaN', async () => {
+    const seen = [];
+    const trip = createTrip({ duration: 0, onUpdate: (t) => seen.push(t) });
+    expect(trip.t).toBe(0);
+    trip.advance(0.016);
+    await trip.done;
+    expect(trip.t).toBe(1);
+    expect(seen).toEqual([0, 1]);
+    expect(seen.some(Number.isNaN)).toBe(false);
+  });
+
   it('finishes on its own when frames stop coming', async () => {
     vi.useFakeTimers();
     const trip = createTrip({ duration: 2 });

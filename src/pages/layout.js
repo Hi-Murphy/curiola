@@ -14,7 +14,7 @@ export function layout({ title, description, base, scripts, styles, data, crumbs
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="icon" href="${esc(base)}favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add('webgl')</script>
+<script>if(!/[?&]nowebgl/.test(location.search))document.documentElement.classList.add('webgl')</script>
 ${styles.map((href) => `<link rel="stylesheet" href="${esc(href)}">`).join('\n')}
 ${scripts.map((src) => `<script type="module" src="${esc(src)}"></script>`).join('\n')}
 </head>

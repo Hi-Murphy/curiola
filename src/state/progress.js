@@ -19,7 +19,7 @@ export function browserStorage(win = globalThis) {
 function load(storage) {
   try {
     const data = JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null');
-    if (data?.v === VERSION) return { ...empty(), ...data };
+    if (data?.v === VERSION && Array.isArray(data.stamps) && Array.isArray(data.seen)) return { ...empty(), ...data };
   } catch {
     // broken data: start fresh
   }

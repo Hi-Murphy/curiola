@@ -45,6 +45,9 @@ describe('createProgress', () => {
 
   it('ignores broken or old saved data', () => {
     expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{ nope' }) }).get().stamps).toEqual([]);
+    const bad = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":1,"stamps":null}' }) });
+    expect(bad.get().stamps).toEqual([]);
+    expect(bad.hasStamp('x')).toBe(false);
     expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":0,"stamps":["x"]}' }) }).get().stamps).toEqual([]);
   });
 

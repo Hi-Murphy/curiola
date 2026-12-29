@@ -1,5 +1,6 @@
 // Trip timing (spec §10): every move is a short trip, ≤ 3 s, skippable.
 export const MAX_TRIP_SECONDS = 3;
+const MIN_LENGTH = 1e-6;
 
 export const clamp01 = (t) => Math.min(1, Math.max(0, t));
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -13,7 +14,7 @@ export const span = (t, a, b) => clamp01((t - a) / (b - a));
  * (hidden tab, paused stage), so navigation can never get stuck.
  */
 export function createTrip({ duration = 2.4, onUpdate = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
-  const length = Math.min(duration, MAX_TRIP_SECONDS);
+  const length = Math.max(Math.min(duration, MAX_TRIP_SECONDS), MIN_LENGTH);
   let elapsed = 0;
   let finished = false;
   let resolve;
@@ -24,8 +25,13 @@ export function createTrip({ duration = 2.4, onUpdate = () => {}, setTimer = set
     if (finished) return;
     finished = true;
     clearTimer(timer);
-    onUpdate(1);
-    resolve();
+    try {
+      onUpdate(1);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      resolve();
+    }
   }
 
   onUpdate(0);
@@ -38,7 +44,7 @@ export function createTrip({ duration = 2.4, onUpdate = () => {}, setTimer = set
     advance(dt) {
       if (finished) return;
       elapsed += dt;
-      if (elapsed >= length) finish();
+      if (elapsed >= length || length <= MIN_LENGTH) finish();
       else onUpdate(elapsed / length);
     },
     skip: finish,

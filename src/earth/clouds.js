@@ -41,7 +41,7 @@ export function createClouds(places, wildLands, rand) {
   }
   const locks = [];
   for (const place of places.filter((p) => p.status !== 'open')) {
-    for (let i = 0; i < 6; i++) locks.push(cloud(around(place, rand, 0.55), R + 0.32 + rand() * 0.08, 0.32 + rand() * 0.15, rand() * 6));
+    for (let i = 0; i < 11; i++) locks.push(cloud(around(place, rand, 0.42), R + 0.3 + rand() * 0.08, 0.4 + rand() * 0.18, rand() * 6));
   }
   const fog = [];
   for (const land of wildLands.filter((l) => l.fog)) {

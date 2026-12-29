@@ -30,7 +30,7 @@ describe('renderPage', () => {
 
   it('marks the page as WebGL-capable before the stylesheet loads, so the layout does not jump', () => {
     const html = render(route('thing'));
-    const script = html.indexOf("<script>document.documentElement.classList.add('webgl')</script>");
+    const script = html.indexOf("<script>if(!/[?&]nowebgl/.test(location.search))document.documentElement.classList.add('webgl')</script>");
     expect(script).toBeGreaterThan(-1);
     expect(script).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
   });
