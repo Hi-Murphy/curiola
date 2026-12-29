@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sectionsInOrder } from '../../src/content/order.js';
-import { SECTIONS } from '../../src/content/client.js';
+import { SECTIONS, THINGS } from '../../src/content/client.js';
 
 describe('sectionsInOrder', () => {
   it('sorts by order, then id', () => {
@@ -13,5 +13,12 @@ describe('SECTIONS (browser copy of the content)', () => {
   it('has every section keyed by id', () => {
     expect(sectionsInOrder(SECTIONS).map((s) => s.id)).toEqual(['nature', 'animals', 'city', 'home', 'moon', 'station']);
     expect(SECTIONS.nature.globe.lat).toBe(28);
+  });
+});
+
+describe('THINGS (browser copy of the content)', () => {
+  it('has every thing keyed by slug', () => {
+    expect(THINGS.volcano.name).toBe('Volcano');
+    expect(THINGS.volcano.island).toEqual({ x: -1.6, z: -1.4 });
   });
 });

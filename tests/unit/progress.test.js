@@ -13,7 +13,32 @@ function fakeStorage(initial = {}) {
 
 describe('createProgress', () => {
   it('starts empty', () => {
-    expect(createProgress({ storage: fakeStorage() }).get()).toEqual({ v: 1, stamps: [], seen: [], last: null });
+    expect(createProgress({ storage: fakeStorage() }).get()).toEqual({ v: 1, stamps: [], seen: [], things: [], lastThing: {}, last: null });
+  });
+
+  it('remembers discovered things and the last thing per section', () => {
+    const storage = fakeStorage();
+    const progress = createProgress({ storage });
+    expect(progress.visit('volcano', 'nature')).toBe(true);
+    expect(progress.visit('volcano', 'nature')).toBe(false);
+    progress.visit('crystal', 'nature');
+    expect(progress.hasThing('volcano')).toBe(true);
+    expect(progress.lastThingIn('nature')).toBe('crystal');
+    expect(progress.lastThingIn('animals')).toBeNull();
+    expect(createProgress({ storage }).get().things).toEqual(['volcano', 'crystal']);
+  });
+
+  it('upgrades progress saved before things were tracked', () => {
+    const old = JSON.stringify({ v: 1, stamps: ['nature'], seen: [], last: 'nature' });
+    const progress = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: old }) });
+    expect(progress.hasStamp('nature')).toBe(true);
+    expect(progress.get().things).toEqual([]);
+    expect(progress.lastThingIn('nature')).toBeNull();
+  });
+
+  it('ignores a broken things list', () => {
+    const bad = JSON.stringify({ v: 1, stamps: [], seen: [], things: 'volcano', lastThing: [] });
+    expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: bad }) }).get().things).toEqual([]);
   });
 
   it('stamps a place once and saves it', () => {

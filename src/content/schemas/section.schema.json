@@ -28,6 +28,39 @@
       "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
     },
     "body": { "enum": ["moon", "station"] },
+    "island": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["river", "docks"],
+      "properties": {
+        "river": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number", "minimum": -6.5, "maximum": 6.5 }
+          }
+        },
+        "docks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+              "coast": { "type": "number", "minimum": -180, "maximum": 180 },
+              "river": { "type": "number", "minimum": 0, "maximum": 1 },
+              "home": { "type": "boolean" }
+            },
+            "oneOf": [{ "required": ["coast"] }, { "required": ["river"] }]
+          }
+        }
+      }
+    },
     "things": {
       "type": "array",
       "uniqueItems": true,
@@ -36,5 +69,5 @@
   },
   "if": { "required": ["realm"], "properties": { "realm": { "const": "earth" } } },
   "then": { "type": "object", "required": ["globe", "landmarks"], "properties": { "body": false } },
-  "else": { "type": "object", "required": ["body"], "properties": { "globe": false, "landmarks": false } }
+  "else": { "type": "object", "required": ["body"], "properties": { "globe": false, "landmarks": false, "island": false } }
 }
