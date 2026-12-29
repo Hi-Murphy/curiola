@@ -12,7 +12,7 @@
     { "icon": "❄️", "title": "Cold on top", "text": "The higher you go, the colder it gets" },
     { "icon": "🐐", "title": "Climbers", "text": "Mountain goats hop up steep cliffs" }
   ],
-  "toy": { "label": "Push!", "icon": "🏔️" },
+  "toy": { "label": "Push!", "icon": "🏔️", "meter": "Push", "cheer": "Up it goes! A brand-new mountain! ⛰️", "done": "You pushed up a mountain." },
   "inside": [
     { "title": "Plates", "text": "The outside of the Earth is broken into huge pieces called plates. They move very slowly." },
     { "title": "Squeeze", "text": "When two plates push together, the rock between them has nowhere to go." },

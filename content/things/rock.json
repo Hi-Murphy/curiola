@@ -12,7 +12,7 @@
     { "icon": "🏖️", "title": "Layer rock", "text": "Sand and mud pressed into layers" },
     { "icon": "💪", "title": "Squeezed rock", "text": "Changed by heat and pressure deep down" }
   ],
-  "toy": { "label": "Rock cycle", "icon": "🔄" },
+  "toy": { "label": "Rock cycle", "icon": "🔄", "cheer": "Round and round the rock cycle! 🪨", "done": "You traveled the rock cycle." },
   "inside": [
     { "title": "Layers", "text": "Sand and mud settle in layers, and the layers slowly press into rock." },
     { "title": "Fossil", "text": "A shell trapped in the layers can turn into a fossil inside the rock." },

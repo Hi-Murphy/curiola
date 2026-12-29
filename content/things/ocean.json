@@ -12,7 +12,7 @@
     { "icon": "💨", "title": "Wind makes waves", "text": "Stronger wind, bigger waves" },
     { "icon": "🐋", "title": "Giants", "text": "The blue whale lives here" }
   ],
-  "toy": { "label": "Make waves", "icon": "💨" },
+  "toy": { "label": "Make waves", "icon": "💨", "cheer": "Whoosh! Big waves! 🌊", "done": "You made waves." },
   "inside": [
     { "title": "Sunny zone", "text": "Near the top, sunlight shines through and most sea life lives here." },
     { "title": "Twilight zone", "text": "Deeper down it is dim and blue, and some animals make their own light." },

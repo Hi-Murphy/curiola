@@ -12,7 +12,7 @@
     { "icon": "💧", "title": "Tiny prisms", "text": "Each raindrop bends the light" },
     { "icon": "🎨", "title": "Seven colours", "text": "Red, orange, yellow, green, blue, indigo, violet" }
   ],
-  "toy": { "label": "Make rain", "icon": "🌧️" },
+  "toy": { "label": "Make rain", "icon": "🌧️", "cheer": "Look! A rainbow! 🌈", "done": "You made a rainbow." },
   "inside": [
     { "title": "White light", "text": "Sunlight looks white, but it is really many colours mixed together." },
     { "title": "Into a drop", "text": "Light bends as it goes into a raindrop, and each colour bends a different amount." },

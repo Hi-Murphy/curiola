@@ -5,7 +5,7 @@ export const PROGRESS_KEY = 'curiola:progress';
 const VERSION = 1;
 
 const empty = () => ({
-  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], sky: { ...DEFAULT_SKY }, last: null,
+  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], sky: { ...DEFAULT_SKY }, last: null,
 });
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -17,7 +17,8 @@ function valid(data) {
     && (data.things === undefined || Array.isArray(data.things))
     && (data.lastThing === undefined || isPlainObject(data.lastThing))
     && (data.quests === undefined || (isPlainObject(data.quests) && Object.values(data.quests).every(Array.isArray)))
-    && (data.feathers === undefined || Array.isArray(data.feathers));
+    && (data.feathers === undefined || Array.isArray(data.feathers))
+    && (data.stickers === undefined || Array.isArray(data.stickers));
 }
 
 /** localStorage if it works (it can throw in private modes), else null. */
@@ -99,6 +100,9 @@ export function createProgress({ storage = browserStorage() } = {}) {
     },
     addFeather: (id) => addOnce(state.feathers, id),
     hasFeather: (id) => state.feathers.includes(id),
+    /** A toy was finished. True the first time (its sticker is new). */
+    addSticker: (slug) => addOnce(state.stickers, slug),
+    hasSticker: (slug) => state.stickers.includes(slug),
     /** True the first time it is called for `key`, then false forever. */
     firstTime: (key) => addOnce(state.seen, key),
     setLast(place) {
