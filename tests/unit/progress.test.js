@@ -1,0 +1,73 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createProgress, PROGRESS_KEY } from '../../src/state/progress.js';
+
+function fakeStorage(initial = {}) {
+  const data = { ...initial };
+  return {
+    data,
+    getItem: (key) => (key in data ? data[key] : null),
+    setItem: (key, value) => { data[key] = String(value); },
+    removeItem: (key) => { delete data[key]; },
+  };
+}
+
+describe('createProgress', () => {
+  it('starts empty', () => {
+    expect(createProgress({ storage: fakeStorage() }).get()).toEqual({ v: 1, stamps: [], seen: [], last: null });
+  });
+
+  it('stamps a place once and saves it', () => {
+    const storage = fakeStorage();
+    const progress = createProgress({ storage });
+    expect(progress.stamp('nature')).toBe(true);
+    expect(progress.stamp('nature')).toBe(false);
+    expect(progress.hasStamp('nature')).toBe(true);
+    expect(JSON.parse(storage.data[PROGRESS_KEY]).stamps).toEqual(['nature']);
+  });
+
+  it('reads what an earlier visit saved', () => {
+    const storage = fakeStorage();
+    createProgress({ storage }).stamp('nature');
+    expect(createProgress({ storage }).hasStamp('nature')).toBe(true);
+  });
+
+  it('firstTime() is true once per key', () => {
+    const progress = createProgress({ storage: fakeStorage() });
+    expect(progress.firstTime('greet:earth')).toBe(true);
+    expect(progress.firstTime('greet:earth')).toBe(false);
+  });
+
+  it('remembers the last place', () => {
+    const progress = createProgress({ storage: fakeStorage() });
+    progress.setLast('nature');
+    expect(progress.get().last).toBe('nature');
+  });
+
+  it('ignores broken or old saved data', () => {
+    expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{ nope' }) }).get().stamps).toEqual([]);
+    expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":0,"stamps":["x"]}' }) }).get().stamps).toEqual([]);
+  });
+
+  it('keeps working in memory when storage is missing or throws', () => {
+    const memory = createProgress({ storage: null });
+    expect(memory.stamp('nature')).toBe(true);
+    expect(memory.hasStamp('nature')).toBe(true);
+    const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); } };
+    const progress = createProgress({ storage: broken });
+    expect(progress.stamp('nature')).toBe(true);
+    expect(progress.hasStamp('nature')).toBe(true);
+  });
+
+  it('tells subscribers about changes and returns a copy', () => {
+    const progress = createProgress({ storage: fakeStorage() });
+    const listener = vi.fn();
+    const stop = progress.subscribe(listener);
+    progress.stamp('nature');
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({ stamps: ['nature'] }));
+    stop();
+    progress.stamp('animals');
+    expect(listener).toHaveBeenCalledTimes(1);
+    progress.get().stamps.push('hacked');
+    expect(progress.hasStamp('hacked')).toBe(false);
+  });
+});
