@@ -7,10 +7,11 @@ const REDUCED_COVER_MS = 150;
 export const sceneKey = (route) => `${route.level}|${route.section ?? ''}|${route.slug ?? ''}`;
 
 /** Which trip a page change gets. */
-export function tripKind(from, to, { reduce, canDive }) {
+export function tripKind(from, to, { reduce, canDive = false, canTravel = false }) {
   if (reduce) return 'fade';
   if (from.level === 'earth' && to.level === 'section' && canDive) return 'dive';
   if (from.level === 'section' && to.level === 'earth') return 'rise';
+  if (from.level === 'section' && to.level === 'thing' && canTravel) return 'travel';
   return 'fade';
 }
 
@@ -126,6 +127,12 @@ export function createDirector({
     await play(result.view?.rise?.(from.section), 'rise');
   }
 
+  async function travelOnIsland(to, swap, stale) {
+    await play(current.view.travelTo(to.slug), 'travel');
+    if (stale()) return;
+    await fade(to, swap, stale);
+  }
+
   async function fade(to, swap, stale) {
     if (sceneKey(to) === current.key) {
       current.view?.reset?.();
@@ -156,9 +163,14 @@ export function createDirector({
       activeTrip?.skip();
       const mine = ++request;
       const stale = () => mine !== request || !activeStage;
-      const kind = tripKind(from, to, { reduce: reduceMotion(), canDive: Boolean(current.view?.dive) });
+      const kind = tripKind(from, to, {
+        reduce: reduceMotion(),
+        canDive: Boolean(current.view?.dive),
+        canTravel: Boolean(current.view?.travelTo),
+      });
       if (kind === 'dive') await dive(to, swap, stale);
       else if (kind === 'rise') await rise(from, to, swap, stale);
+      else if (kind === 'travel') await travelOnIsland(to, swap, stale);
       else await fade(to, swap, stale);
       if (stale()) return;
       await setCover(false);

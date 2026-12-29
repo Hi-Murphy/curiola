@@ -12,3 +12,17 @@ export function earthGreeting(progress, sections) {
 }
 
 export const soonText = (section) => `${section.name} is still under the clouds. Coming soon!`;
+
+export const ISLAND_GREETINGS = Object.freeze({
+  first: 'Tap anything you want to explore.',
+  back: 'Where to next?',
+});
+
+/** Landing on a section's island: the first time points at its first thing (spec §11). */
+export function islandGreeting(progress, section) {
+  if (!progress.firstTime(`greet:${section.id}`)) return { text: ISLAND_GREETINGS.back, glow: null };
+  return { text: ISLAND_GREETINGS.first, glow: section.things[0] ?? null };
+}
+
+/** What Ola says while she travels to a thing. */
+export const travelText = (thing) => `Wheee! To the ${thing.name}!`;

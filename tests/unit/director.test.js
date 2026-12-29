@@ -47,6 +47,8 @@ describe('tripKind', () => {
     expect(tripKind(NATURE, VOLCANO, { reduce: false, canDive: false })).toBe('fade');
     expect(tripKind(EARTH, NATURE, { reduce: true, canDive: true })).toBe('fade');
     expect(tripKind(EARTH, NATURE, { reduce: false, canDive: false })).toBe('fade');
+    expect(tripKind(NATURE, VOLCANO, { reduce: false, canTravel: true })).toBe('travel');
+    expect(tripKind(NATURE, VOLCANO, { reduce: true, canTravel: true })).toBe('fade');
   });
 
   it('keys scenes by level, section and slug', () => {
@@ -65,6 +67,18 @@ describe('createDirector', () => {
     expect(built[0].opts).toMatchObject({ width: 800, height: 600, level: 'earth', base: '/curiola/' });
     expect(root().dataset.scene).toBe('earth');
     expect(d.view).toBe(built[0]);
+  });
+
+  it('travels on the island before opening a thing', async () => {
+    const swap = vi.fn();
+    const d = make();
+    await d.show(NATURE);
+    built[0].travelTo = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+    await d.travel(NATURE, VOLCANO, swap);
+    expect(built[0].travelTo).toHaveBeenCalledWith('volcano');
+    expect(swap).toHaveBeenCalledOnce();
+    expect(root().dataset.lastTrip).toBe('travel');
+    expect(root().dataset.scene).toBe('thing');
   });
 
   it('dives from Earth into a section', async () => {
