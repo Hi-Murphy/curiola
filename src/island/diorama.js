@@ -113,7 +113,7 @@ function decor(rand, avoid) {
     made++;
   }
 
-  const bush = sway(tag(mat('#7fc48d', { flatShading: true }), { snow: 0.6 }), 0.08);
+  const bush = sway(tag(mat('#7fc48d', { flatShading: true }), { snow: 0.6 }), 0.2);
   for (let made = 0, tries = 0; made < 9 && tries < 300; tries++) {
     const a = rand() * Math.PI * 2;
     const r = 1 + rand() * 4.2;

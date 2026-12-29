@@ -97,4 +97,15 @@ describe('mergeByMaterial', () => {
     group.add(tagged({}), tagged({ snow: 0.5 }), tagged({ nightGlow: true }), tagged({ snow: 0.5 }));
     expect(mergeByMaterial(group).children).toHaveLength(3);
   });
+
+  it('keeps shimmering bands apart', () => {
+    const group = new THREE.Group();
+    const band = (shimmer) => {
+      const material = new THREE.MeshStandardMaterial({ color: '#ffffff' });
+      material.userData.shimmer = shimmer;
+      return new THREE.Mesh(new THREE.BoxGeometry(), material);
+    };
+    group.add(band(0), band(1), band(1));
+    expect(mergeByMaterial(group).children).toHaveLength(2);
+  });
 });

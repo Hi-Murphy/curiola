@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { SEA_Y, RIVER_Y } from './shape.js';
 
+const SAMPLES = 256;
 const UP = new THREE.Vector3(0, 1, 0);
 const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 
@@ -20,18 +21,24 @@ export function createRiverFlow(river, { rand, count = 22, speed = 0.035 }) {
   // Water runs from the spring to the coast: the end farther from the island's middle.
   const toSea = river.getPointAt(0).length() > river.getPointAt(1).length() ? -1 : 1;
   const flecks = Array.from({ length: count }, () => ({ t: rand(), side: (rand() - 0.5) * 0.4 }));
+  // Points and directions along the river, looked up each frame (getTangentAt would allocate).
+  const table = Array.from({ length: SAMPLES }, (_, i) => ({
+    point: river.getPointAt(i / (SAMPLES - 1)),
+    tangent: river.getTangentAt(i / (SAMPLES - 1)),
+  }));
   const matrix = new THREE.Matrix4();
   const p = new THREE.Vector3();
-  const tangent = new THREE.Vector3();
   const yaw = new THREE.Quaternion();
   const turn = new THREE.Quaternion();
   const size = new THREE.Vector3();
 
   function update(time) {
-    flecks.forEach((f, i) => {
+    for (let i = 0; i < count; i++) {
+      const f = flecks[i];
       const t = (((f.t + toSea * speed * time) % 1) + 1) % 1;
-      river.getPointAt(t, p);
-      river.getTangentAt(t, tangent);
+      const sample = table[Math.round(t * (SAMPLES - 1))];
+      const tangent = sample.tangent;
+      p.copy(sample.point);
       p.x -= tangent.z * f.side;
       p.z += tangent.x * f.side;
       p.y = THREE.MathUtils.clamp(p.y, SEA_Y + 0.01, RIVER_Y) + 0.012;
@@ -40,7 +47,7 @@ export function createRiverFlow(river, { rand, count = 22, speed = 0.035 }) {
       const fade = Math.min(1, t * 12, (1 - t) * 12);                 // small at the spring and the mouth
       size.set(1.8 * fade + 1e-3, 0.6 * fade + 1e-3, 1);
       mesh.setMatrixAt(i, matrix.compose(p, turn, size));
-    });
+    }
     mesh.instanceMatrix.needsUpdate = true;
   }
   update(0);

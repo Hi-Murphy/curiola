@@ -4,7 +4,7 @@
 const SQUASH_SECONDS = 0.35;
 
 /**
- * update(dt) every frame; squash() starts a landing bounce.
+ * update(dt) every frame; squash() starts a landing bounce; rest() puts Ola back as built.
  * @param rand random 0..1, so several Olas do not blink together
  */
 export function createOlaMotion(ola, { rand = Math.random } = {}) {
@@ -22,6 +22,14 @@ export function createOlaMotion(ola, { rand = Math.random } = {}) {
   let squashLeft = 0;
 
   return {
+    rest() {
+      squashLeft = 0;
+      blinkLeft = 0;
+      rig.scale.set(1, 1, 1);
+      for (const eye of eyes) eye.mesh.scale.y = eye.open;
+      left.wing.rotation.z = left.z;
+      right.wing.rotation.z = right.z;
+    },
     squash() {
       squashLeft = SQUASH_SECONDS;
     },

@@ -134,7 +134,7 @@ function rock() {
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.08, 2, 6), mat('#5b4a44'));
   body.rotation.x = Math.PI / 2;
   butterfly.add(body);
-  g.add(part({ motion: 'flutter', at: [0.1, 0.75, 0], center: [0.1, 0.75, 0], radius: 0.55, speed: 0.8 }, butterfly));
+  g.add(part({ motion: 'flutter', at: [0.25, 0.75, -0.05], center: [0.25, 0.75, -0.05], radius: 0.45, speed: 0.8 }, butterfly));
   return g;
 }
 
@@ -198,6 +198,7 @@ const MODELS = { volcano, mountain, rainbow, tree, mushroom, crystal, rock, rive
 
 /** A moving part, merged on its own around its pivot so idle.js can turn and move it. */
 function mergePart(piece) {
+  piece.removeFromParent();
   const pose = { position: piece.position.clone(), quaternion: piece.quaternion.clone(), scale: piece.scale.clone() };
   piece.position.set(0, 0, 0);
   piece.quaternion.identity();

@@ -342,4 +342,67 @@ describe('idle motion', () => {
     view.update(1.3);
     expect(Math.abs(crownOf(view).rotation.z)).toBe(0);
   });
+
+  it('puts everything back to rest when reduced motion comes on mid-session', () => {
+    let reduce = false;
+    const view = make({ reduceMotion: () => reduce });
+    view.update(1.3);
+    expect(Math.abs(crownOf(view).rotation.z)).toBeGreaterThan(0);
+    expect(Math.abs(view.scene.getObjectByName('LeafBoat').rotation.z)).toBeGreaterThan(0);
+    reduce = true;
+    view.update(0.016);
+    expect(Math.abs(crownOf(view).rotation.z)).toBe(0);
+    expect(Math.abs(view.scene.getObjectByName('LeafBoat').rotation.z)).toBe(0);
+  });
+
+  it('keeps the foam from glowing at night', () => {
+    const view = make({ sky: { weather: 'sun', time: 'night' } });
+    const foam = view.scene.getObjectByName('RiverFlow').material;
+    expect(foam.opacity).toBeCloseTo(0.28);
+  });
+});
+
+describe('Ola landing bounce', () => {
+  const run = (view, seconds, step = 0.02) => { for (let t = 0; t < seconds; t += step) view.update(step); };
+  const rigOf = (view, name) => view.scene.getObjectByName(name).getObjectByName('OlaRig');
+  const worstSquash = (view, seconds) => {
+    let worst = 0;
+    for (let t = 0; t < seconds; t += 0.02) {
+      view.update(0.02);
+      for (const name of ['Ola', 'OlaFlying', 'OlaResting']) worst = Math.max(worst, Math.abs(rigOf(view, name).scale.y - 1));
+    }
+    return worst;
+  };
+
+  it('squashes the Ola who landed', async () => {
+    const view = make();
+    const trip = view.travelTo('volcano');
+    run(view, 3);
+    await trip.done;
+    expect(worstSquash(view, 0.4)).toBeGreaterThan(0.06);
+  });
+
+  it('does not bounce when a new tap skips the trip in progress', () => {
+    const view = make();
+    view.travelTo('volcano');
+    view.update(0.3);
+    view.travelTo('ocean');
+    expect(worstSquash(view, 0.3)).toBeLessThan(0.06);
+  });
+});
+
+describe('label points', () => {
+  it('ignore the bird that circles the mountain top', () => {
+    const view = make();
+    view.update(0);
+    view.scene.updateMatrixWorld(true);
+    const mountain = view.scene.getObjectByName('Thing:mountain');
+    const box = new THREE.Box3();
+    for (const child of mountain.children) if (child.userData.motion !== 'circle') box.expandByObject(child);
+    view.camera.updateMatrixWorld();
+    const rest = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.25, (box.min.z + box.max.z) / 2).project(view.camera);
+    const restY = ((1 - rest.y) / 2) * SIZE.height;
+    const label = view.anchors(SIZE).find((p) => p.id === 'mountain');
+    expect(label.y).toBeGreaterThanOrEqual(restY - 0.5);   // screen y grows downward: not higher than the resting box
+  });
 });

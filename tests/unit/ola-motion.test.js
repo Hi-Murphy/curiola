@@ -77,4 +77,23 @@ describe('createOlaMotion', () => {
     motion.update(0.5);
     expect(Math.abs(rig.scale.y - 1)).toBeLessThan(0.04);
   });
+
+  it('goes back to rest: rig, eyes and wings as built, squash and blink cleared', () => {
+    const { ola, motion, rig } = setup('fly');
+    const eye = ola.getObjectByName('Eye');
+    const wing = ola.getObjectByName('WingR');
+    const open = eye.scale.y;
+    const base = wing.rotation.z;
+    const leftBase = ola.getObjectByName('WingL').rotation.z;
+    for (let i = 0; i < 100; i++) motion.update(0.02);
+    motion.squash();
+    motion.update(0.09);
+    motion.rest();
+    expect(rig.scale.toArray()).toEqual([1, 1, 1]);
+    expect(eye.scale.y).toBe(open);
+    expect(wing.rotation.z).toBe(base);
+    expect(ola.getObjectByName('WingL').rotation.z).toBe(leftBase);
+    motion.update(0);                       // nothing left over from the squash
+    expect(Math.abs(rig.scale.y - 1)).toBeLessThan(0.03);
+  });
 });

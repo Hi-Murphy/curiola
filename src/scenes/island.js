@@ -38,6 +38,16 @@ let motionQuery;
 const prefersReducedMotion = () =>
   (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;
 
+/** The box of a model's resting pieces: moving visitors (the bird, the butterfly) roam outside it. */
+function restingBox(model) {
+  model.updateWorldMatrix(true, false);
+  const box = new THREE.Box3();
+  for (const child of model.children) {
+    if (child.userData.motion !== 'circle' && child.userData.motion !== 'flutter') box.expandByObject(child);
+  }
+  return box;
+}
+
 /** Visible height of the orthographic view for a screen aspect. */
 export function viewHeight(aspect) {
   return Math.max(VIEW, MIN_WIDTH / aspect);
@@ -85,7 +95,7 @@ export function createScene({
     model.rotation.y = THREE.MathUtils.degToRad(thing.island.turn ?? 0);
     world.add(model);
     models.set(thing.slug, model);
-    const box = new THREE.Box3().setFromObject(model);
+    const box = restingBox(model);
     avoid.push({ x: thing.island.x, z: thing.island.z, r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.2 });
   }
   const idle = createIdle([...models.values()], { rand: seeded(13) });
@@ -133,8 +143,12 @@ export function createScene({
     actor.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     world.add(actor);
   }
-  const olaMotions = [guide, flyer, resting].map((ola, i) => createOlaMotion(ola, { rand: seeded(21 + i) }));
-  const bounce = () => { if (!reduceMotion()) for (const m of olaMotions) m.squash(); };
+  const olas = [guide, flyer, resting];
+  const olaMotions = olas.map((ola, i) => createOlaMotion(ola, { rand: seeded(21 + i) }));
+  let quietLanding = false;                          // a skipped trip lands without a bounce
+  const bounce = () => {
+    if (!reduceMotion() && !quietLanding) olaMotions[resting.visible ? 2 : 0].squash();
+  };
 
   let olaAt = { dock: waterways.home.id, thing: null };
   if (at && models.has(at)) olaAt = { dock: dockFor(things[at], waterways).id, thing: at };
@@ -185,7 +199,7 @@ export function createScene({
   world.updateMatrixWorld(true);
   const labelPoints = new Map();
   for (const [slug, model] of models) {
-    const box = new THREE.Box3().setFromObject(model);
+    const box = restingBox(model);
     labelPoints.set(slug, new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.25, (box.min.z + box.max.z) / 2));
   }
   const thingItems = list.map((t) => ({
@@ -202,6 +216,7 @@ export function createScene({
   let controls = null;
   let time = 0;
   let trip = null;
+  let wasStill = false;
   const ON_BOAT = new THREE.Vector3(0, 0.15, 0);
 
   /** Pose the boat and Ola at time t (0..1) of a travel plan that started at `startDock`. */
@@ -296,6 +311,7 @@ export function createScene({
     setRainGrey(world, state.rain);
     setNightGlow(world, state.night);
     lantern?.setLit(state.night);
+    flow.mesh.material.opacity = 0.7 * (1 - 0.6 * state.night);   // foam does not glow at night
     night.setAmount(state.night, state.night * (1 - state.rain - state.snow));
     weather?.setAmount(state[weatherKind]);
     leaving?.effect.setAmount(state[leaving.kind]);
@@ -387,7 +403,9 @@ export function createScene({
     travelTo(slug) {
       const target = things[slug];
       if (!target || !models.has(slug)) return null;
+      quietLanding = true;
       trip?.skip();                                  // an unfinished trip lands first, so olaAt is current
+      quietLanding = false;
       const plan = planTravel({ olaAt, target, things, waterways });
       if (!plan) return null;
       const startDock = olaAt.dock;
@@ -457,13 +475,20 @@ export function createScene({
           leaving = null;
         }
       }
-      if (!reduceMotion()) {
+      const still = reduceMotion();
+      if (still && !wasStill) {                        // motion just went off: everything back to rest once
+        idle.reset();
+        for (const m of olaMotions) m.rest();
+        boat.rotation.z = 0;
+      }
+      wasStill = still;
+      if (!still) {
         idle.update(time);
         wind.value = time;
         flow.update(time);
         if (fluff) fluff.position.x = Math.sin(time * 0.15) * 0.4;
         lantern?.update(time);
-        for (const m of olaMotions) m.update(dt);
+        for (let i = 0; i < olas.length; i++) if (olas[i].visible) olaMotions[i].update(dt);
         weather?.update(dt, time);
         leaving?.effect.update(dt, time);
         if (night.group.visible) night.update(dt, time);
@@ -481,7 +506,7 @@ export function createScene({
       if (!reduceMotion() && !trip) {
         boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
         boat.rotation.z = Math.sin(time * 1.3) * 0.04;     // a gentle roll at the dock
-      } else if (trip) boat.rotation.z = 0;
+      } else boat.rotation.z = 0;
     },
 
     dispose() {

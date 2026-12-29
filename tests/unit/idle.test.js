@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { thingModel } from '../../src/island/models.js';
 import { createIdle } from '../../src/island/idle.js';
 import { seeded } from '../../src/core/random.js';
+import { SEA_Y } from '../../src/island/shape.js';
+import { standSpot } from '../../src/island/travel.js';
+import { buildWaterways } from '../../src/island/waterways.js';
+import { SECTIONS, THINGS } from '../../src/content/client.js';
 
 const partOf = (model, motion) => model.children.find((c) => c.userData.motion === motion);
 const materialWith = (model, key) => {
@@ -71,6 +75,78 @@ describe('createIdle', () => {
       expect(Math.hypot(fly.position.x - fly.userData.center[0], fly.position.z - fly.userData.center[2])).toBeLessThanOrEqual(fly.userData.radius * 1.1);
     }
     expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it('keeps the whale rim in the sea and the spout on the whale', () => {
+    const ocean = thingModel('ocean');
+    const idle = createIdle([ocean], { rand: seeded(1) });
+    const whale = partOf(ocean, 'surface');
+    const spout = partOf(ocean, 'spout');
+    for (let t = 0; t < 8; t += 0.1) {
+      idle.update(t);
+      expect(whale.position.y).toBeLessThanOrEqual(SEA_Y + 1e-9);
+      expect(spout.position.y - whale.position.y).toBeCloseTo(0.3);
+    }
+  });
+
+  it('starts the smoke in the crater', () => {
+    const volcano = thingModel('volcano');
+    const idle = createIdle([volcano], { rand: seeded(1) });
+    const lows = [];
+    for (const t of [0, 1, 2]) {
+      idle.update(t);
+      for (const p of volcano.children.filter((c) => c.userData.motion === 'smoke')) lows.push(p.position.y);
+    }
+    expect(Math.min(...lows)).toBeGreaterThanOrEqual(1.65);
+  });
+
+  it('never flattens the bird wings to nothing', () => {
+    const mountain = thingModel('mountain');
+    const idle = createIdle([mountain], { rand: seeded(1) });
+    const bird = partOf(mountain, 'circle');
+    for (let t = 0; t < 6; t += 0.01) {
+      idle.update(t);
+      expect(Math.abs(bird.scale.y)).toBeGreaterThanOrEqual(0.05);
+    }
+  });
+
+  it('keeps the butterfly away from where Ola stands at the rock', () => {
+    const rock = thingModel('rock');
+    const idle = createIdle([rock], { rand: seeded(1) });
+    const fly = partOf(rock, 'flutter');
+    const { island } = THINGS.rock;
+    const turn = ((island.turn ?? 0) * Math.PI) / 180;
+    const ola = standSpot(THINGS.rock, buildWaterways(SECTIONS.nature.island));
+    let nearest = Infinity;
+    for (let a = 0; a < Math.PI * 2; a += 0.01) {
+      idle.update((a - fly.userData.seed) / fly.userData.speed);
+      const { x, z } = fly.position;
+      const wx = island.x + x * Math.cos(turn) + z * Math.sin(turn);
+      const wz = island.z - x * Math.sin(turn) + z * Math.cos(turn);
+      nearest = Math.min(nearest, Math.hypot(wx - ola.x, wz - ola.z));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(0.45);
+  });
+
+  it('puts every moving part and glow back as built with reset()', () => {
+    const volcano = thingModel('volcano');
+    const rainbow = thingModel('rainbow');
+    const tree = thingModel('tree');
+    const roots = [volcano, rainbow, tree];
+    const poses = () => roots.flatMap((r) => r.children.filter((c) => c.userData.motion))
+      .map((p) => [...p.position.toArray(), ...p.quaternion.toArray(), ...p.scale.toArray()]);
+    const lava = materialWith(volcano, 'pulse');
+    const band = materialWith(rainbow, 'shimmer');
+    const idle = createIdle(roots, { rand: seeded(1) });
+    const before = poses();
+    const glow = lava.emissiveIntensity;
+    idle.update(0.8);
+    expect(poses()).not.toEqual(before);
+    expect(lava.emissiveIntensity).not.toBeCloseTo(glow);
+    idle.reset();
+    expect(poses()).toEqual(before);
+    expect(lava.emissiveIntensity).toBe(glow);
+    expect(band.emissiveIntensity).toBe(0);
   });
 
   it('leaves things without moving parts alone', () => {
