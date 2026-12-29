@@ -28,3 +28,5 @@ Both are validated against `src/content/schemas/` on every build and dev request
 Each thing becomes a page at `/things/<slug>/`.
 
 Sections describe a place on the Earth home: `realm` is `earth` (with a `globe` position, size and colour, plus `landmarks` shown from orbit) or `space` (with a `body`: `moon` or `station`). `order` sets the order in lists and the passport. Places with `"status": "soon"` sit under clouds until they open.
+
+Open sections also have an `island`: `river` is a list of `[x, z]` points from the mouth to the spring, and `docks` are either `{ "coast": <angle in degrees> }` (0 = east, 90 = south toward the viewer) or `{ "river": <0..1 along the river> }`, with exactly one `"home": true`. A thing's `island` is `{ x, z }` on that island (the tile runs from −6.8 to 6.8), plus optional `dock` (sail to this dock), `stand` (`{ x, z }` where Ola stands, for things in the sea or the air) and `turn` (model rotation in degrees).
