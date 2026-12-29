@@ -343,7 +343,7 @@ Each part gets its own implementation plan.
    greeting, dive + unroll into the island.
 3. **Nature island:** diorama, rotate, weather, time, travel rule, quests, feathers.
 4. **Thing pages:** shared template, zoom-to-thing trip, Look inside, quiz, then the
-   10 toys (Volcano first as the reference, then the other 9).
+   10 toys (Volcano first as the reference, then the other 9). Split into 4a (template, zoom, Look inside, quiz, stickers, Volcano), 4b (Mountain, Rainbow, Tree, Mushroom, Crystal) and 4c (Rock, River, Cloud, Ocean, fallback pictures).
 5. **Later (not v1):** balloon hop, rocket + Moon, more sections, search that flies to
    things in other sections, sound.
 

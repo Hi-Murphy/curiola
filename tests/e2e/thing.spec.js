@@ -20,3 +20,75 @@ test('without WebGL the quiz still works and earns a feather', async ({ page }) 
   await expect.poll(() => saved(page, 'feathers')).toContain('quiz:volcano');
   await expect(page.locator('.sticker')).toBeHidden();
 });
+
+test('tapping a thing zooms in and opens its page with the toy', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('nature/');
+  await page.locator('.tags a.tag', { hasText: 'Volcano' }).click();
+  await expect(page).toHaveURL(/\/curiola\/things\/volcano\/$/);
+  await expect(page.locator('html')).toHaveAttribute('data-arrive', 'travel');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'thing');
+  await expect(page.getByRole('button', { name: 'Erupt!' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spin' })).toBeVisible();
+});
+
+test('erupting the Volcano earns its sticker', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/volcano/');
+  const erupt = page.getByRole('button', { name: 'Erupt!' });
+  await expect(erupt).toBeVisible();
+  await erupt.click({ clickCount: 6 });   // one quick burst: slow frames on a busy machine must not drain the pressure
+  await expect(page.locator('.sticker')).toContainText('New sticker! You made it erupt.');
+  await expect(page.locator('.bubble')).toHaveText('Whoa! Hot lava! 🔥');
+  await expect.poll(() => saved(page, 'stickers')).toContain('volcano');
+});
+
+test('Look inside shows the steps and the quiz, and a right answer earns a feather', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/volcano/');
+  const inside = page.getByRole('button', { name: 'Look inside' });
+  await inside.click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'inside');
+  await expect(page.locator('.steps')).toBeVisible();
+  await expect(page.locator('#panel .lead')).toBeHidden();
+  await expect(page.locator('.tag.step')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Lava' }).click();
+  await expect(page.locator('.quiz-note')).toHaveText('Not quite, Lava isn’t it. It starts with the letter M.');
+  await page.getByRole('button', { name: 'Magma' }).click();
+  await expect(page.locator('.quiz-note')).toHaveText('Yes! You earned a golden feather 🪶');
+  await expect.poll(() => saved(page, 'feathers')).toContain('quiz:volcano');
+  await inside.click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'play');
+  await expect(page.locator('#panel .lead')).toBeVisible();
+});
+
+test('a thing without its own toy still has Spin and Look inside', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/tree/');
+  await expect(page.getByRole('button', { name: 'Spin' })).toBeVisible();
+  await expect(page.locator('[data-act="toy"]')).toBeHidden();
+  await page.getByRole('button', { name: 'Look inside' }).click();
+  await expect(page.locator('.steps')).toBeVisible();
+});
+
+test('Back to Nature zooms out to the island', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('nature/');
+  await page.locator('.tags a.tag', { hasText: 'Volcano' }).click();
+  await expect(page).toHaveURL(/\/curiola\/things\/volcano\/$/);
+  await page.getByRole('link', { name: '↩ Back to Nature' }).click();
+  await expect(page).toHaveURL(/\/curiola\/nature\/$/);
+  await expect(page.locator('html')).toHaveAttribute('data-last-trip', 'back');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'section');
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('the toy still works', async ({ page }) => {
+    await page.addInitScript(returning);
+    await page.goto('things/volcano/');
+    const erupt = page.getByRole('button', { name: 'Erupt!' });
+    await erupt.click({ clickCount: 6 });
+    await expect(page.locator('.sticker')).toContainText('New sticker!');
+  });
+});
