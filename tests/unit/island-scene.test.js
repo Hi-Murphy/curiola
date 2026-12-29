@@ -15,7 +15,7 @@ const make = (opts = {}) => createScene({ ...SIZE, section: 'nature', base: '/cu
 describe('viewHeight', () => {
   it('shows 12.2 units on wide screens and more on narrow ones', () => {
     expect(viewHeight(16 / 10)).toBe(12.2);
-    expect(viewHeight(0.5)).toBe(34);
+    expect(viewHeight(0.5)).toBe(27);
   });
 });
 

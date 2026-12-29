@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildDiorama } from '../../src/island/diorama.js';
 import { buildWaterways } from '../../src/island/waterways.js';
-import { islandRadius, GRASS_R, RIVER_Y } from '../../src/island/shape.js';
+import { islandRadius, GRASS_R, RIVER_Y, SEA_Y } from '../../src/island/shape.js';
 import { seeded } from '../../src/core/random.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
 
@@ -24,8 +24,14 @@ describe('buildDiorama', () => {
     }
   });
 
-  it('lays the river flat on the grass', () => {
-    for (const v of vertices(diorama.getObjectByName('River'))) expect(v.y).toBeCloseTo(RIVER_Y);
+  it('the river sits on the grass and slopes down to the sea', () => {
+    const ys = vertices(diorama.getObjectByName('River')).map((v) => v.y);
+    for (const y of ys) {
+      expect(y).toBeGreaterThanOrEqual(SEA_Y);
+      expect(y).toBeLessThanOrEqual(RIVER_Y + 1e-6);
+    }
+    expect(Math.max(...ys)).toBeCloseTo(RIVER_Y);
+    expect(Math.min(...ys)).toBeLessThan(SEA_Y + 0.05);
   });
 
   it('builds one pier per dock', () => {

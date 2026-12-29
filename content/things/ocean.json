@@ -20,13 +20,13 @@
   ],
   "quiz": {
     "question": "What makes most ocean waves?",
-    "options": ["The wind", "Fish swimming", "The moon’s light"],
-    "answer": 0,
+    "options": ["Fish swimming", "The wind", "The moon’s light"],
+    "answer": 1,
     "hint": "Blow on a bowl of water to find out."
   },
   "grownUps": "Blow across a shallow dish of water through a straw. Do stronger puffs make bigger waves?",
   "next": ["river", "cloud", "rainbow"],
-  "island": { "x": 6.4, "z": -2.6, "dock": "east", "stand": { "x": 5.2, "z": -1.9 } },
+  "island": { "x": 5.3, "z": -5.55, "dock": "east", "stand": { "x": 4.15, "z": -3.85 } },
   "sources": [
     { "name": "NOAA Ocean Service: How deep is the ocean?", "url": "https://oceanservice.noaa.gov/facts/oceandepth.html" },
     { "name": "NOAA Ocean Exploration", "url": "https://oceanexplorer.noaa.gov/" }

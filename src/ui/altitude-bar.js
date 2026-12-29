@@ -21,7 +21,10 @@ export function createAltitudeBar(container) {
     const icon = document.createElement('span');
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = a.icon;
-    item.append(icon, ` ${a.label}`);
+    const label = document.createElement('span');
+    label.className = 'alt-text';
+    label.textContent = ` ${a.label}`;
+    item.append(icon, label);
     list.append(item);
   }
   container.append(list);

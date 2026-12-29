@@ -19,6 +19,6 @@ describe('SECTIONS (browser copy of the content)', () => {
 describe('THINGS (browser copy of the content)', () => {
   it('has every thing keyed by slug', () => {
     expect(THINGS.volcano.name).toBe('Volcano');
-    expect(THINGS.volcano.island).toEqual({ x: -1.6, z: -1.4 });
+    expect(THINGS.volcano.island).toEqual({ x: -2.1, z: -1.9, stand: { x: -0.3, z: -1.5 } });
   });
 });

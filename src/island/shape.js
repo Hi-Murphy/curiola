@@ -36,7 +36,16 @@ export function coastRing(theta) {
   return new THREE.Vector3(Math.cos(theta) * r, SEA_Y, Math.sin(theta) * r);
 }
 
-/** Smooth river through the data points ([x, z] pairs, mouth first). */
+/**
+ * Smooth river through the data points ([x, z] pairs, mouth first). It sits on the grass
+ * (RIVER_Y) and slopes down to the sea across the beach.
+ */
 export function riverCurve(points) {
-  return new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, RIVER_Y, z)));
+  return new THREE.CatmullRomCurve3(points.map(([x, z]) => {
+    const theta = Math.atan2(z, x);
+    const grass = islandRadius(theta, GRASS_R);
+    const sea = islandRadius(theta) + 0.1;
+    const k = THREE.MathUtils.clamp((Math.hypot(x, z) - grass) / (sea - grass), 0, 1);
+    return new THREE.Vector3(x, THREE.MathUtils.lerp(RIVER_Y, SEA_Y + 0.01, k), z);
+  }));
 }

@@ -20,8 +20,8 @@
   ],
   "quiz": {
     "question": "Where does most of a fungus live?",
-    "options": ["Under the ground", "Up in the sky", "Inside rocks"],
-    "answer": 0,
+    "options": ["Up in the sky", "Under the ground", "Inside rocks"],
+    "answer": 1,
     "hint": "Think of the hidden web."
   },
   "grownUps": "Some mushrooms are poisonous. Look with your eyes, not your hands, and never eat wild mushrooms.",

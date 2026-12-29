@@ -20,8 +20,8 @@
   ],
   "quiz": {
     "question": "What makes a crystal special?",
-    "options": ["Its pieces line up in a pattern", "It is always purple", "It is soft and squishy"],
-    "answer": 0,
+    "options": ["It is always purple", "It is soft and squishy", "Its pieces line up in a pattern"],
+    "answer": 2,
     "hint": "Think of neat rows of building blocks."
   },
   "grownUps": "Stir salt into warm water, pour it into a dish and leave it for a few days. Watch crystals appear as the water dries.",

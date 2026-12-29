@@ -30,8 +30,8 @@ describe('shape', () => {
 
   it('runs the river through the data points', () => {
     const curve = riverCurve(layout.river);
-    expect(curve.getPointAt(0).x).toBeCloseTo(0.3);
-    expect(curve.getPointAt(1).z).toBeCloseTo(-0.55);
+    expect(curve.getPointAt(0).x).toBeCloseTo(layout.river[0][0]);
+    expect(curve.getPointAt(1).z).toBeCloseTo(layout.river.at(-1)[1]);
   });
 });
 
@@ -47,7 +47,8 @@ describe('buildWaterways', () => {
     expect(radiusOf(east.boat)).toBeGreaterThan(islandRadius(angleOf(east.boat)) + 0.2);
     const mid = ways.docks.get('river-mid');
     expect(mid.water).toBe('river');
-    expect(mid.boat.distanceTo(ways.river.getPointAt(0.45))).toBeLessThan(0.01);
+    const fraction = layout.docks.find((d) => d.id === 'river-mid').river;
+    expect(mid.boat.distanceTo(ways.river.getPointAt(fraction))).toBeLessThan(0.01);
   });
 
   it('gives each dock a pier and a spot where Ola waits', () => {

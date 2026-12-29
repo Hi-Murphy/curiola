@@ -20,13 +20,13 @@
   ],
   "quiz": {
     "question": "What is a cloud made of?",
-    "options": ["Tiny water drops", "Cotton wool", "Smoke"],
-    "answer": 0,
+    "options": ["Cotton wool", "Smoke", "Tiny water drops"],
+    "answer": 2,
     "hint": "It can turn into rain."
   },
-  "grownUps": "Breathe on a cold window and watch a tiny cloud of droplets appear.",
+  "grownUps": "Breathe on a cold window and watch tiny droplets appear, just like the drops in a cloud.",
   "next": ["rainbow", "river", "ocean"],
-  "island": { "x": -4.2, "z": 2.4 },
+  "island": { "x": -4.2, "z": 2.4, "stand": { "x": -4.75, "z": 1.65 } },
   "sources": [
     { "name": "Met Office: Clouds", "url": "https://www.metoffice.gov.uk/weather/learn-about/weather/types-of-weather/clouds" },
     { "name": "NASA Space Place", "url": "https://spaceplace.nasa.gov/" }

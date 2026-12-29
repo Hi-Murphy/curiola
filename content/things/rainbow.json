@@ -20,13 +20,13 @@
   ],
   "quiz": {
     "question": "To see a rainbow, where should the sun be?",
-    "options": ["Behind you", "In front of you", "Under the ground"],
-    "answer": 0,
+    "options": ["In front of you", "Under the ground", "Behind you"],
+    "answer": 2,
     "hint": "Your shadow points toward the rainbow."
   },
   "grownUps": "On a sunny day, stand with your backs to the sun and spray a fine mist from a hose. Look for the rainbow together.",
   "next": ["cloud", "crystal", "ocean"],
-  "island": { "x": 0.6, "z": -3.4 },
+  "island": { "x": 0.6, "z": -3.4, "stand": { "x": 0.7, "z": -1.95 } },
   "sources": [
     { "name": "Met Office: Rainbows", "url": "https://www.metoffice.gov.uk/weather/learn-about/weather/optical-effects/rainbows" },
     { "name": "NOAA National Weather Service", "url": "https://www.weather.gov/" }

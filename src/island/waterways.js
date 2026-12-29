@@ -41,14 +41,17 @@ export function buildWaterways(layout) {
       const node = ((Math.round((((theta % TURN) + TURN) % TURN) / TURN * COAST_SAMPLES) % COAST_SAMPLES) + COAST_SAMPLES) % COAST_SAMPLES;
       const outward = new THREE.Vector3(Math.cos(theta), 0, Math.sin(theta));
       const start = outward.clone().multiplyScalar(islandRadius(theta) - 0.15).setY(SEA_Y + 0.09);
+      const boat = nodes[node].clone();
+      // the pier stops short of the parked boat; Ola waits just back from its tip
+      const length = Math.max(0.3, Math.hypot(boat.x - start.x, boat.z - start.z) - 0.35);
       docks.set(d.id, {
         id: d.id,
         home: Boolean(d.home),
         water: 'sea',
         node,
-        boat: nodes[node].clone(),
-        pier: { start, heading: theta, length: 0.75 },
-        stand: start.clone().addScaledVector(outward, 0.6).setY(SEA_Y + 0.12),
+        boat,
+        pier: { start, heading: theta, length },
+        stand: start.clone().addScaledVector(outward, length - 0.12).setY(SEA_Y + 0.12),
       });
     } else {
       const index = Math.round(d.river * RIVER_SAMPLES);

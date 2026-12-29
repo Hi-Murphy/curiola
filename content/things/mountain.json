@@ -8,7 +8,7 @@
   "lead": "A mountain is land that rises high above everything around it. Most mountains grow when giant pieces of the Earth push together and crumple upward.",
   "didYouKnow": "Mount Everest is still growing, a few millimetres taller every year.",
   "cards": [
-    { "icon": "⛰️", "title": "Super tall", "text": "Everest is the tallest of all" },
+    { "icon": "⛰️", "title": "Super tall", "text": "Everest is the highest above the sea" },
     { "icon": "❄️", "title": "Cold on top", "text": "The higher you go, the colder it gets" },
     { "icon": "🐐", "title": "Climbers", "text": "Mountain goats hop up steep cliffs" }
   ],
@@ -20,13 +20,13 @@
   ],
   "quiz": {
     "question": "Most mountains grow when giant pieces of land…",
-    "options": ["Push together", "Melt away", "Float off"],
-    "answer": 0,
+    "options": ["Melt away", "Push together", "Float off"],
+    "answer": 1,
     "hint": "Think of pushing a rug against a wall."
   },
   "grownUps": "Push a towel together on the table and watch it fold into little mountains.",
   "next": ["volcano", "rock", "river"],
-  "island": { "x": 2.2, "z": -2.4 },
+  "island": { "x": 2.2, "z": -2.4, "stand": { "x": 3.85, "z": -2.55 } },
   "sources": [
     { "name": "USGS: This Dynamic Earth", "url": "https://pubs.usgs.gov/gip/dynamic/dynamic.html" },
     { "name": "National Geographic Education", "url": "https://education.nationalgeographic.org/" }

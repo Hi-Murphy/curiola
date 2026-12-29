@@ -16,7 +16,7 @@ import { disposeObject } from '../core/dispose.js';
 import { projectAnchors } from '../ui/project.js';
 
 const VIEW = 12.2;                                  // world units visible vertically on wide screens
-const MIN_WIDTH = 17;                               // narrow screens still show the whole tile
+const MIN_WIDTH = 13.5;                             // narrow screens show the whole island (tile corners may crop)
 const LOOK = new THREE.Vector3(0.4, 0.1, 0.4);
 const OLA_SCALE = 0.75;
 const BOAT_SCALE = 0.42;

@@ -25,6 +25,7 @@ describe('createProgress', () => {
     expect(progress.hasThing('volcano')).toBe(true);
     expect(progress.lastThingIn('nature')).toBe('crystal');
     expect(progress.lastThingIn('animals')).toBeNull();
+    expect(progress.lastThingIn('toString')).toBeNull();
     expect(createProgress({ storage }).get().things).toEqual(['volcano', 'crystal']);
   });
 

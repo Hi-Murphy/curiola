@@ -8,7 +8,7 @@
   "lead": "Rocks are made of minerals packed together. Over a very long time, heat, squeezing, wind and water turn one kind of rock into another.",
   "didYouKnow": "Some rocks hold fossils: the shapes of plants and animals that lived millions of years ago.",
   "cards": [
-    { "icon": "🔥", "title": "Fire rock", "text": "Made when hot lava cools" },
+    { "icon": "🔥", "title": "Fire rock", "text": "Made when melted rock cools" },
     { "icon": "🏖️", "title": "Layer rock", "text": "Sand and mud pressed into layers" },
     { "icon": "💪", "title": "Squeezed rock", "text": "Changed by heat and pressure deep down" }
   ],

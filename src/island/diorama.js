@@ -40,7 +40,8 @@ function riverRibbon(curve) {
     const tangent = curve.getTangentAt(t);
     const n = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
     const w = 0.42 - 0.12 * t;
-    pos.push(p.x + n.x * w, RIVER_Y, p.z + n.z * w, p.x - n.x * w, RIVER_Y, p.z - n.z * w);
+    const y = THREE.MathUtils.clamp(p.y, SEA_Y + 0.01, RIVER_Y);   // the curve can overshoot a little
+    pos.push(p.x + n.x * w, y, p.z + n.z * w, p.x - n.x * w, y, p.z - n.z * w);
     if (i < samples) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
   const geo = new THREE.BufferGeometry();

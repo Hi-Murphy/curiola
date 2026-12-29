@@ -74,7 +74,7 @@ export function createProgress({ storage = browserStorage() } = {}) {
       return isNew;
     },
     hasThing: (slug) => state.things.includes(slug),
-    lastThingIn: (section) => state.lastThing[section] ?? null,
+    lastThingIn: (section) => (Object.hasOwn(state.lastThing, section) ? state.lastThing[section] : null),
     /** True the first time it is called for `key`, then false forever. */
     firstTime: (key) => addOnce(state.seen, key),
     setLast(place) {

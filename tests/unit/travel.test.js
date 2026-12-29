@@ -9,7 +9,7 @@ const total = (plan) => plan.legs.reduce((sum, l) => sum + l.seconds, 0);
 
 describe('dockFor and standSpot', () => {
   it('uses the dock a thing names', () => {
-    expect(dockFor(THINGS.river, ways).id).toBe('river-mid');
+    expect(dockFor(THINGS.river, ways).id).toBe('river-top');
     expect(dockFor(THINGS.ocean, ways).id).toBe('east');
   });
 
@@ -19,11 +19,12 @@ describe('dockFor and standSpot', () => {
   });
 
   it('stands Ola next to a thing, on its stand spot, or on its river pier', () => {
-    const volcano = standSpot(THINGS.volcano, ways);
-    expect(Math.hypot(volcano.x - -1.6, volcano.z - -1.4)).toBeCloseTo(0.75);
-    expect(volcano.y).toBe(0);
-    expect(standSpot(THINGS.ocean, ways).toArray()).toEqual([5.2, 0, -1.9]);
-    expect(standSpot(THINGS.river, ways).distanceTo(ways.docks.get('river-mid').stand)).toBeCloseTo(0);
+    const tree = standSpot(THINGS.tree, ways);
+    expect(Math.hypot(tree.x - THINGS.tree.island.x, tree.z - THINGS.tree.island.z)).toBeCloseTo(0.75);
+    expect(tree.y).toBe(0);
+    expect(standSpot(THINGS.ocean, ways).toArray()).toEqual([4.15, 0, -3.85]);
+    const byRiver = { slug: 'pond', island: { x: 1, z: 3, dock: 'river-mid' } };
+    expect(standSpot(byRiver, ways).distanceTo(ways.docks.get('river-mid').stand)).toBeCloseTo(0);
   });
 });
 
@@ -36,7 +37,7 @@ describe('planTravel', () => {
   });
 
   it('flies straight to a nearby thing and leaves the boat where it is', () => {
-    const plan = planTravel({ olaAt: { dock: 'river-mid', thing: 'mushroom' }, target: THINGS.river, things: THINGS, waterways: ways });
+    const plan = planTravel({ olaAt: { dock: 'river-mid', thing: 'mushroom' }, target: THINGS.rock, things: THINGS, waterways: ways });
     expect(kinds(plan)).toEqual(['fly']);
     expect(plan.dock).toBe('river-mid');
     expect(plan.legs[0].from.distanceTo(plan.legs[0].to)).toBeLessThanOrEqual(SHORT_HOP);
