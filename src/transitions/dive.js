@@ -10,21 +10,21 @@ export const DIVE_SECONDS = 2.8;
 export const INTRO_SECONDS = 2.6;
 
 const SURFACE = EARTH_RADIUS + LAND_HEIGHT;
-const ORBIT_LOOK = new THREE.Vector3(0.7, 0.2, 0);
 const NEAR_GAP = 5.5;                     // camera height above the land when the fall ends
 const END_FOV = 14;
 const END_ELEVATION = degToRad(40);       // final look-down angle, like the island view
 
-/** Orbit view for a camera distance (see orbitDistance in geo.js). */
-export function orbitCamera(distance) {
-  return { position: new THREE.Vector3(0, 1.8, distance), target: ORBIT_LOOK.clone(), fov: ORBIT_FOV };
+/** Orbit view for a camera distance (see orbitDistance in geo.js). The globe sits right of centre on wide screens only. */
+export function orbitCamera(distance, aspect = 2) {
+  const target = new THREE.Vector3(aspect >= 1 ? 0.7 : 0, 0.2, 0);
+  return { position: new THREE.Vector3(0, 1.8, distance), target, fov: ORBIT_FOV };
 }
 
 /**
  * The dive at t (0..1). `from` are the globe angles when it starts, `to` the angles that
  * make the place face the camera (+z). Rise plays diveFrame(1 - t).
  */
-export function diveFrame(t, { from, to, distance }) {
+export function diveFrame(t, { from, to, distance, aspect = 2 }) {
   const turn = easeInOut(span(t, 0, 0.45));
   const fall = easeInOut(span(t, 0.15, 0.8));
   const unroll = easeInOut(span(t, 0.6, 1));
@@ -35,7 +35,7 @@ export function diveFrame(t, { from, to, distance }) {
   const elevation = lerp(Math.PI / 2, END_ELEVATION, unroll);
   const target = new THREE.Vector3(0, 0, SURFACE);
   const close = target.clone().add(new THREE.Vector3(0, -Math.cos(elevation), Math.sin(elevation)).multiplyScalar(gap));
-  const orbit = orbitCamera(distance);
+  const orbit = orbitCamera(distance, aspect);
 
   return {
     yaw: lerp(from.yaw, shortestAngle(from.yaw, to.yaw), turn),
@@ -52,9 +52,9 @@ export function diveFrame(t, { from, to, distance }) {
 }
 
 /** First visit: glide in from deep space while Earth turns into its home position. */
-export function introFrame(t, { from, distance }) {
+export function introFrame(t, { from, distance, aspect = 2 }) {
   const k = easeOut(t);
-  const orbit = orbitCamera(distance);
+  const orbit = orbitCamera(distance, aspect);
   return {
     yaw: from.yaw - 1.2 * (1 - k),
     tilt: from.tilt,

@@ -84,7 +84,8 @@ export function createScene({
   const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 400);
   const raycaster = new THREE.Raycaster();
   const angles = { ...HOME };
-  let distance = orbitDistance(width / height);
+  let aspect = width / height;
+  let distance = orbitDistance(aspect);
   let altitude = 'earth';
   let trip = null;
   let controls = null;
@@ -144,10 +145,10 @@ export function createScene({
     const place = placeFor(start.from);
     const to = faceAngles(place.center);
     setUnroll(place);
-    applyDive(diveFrame(1, { from: to, to, distance }));
+    applyDive(diveFrame(1, { from: to, to, distance, aspect }));
     dived = true;
   } else {
-    applyCamera(orbitCamera(distance));
+    applyCamera(orbitCamera(distance, aspect));
   }
 
   function pickAt(clientX, clientY, rect) {
@@ -226,7 +227,7 @@ export function createScene({
       setUnroll(place);
       const from = { ...angles };
       const to = faceAngles(place.center);
-      return run(createTrip({ duration: DIVE_SECONDS, onUpdate: (t) => applyDive(diveFrame(t, { from, to, distance })) }), () => {
+      return run(createTrip({ duration: DIVE_SECONDS, onUpdate: (t) => applyDive(diveFrame(t, { from, to, distance, aspect })) }), () => {
         dived = true;
       });
     },
@@ -240,7 +241,7 @@ export function createScene({
       const to = faceAngles(place.center);
       const back = { yaw: to.yaw, tilt: THREE.MathUtils.clamp(to.tilt, -TILT_LIMIT, TILT_LIMIT) };
       dived = false;
-      return run(createTrip({ duration: DIVE_SECONDS, onUpdate: (t) => applyDive(diveFrame(1 - t, { from: back, to, distance })) }), () => {
+      return run(createTrip({ duration: DIVE_SECONDS, onUpdate: (t) => applyDive(diveFrame(1 - t, { from: back, to, distance, aspect })) }), () => {
         if (controls) controls.enabled = true;
       });
     },
@@ -252,7 +253,7 @@ export function createScene({
       return run(createTrip({
         duration: INTRO_SECONDS,
         onUpdate: (t) => {
-          const frame = introFrame(t, { from, distance });
+          const frame = introFrame(t, { from, distance, aspect });
           angles.yaw = frame.yaw;
           angles.tilt = frame.tilt;
           applyCamera(frame);
@@ -268,15 +269,16 @@ export function createScene({
       skipTrip();
       trip = null;
       const here = { yaw: angles.yaw, tilt: THREE.MathUtils.clamp(angles.tilt, -TILT_LIMIT, TILT_LIMIT) };
-      applyDive(diveFrame(0, { from: here, to: here, distance }));
+      applyDive(diveFrame(0, { from: here, to: here, distance, aspect }));
       dived = false;
       if (controls) controls.enabled = true;
     },
 
     resize(w, h) {
       camera.aspect = w / h;
-      distance = orbitDistance(w / h);
-      if (!trip && !dived) applyCamera(orbitCamera(distance));
+      aspect = w / h;
+      distance = orbitDistance(aspect);
+      if (!trip && !dived) applyCamera(orbitCamera(distance, aspect));
       else camera.updateProjectionMatrix();
     },
 

@@ -70,5 +70,6 @@ export function shortestAngle(from, to) {
 /** Camera distance from the globe centre in orbit view; narrow screens move back. */
 export function orbitDistance(aspect) {
   if (aspect >= 1.4) return 21;
-  return Math.min(46, Math.round(21 * (1.4 / aspect) ** 0.85 * 100) / 100);
+  // fit a 5.2-unit half-width across the screen with the 32° vertical field of view
+  return Math.min(46, Math.max(21, Math.round((5.2 / aspect / Math.tan(THREE.MathUtils.degToRad(16))) * 100) / 100));
 }
