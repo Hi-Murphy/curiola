@@ -77,12 +77,20 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
   return {
     element: root,
     set(items) {
+      // Rebuilding drops focus and glow, so remember them and put them back.
+      const focused = root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+      const glowing = [...entries].filter(([, { el }]) => el.classList.contains('glow')).map(([id]) => id);
       root.replaceChildren();
       entries = new Map();
       for (const item of items) {
         const el = makeTag(item, onSoon, onFocus, onFeather);
         root.append(el);
         entries.set(item.id, { el, w: 0, h: 0, away: true });
+      }
+      for (const id of glowing) entries.get(id)?.el.classList.add('glow');
+      if (focused !== null) {
+        const target = entries.get(focused)?.el ?? root.querySelector('a, button');
+        target?.focus({ preventScroll: true });
       }
     },
     place(points) {

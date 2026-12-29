@@ -11,6 +11,7 @@ describe('createQuestCard', () => {
     expect(card.element.hidden).toBe(false);
     expect(card.element.textContent).toContain('Ola’s quest');
     expect(card.element.textContent).toContain('Visit 3 things made of rock.');
+    expect(card.element.querySelector('.quest-icon').getAttribute('aria-hidden')).toBe('true');
     expect(card.element.querySelector('.quest-count').textContent).toBe('1 of 3');
   });
 

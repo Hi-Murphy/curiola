@@ -249,6 +249,7 @@ html[data-trip] .tag { pointer-events: none; }
 .quest-card { position: absolute; right: 16px; top: 16px; z-index: 2; width: 240px; padding: 12px 14px; pointer-events: auto; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
 .quest-card h2 { margin: 0; font-size: 14px; color: var(--ink2); }
 .quest-text { margin: 4px 0; font-weight: 800; }
+.quest-icon { display: none; }
 .quest-count { margin: 0; font-size: 13px; font-weight: 800; color: var(--coral-strong); }
 
 @media (max-width: 899px) {
@@ -258,6 +259,7 @@ html[data-trip] .tag { pointer-events: none; }
   .sky-control.open .sky-panel { display: block; }
   .quest-card { top: 124px; left: 12px; right: auto; bottom: auto; width: auto; max-width: 60%; padding: 8px 12px; display: flex; gap: 8px; align-items: baseline; }
   .quest-card h2 { display: none; }
+  .quest-icon { display: inline; margin-right: 4px; }
   .quest-text { margin: 0; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .quest-count { white-space: nowrap; }
 }

@@ -15,7 +15,7 @@ export function createQuestCard(container) {
       const title = '<h2><span aria-hidden="true">🪶</span> Ola’s quest</h2>';
       card.innerHTML = quest.allDone
         ? `${title}<p class="quest-text">All quests done! 🎉</p>`
-        : `${title}<p class="quest-text">${esc(quest.text)}</p><p class="quest-count" role="status">${quest.done} of ${quest.need}</p>`;
+        : `${title}<p class="quest-text"><span class="quest-icon" aria-hidden="true">🪶</span>${esc(quest.text)}</p><p class="quest-count" role="status">${quest.done} of ${quest.need}</p>`;
     },
   };
 }

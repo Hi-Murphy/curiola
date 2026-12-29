@@ -306,6 +306,7 @@ export function createScene({
         .map(([id]) => ({ id: `feather:${id}`, kind: 'feather', text: '🪶', label: 'Golden feather' }));
       return [...thingItems, ...feathers];
     },
+    get section() { return section; },
     get sky() { return { ...sky }; },
     get skyColors() {
       const { top, bottom } = skyLook(sky);

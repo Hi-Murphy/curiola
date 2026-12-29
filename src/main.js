@@ -108,7 +108,7 @@ async function boot() {
     const id = labelId.replace(/^feather:/, '');
     const view = director?.view;
     if (!view?.collectFeather?.(id)) return;
-    progress.addFeather(islandFeather(SECTIONS[routeOf(document.body).section], { id }));
+    progress.addFeather(islandFeather(SECTIONS[view.section], { id }));
     labels.set(view.labelItems);
     bubble.say(FEATHER_FOUND);
   }
@@ -177,18 +177,27 @@ async function boot() {
     });
   }
 
-  async function arrive(route, { firstLoad = false } = {}) {
-    sayIt.reveal();
+  /** Save what opening this page means. Runs before any 3D, so leaving early still counts. */
+  function record(route) {
     if (route.level === 'thing') {
       progress.visit(route.slug, route.section);
-      const result = recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
-      if (result.completed) bubble.say(QUEST_DONE);
-      else bubble.hide();
-      return;
+      return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
     }
     if (route.level === 'section') {
       progress.stamp(route.section);
       progress.setLast(route.section);
+    }
+    return null;
+  }
+
+  async function arrive(route, { firstLoad = false, visit = record(route) } = {}) {
+    sayIt.reveal();
+    if (route.level === 'thing') {
+      if (visit?.completed) bubble.say(QUEST_DONE);
+      else bubble.hide();
+      return;
+    }
+    if (route.level === 'section') {
       const hello = islandGreeting(progress, SECTIONS[route.section]);
       if (hello.glow) labels.glow(hello.glow);
       bubble.say(hello.text);
@@ -217,8 +226,9 @@ async function boot() {
   router.start();
 
   const route = routeOf(document.body);
+  const visit = record(route);
   await director?.show(route);
-  arrive(route, { firstLoad: true });
+  arrive(route, { firstLoad: true, visit });
 }
 
 boot();

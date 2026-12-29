@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const body = (page) => page.locator('body');
-// A full page load counts the visit only once the app has booted, so wait for it before leaving.
+// A full page load saves the visit once the app has booted, so wait for it before leaving.
 const visit = async (page, slug) => {
   await page.goto(`things/${slug}/`);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('curiola:progress')).things)).toContain(slug);
@@ -50,6 +50,13 @@ test('Ola’s quest counts visits and celebrates', async ({ page }) => {
   await expect(page.locator('.bubble')).toHaveText('Quest done! You earned a golden feather 🪶');
   await page.goto('nature/');
   await expect(page.locator('.quest-card')).toContainText('Make it rain, then visit the Rainbow.');
+});
+
+test('a visit is saved even if the 3D scene is still loading', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.route('**/assets/preview-*.js', (route) => setTimeout(() => route.continue(), 3000));
+  await page.goto('things/volcano/', { waitUntil: 'commit' });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('curiola:progress') ?? '{}').things ?? []), { timeout: 2000 }).toContain('volcano');
 });
 
 test.describe('on a phone', () => {
