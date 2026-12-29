@@ -26,3 +26,5 @@ npm run check:budget # first-load JS must stay ≤ 300 KB gzipped
 
 Both are validated against `src/content/schemas/` on every build and dev request.
 Each thing becomes a page at `/things/<slug>/`.
+
+Sections describe a place on the Earth home: `realm` is `earth` (with a `globe` position, size and colour, plus `landmarks` shown from orbit) or `space` (with a `body`: `moon` or `station`). `order` sets the order in lists and the passport. Places with `"status": "soon"` sit under clouds until they open.
