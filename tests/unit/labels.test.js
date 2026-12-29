@@ -97,6 +97,19 @@ describe('createLabels', () => {
     container.remove();
   });
 
+  it('does not report focus from a press, so the label holds still until the click lands', () => {
+    document.body.append(container);
+    tag('nature').dispatchEvent(new Event('pointerdown'));
+    tag('nature').focus();
+    expect(onFocus).not.toHaveBeenCalled();
+    tag('nature').click();
+    tag('nature').blur();
+    onFocus.mockClear();
+    tag('nature').focus();   // a later Tab still turns the world
+    expect(onFocus).toHaveBeenLastCalledWith('nature');
+    container.remove();
+  });
+
   it('keeps labels inside the stage', () => {
     Object.defineProperty(labels.element, 'clientWidth', { value: 300 });
     Object.defineProperty(tag('nature'), 'offsetWidth', { value: 100 });
