@@ -77,11 +77,6 @@ diffuseColor.rgb = pow(col, vec3(2.2));`);
   return m;
 }
 
-function beakMaterial() {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.5 });
-  return m;
-}
-
 // white eye with a big black pupil and two sparkles, like the reference
 function eyeMaterial(closed = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: closed ? 0.8 : 0.15 });
@@ -152,7 +147,6 @@ function placeWing(side, poseName) {
 }
 
 function buildOla({ pose = 'idle' } = {}) {
-  const pose3 = pose; // wings: left/right poses
   const leftPose = pose === 'wave' ? 'idle' : pose, rightPose = pose;
   const g = new THREE.Group();
   const bc = [0, 0.57, 0], bs = [1.1, 1.0, 0.95], R = 0.46;   // wider head, like the reference

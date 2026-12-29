@@ -21,6 +21,20 @@ describe('renderPage', () => {
     }
   });
 
+  it('wraps the stage and the overlay in .world and adds the passport', () => {
+    const html = render(route('earth'));
+    expect(html).toContain('<div class="world">\n  <div id="stage" aria-hidden="true"></div>\n  <div id="overlay"></div>\n</div>');
+    expect(html).toContain('class="pill passport-btn" aria-expanded="false" aria-controls="passport" hidden>');
+    expect(html).toContain('<section id="passport" class="passport" aria-label="Explorer passport" hidden></section>');
+  });
+
+  it('marks the page as WebGL-capable before the stylesheet loads, so the layout does not jump', () => {
+    const html = render(route('thing'));
+    const script = html.indexOf("<script>document.documentElement.classList.add('webgl')</script>");
+    expect(script).toBeGreaterThan(-1);
+    expect(script).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
+  });
+
   it('renders Earth with open sections as links and soon sections as text', () => {
     const html = render(route('earth'));
     expect(html).toContain('<h1>Explore the world with Ola</h1>');

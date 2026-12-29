@@ -29,6 +29,7 @@ async function boot() {
       fallBack();
     }
   } else {
+    root.classList.remove('webgl');
     root.classList.add('no-webgl');
   }
 
