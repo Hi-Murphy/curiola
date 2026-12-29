@@ -1,6 +1,7 @@
 // A thing's page (spec §8): the thing on a small piece of island, Ola beside it, a toy and a cut-away.
 import * as THREE from 'three';
-import { thingModel } from '../island/models.js';
+import { thingModel, restingBox } from '../island/models.js';
+import { SEA_Y } from '../island/shape.js';
 import { createIdle } from '../island/idle.js';
 import { buildPlinth } from '../things/plinth.js';
 import { createOla } from '../actors/ola.js';
@@ -13,15 +14,54 @@ import { soften } from '../core/soften.js';
 import { disposeObject } from '../core/dispose.js';
 import { projectAnchors } from '../ui/project.js';
 
-export const THING_SCALE = 1.1;               // island models are small; the stage shows them a little bigger
+// Each thing is scaled to fit the stage: about this tall, within this radius, and never more than MAX_SCALE.
+const TARGET_HEIGHT = 3.0;
+const MAX_RADIUS = 1.7;
+const SEA_MAX_RADIUS = 2.0;                   // out at sea there are no trees, so a sea thing may spread wider
+const MAX_SCALE = 1.9;
 const FACE_CAMERA = Math.PI / 4;              // the camera looks from (+x, +z): this yaw turns +z toward it
-const LOOK = new THREE.Vector3(0, 0.95, 0);
+const LOOK = new THREE.Vector3(0, 0.45, 0);
 const CAMERA_DIR = new THREE.Vector3(1, 0.85, 1).normalize();
-const DISTANCE = 11;
+const DISTANCE = 12.5;                        // the whole round plinth stays in view
 const SPIN_SECONDS = 1.2;
 const POP_SECONDS = 0.3;
-const OLA_SPOT = new THREE.Vector3(1.5, 0, 1.5);   // front right on the grass, in stage space
+const OLA_SPOT = new THREE.Vector3(2.0, 0, 0.4);    // in front, on the right (screen-right is +x, −z), in stage space
+const OLA_CLEAR = 0.35;                       // room between the thing and Ola
+const SEA_BELOW = SEA_Y + 0.05;               // a resting box down at the sea is a sea thing (the crystal's box dips to −0.28)
+// Turns on the stage (degrees) for long things: their ends go front-left and back-right, away from Ola.
+const STAGE_TURN = { rainbow: 90, river: 90, ocean: 90 };
 const OLA_HEAD = new THREE.Vector3(0, 1.0, 0);
+
+const isRoaming = (child) => child.userData.motion === 'circle' || child.userData.motion === 'flutter';
+
+/** How far the model's resting pieces reach from its middle (the spin axis), from their vertices. */
+function restingRadius(model) {
+  model.updateMatrixWorld(true);
+  const p = new THREE.Vector3();
+  let radius = 0;
+  for (const child of model.children) {
+    if (isRoaming(child)) continue;
+    child.traverse((o) => {
+      const pos = o.isMesh && !o.isInstancedMesh ? o.geometry.attributes.position : null;
+      for (let i = 0; i < (pos?.count ?? 0); i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        radius = Math.max(radius, Math.hypot(p.x, p.z));
+      }
+    });
+  }
+  return radius;
+}
+
+/** The scale that fits a model (standing at the origin, not scaled) to the stage, and whether it lives in the sea. */
+export function fitModel(model) {
+  const box = restingBox(model);
+  const radius = restingRadius(model);
+  const height = box.max.y - Math.min(0, box.min.y);
+  const sea = box.min.y < SEA_BELOW;
+  const reach = sea ? SEA_MAX_RADIUS : MAX_RADIUS;
+  const scale = Math.min(MAX_SCALE, TARGET_HEIGHT / Math.max(height, 1e-3), reach / Math.max(radius, 1e-3));
+  return { scale, radius: radius * scale, sea };
+}
 
 let motionQuery;
 const prefersReducedMotion = () =>
@@ -54,19 +94,37 @@ export function createScene({
   const stage = new THREE.Group();
   stage.name = 'ThingStage';
   scene.add(stage);
-  const plinth = buildPlinth();
-  stage.add(plinth);
 
   const made = thing?.createThing?.({ rand: seeded(17), reduceMotion, onDone: () => onToyDone(slug) }) ?? null;
   const model = made?.model ?? thingModel(slug);
-  model.scale.setScalar(THING_SCALE);
-  stage.add(model);
+  const fit = fitModel(model);
+  // Ola stands in front of the thing, pushed out along the same line when the thing is wide
+  const olaSpot = OLA_SPOT.clone();
+  if (fit.radius + OLA_CLEAR > olaSpot.length()) olaSpot.setLength(fit.radius + OLA_CLEAR);
+  const plinth = buildPlinth({ land: !fit.sea, bank: fit.sea ? olaSpot : null });
+  stage.add(plinth);
+
+  // The scene scales wrappers, so a module stays free to scale or move its own model.
+  // A sea thing is scaled about the sea level, so it stays afloat.
+  const holder = new THREE.Group();
+  holder.add(model);
+  holder.userData.pivotY = fit.sea ? SEA_Y : 0;
+  holder.rotation.y = THREE.MathUtils.degToRad(STAGE_TURN[slug] ?? 0);
+  stage.add(holder);
   const inside = made?.inside ?? null;
+  const insideHolder = new THREE.Group();
+  insideHolder.userData.pivotY = 0;
   if (inside) {
-    inside.group.scale.setScalar(THING_SCALE);
     inside.group.visible = false;
-    stage.add(inside.group);
+    insideHolder.add(inside.group);
+    stage.add(insideHolder);
   }
+  const setSize = (wrapper, scale) => {
+    wrapper.scale.setScalar(scale);
+    wrapper.position.y = wrapper.userData.pivotY * (1 - scale);
+  };
+  setSize(holder, fit.scale);
+  setSize(insideHolder, fit.scale);
   const idle = createIdle([model], { rand: seeded(13) });
 
   const ola = createOla({ pose: 'wave' });
@@ -75,7 +133,7 @@ export function createScene({
   ola.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   stage.add(ola);
   const olaMotion = createOlaMotion(ola, { rand: seeded(21) });
-  const insideSpot = inside?.olaSpot ? inside.olaSpot.clone().multiplyScalar(THING_SCALE) : OLA_SPOT;
+  const insideSpot = inside?.olaSpot ? inside.olaSpot.clone().multiplyScalar(fit.scale) : olaSpot;
 
   const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 100);
   function frame(w, h) {
@@ -98,7 +156,7 @@ export function createScene({
   let wasStill = false;
 
   function placeOla() {
-    ola.position.copy(mode === 'inside' && inside ? insideSpot : OLA_SPOT);
+    ola.position.copy(mode === 'inside' && inside ? insideSpot : olaSpot);
   }
   placeOla();
 
@@ -113,6 +171,7 @@ export function createScene({
     }
     placeOla();
     spin = null;
+    controls?.stop();
     turnTarget = mode === 'inside' && inside ? shortestAngle(angles.yaw, FACE_CAMERA) : null;   // the nearest yaw that faces the cut to us
     if (turnTarget !== null && reduceMotion()) {
       angles.yaw = turnTarget;
@@ -120,18 +179,20 @@ export function createScene({
     }
   }
 
+  // Anchor points, made once and moved each frame.
+  const points = [{ id: 'ola', position: new THREE.Vector3(), visible: true }];
+  inside?.steps.forEach((_, i) => points.push({ id: `step:${i + 1}`, position: new THREE.Vector3(), visible: false }));
+
   function anchors(size) {
     stage.rotation.y = angles.yaw;
     stage.updateMatrixWorld(true);
     camera.updateMatrixWorld();
-    const points = [{ id: 'ola', position: ola.position.clone().add(OLA_HEAD).applyMatrix4(stage.matrixWorld), visible: true }];
-    if (inside) {
-      inside.steps.forEach((p, i) => points.push({
-        id: `step:${i + 1}`,
-        position: p.clone().applyMatrix4(inside.group.matrixWorld),
-        visible: mode === 'inside' && pop >= 1,
-      }));
-    }
+    points[0].position.copy(ola.position).add(OLA_HEAD).applyMatrix4(stage.matrixWorld);
+    inside?.steps.forEach((p, i) => {
+      const point = points[i + 1];
+      point.position.copy(p).applyMatrix4(inside.group.matrixWorld);
+      point.visible = mode === 'inside' && pop >= 1;
+    });
     return projectAnchors(points, camera, size);
   }
 
@@ -141,6 +202,8 @@ export function createScene({
     labelItems: [],            // the page adds the step labels (their words are in the HTML)
     anchors,
     get altitude() { return 'land'; },
+    /** How much the thing is scaled to fit the stage. */
+    thingScale: fit.scale,
     get mode() { return mode; },
     get hasToy() { return typeof made?.press === 'function'; },
     get hasInside() { return Boolean(inside); },
@@ -151,6 +214,7 @@ export function createScene({
     /** Turn the thing all the way round once. False with reduced motion. */
     spin() {
       if (reduceMotion()) return false;
+      controls?.stop();
       turnTarget = null;
       spin = { from: angles.yaw, t: 0 };
       return true;
@@ -162,7 +226,7 @@ export function createScene({
     },
 
     attach(element) {
-      controls = createTurntable(element, angles, { tiltLimit: 0, idleSpin: 0, reduceMotion });
+      controls = createTurntable(element, angles, { tiltLimit: 0, idleSpin: 0, reduceMotion, wheel: false });
       return () => {
         controls?.detach();
         controls = null;
@@ -196,8 +260,7 @@ export function createScene({
       ola.rotation.y = FACE_CAMERA - angles.yaw;     // Ola turns with the stage but keeps facing us
 
       pop = Math.min(1, pop + dt / POP_SECONDS);
-      const shown = mode === 'inside' && inside ? inside.group : model;
-      shown.scale.setScalar(THING_SCALE * (0.85 + 0.15 * easeOut(pop)));
+      setSize(mode === 'inside' && inside ? insideHolder : holder, fit.scale * (0.85 + 0.15 * easeOut(pop)));
 
       made?.update?.(dt, time);                      // the toy calms itself down with reduced motion
       const still = reduceMotion();

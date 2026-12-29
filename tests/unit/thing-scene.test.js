@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createScene, THING_SCALE } from '../../src/scenes/thing.js';
+import { createScene } from '../../src/scenes/thing.js';
 import { buildPlinth } from '../../src/things/plinth.js';
+import { restingBox } from '../../src/island/models.js';
+import { SEA_Y } from '../../src/island/shape.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
 
@@ -38,17 +40,103 @@ describe('buildPlinth', () => {
     const box = new THREE.Box3().setFromObject(plinth);
     expect(box.max.y).toBeGreaterThan(0.2);          // trees stand above the grass
     expect(box.max.x - box.min.x).toBeLessThan(7);
+    expect(plinth.getObjectByName('Grass')).toBeTruthy();
+  });
+
+  it('is round, so no corner is cut off when it turns', () => {
+    const box = new THREE.Box3().setFromObject(buildPlinth());
+    expect(box.max.x - box.min.x).toBeCloseTo(box.max.z - box.min.z, 1);
+    expect(box.max.x).toBeLessThan(3.2);
+  });
+
+  it('without land is just the sea and a small sand bank for Ola', () => {
+    const plinth = buildPlinth({ land: false, bank: new THREE.Vector3(2, 0, 0.5) });
+    expect(plinth.getObjectByName('Grass')).toBeUndefined();
+    expect(plinth.getObjectByName('Sand')).toBeUndefined();
+    const bank = plinth.getObjectByName('SandBank');
+    expect(bank).toBeTruthy();
+    const box = new THREE.Box3().setFromObject(bank);
+    expect(box.max.y).toBeCloseTo(0, 2);
+    expect(box.getCenter(new THREE.Vector3()).x).toBeCloseTo(2, 1);
+    expect((box.max.x - box.min.x) / 2).toBeLessThan(0.75);
   });
 });
+
+/** The scaled resting size of a thing on its stage: radius from the middle, height above the ground. */
+function stageSize(view, slug) {
+  const model = view.scene.getObjectByName(`Thing:${slug}`);
+  view.scene.updateMatrixWorld(true);
+  let radius = 0;
+  const p = new THREE.Vector3();
+  for (const child of model.children) {
+    if (child.userData.motion === 'circle' || child.userData.motion === 'flutter') continue;
+    child.traverse((o) => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        radius = Math.max(radius, Math.hypot(p.x, p.z));
+      }
+    });
+  }
+  const box = restingBox(model);
+  return { radius, height: box.max.y - Math.min(0, box.min.y), box };
+}
 
 describe('thing scene', () => {
   it('stands the island model on the plinth with Ola beside it', () => {
     const view = make();
     for (const name of ['ThingStage', 'Plinth', 'Thing:tree', 'Ola']) expect(view.scene.getObjectByName(name), name).toBeTruthy();
-    expect(view.scene.getObjectByName('Thing:tree').scale.x).toBe(THING_SCALE);
+    expect(view.scene.getObjectByName('Thing:tree').scale.x).toBe(1);   // the scene scales a wrapper, not the model
     expect(view.camera).toBeInstanceOf(THREE.PerspectiveCamera);
     expect(view.altitude).toBe('land');
     expect(view.labelItems).toEqual([]);
+  });
+
+  it('fits each thing to the stage', () => {
+    for (const slug of ['tree', 'river']) {
+      const view = make({ slug });
+      run(view, 0.5);
+      const { radius, height } = stageSize(view, slug);
+      expect(radius, slug).toBeLessThan(1.75);
+      expect(height, slug).toBeLessThan(3.1);
+      expect(height, slug).toBeGreaterThan(0.5);
+    }
+    const river = make({ slug: 'river' });
+    expect(river.thingScale).toBeGreaterThan(1.1);   // the little bridge comes out bigger than before
+  });
+
+  it('keeps the module’s own model scale', () => {
+    const { thing } = fakeThing();
+    const view = make({ slug: 'volcano', thing });
+    const model = view.scene.getObjectByName('Thing:fake');
+    model.scale.setScalar(0.5);
+    run(view, 0.5);
+    expect(model.scale.x).toBe(0.5);
+  });
+
+  it('shows a sea thing above the sea, on a plinth with no land', () => {
+    const view = make({ slug: 'ocean' });
+    run(view, 0.5);
+    const ocean = view.scene.getObjectByName('Thing:ocean');
+    expect(ocean.visible).toBe(true);
+    expect(new THREE.Box3().setFromObject(ocean).max.y).toBeGreaterThan(SEA_Y + 0.1);
+    const plinth = view.scene.getObjectByName('Plinth');
+    expect(plinth.getObjectByName('Grass')).toBeUndefined();
+    expect(plinth.getObjectByName('SandBank')).toBeTruthy();
+    for (const slug of ['tree', 'crystal']) {    // the crystal dips a little into the ground, but it is no sea thing
+      expect(make({ slug }).scene.getObjectByName('Plinth').getObjectByName('Grass'), slug).toBeTruthy();
+    }
+  });
+
+  it('keeps Ola clear of the thing', () => {
+    for (const slug of ['volcano', 'tree', 'rainbow', 'ocean']) {
+      const view = make({ slug });
+      run(view, 0.5);
+      const { radius } = stageSize(view, slug);
+      const ola = view.scene.getObjectByName('Ola');
+      expect(Math.hypot(ola.position.x, ola.position.z), slug).toBeGreaterThanOrEqual(radius + 0.3);
+    }
   });
 
   it('has no toy and no cut-away without a thing module', () => {
@@ -137,6 +225,34 @@ describe('thing scene', () => {
 
   it('frees its GPU resources', () => {
     const view = make();
+    const firstMaterial = (root) => {
+      let found = null;
+      root.traverse((o) => { if (!found && o.isMesh) found = [o.material].flat()[0]; });
+      return found;
+    };
+    const plinth = vi.spyOn(firstMaterial(view.scene.getObjectByName('Plinth')), 'dispose');
+    const ola = vi.spyOn(firstMaterial(view.scene.getObjectByName('Ola')), 'dispose');
     expect(() => view.dispose()).not.toThrow();
+    expect(plinth).toHaveBeenCalled();
+    expect(ola).toHaveBeenCalled();
+  });
+
+  it('stops a fling when Spin or Look inside is pressed', () => {
+    const el = { addEventListener: vi.fn(), removeEventListener: vi.fn(), setPointerCapture: vi.fn() };
+    const view = make();
+    view.attach(el);
+    expect(el.addEventListener.mock.calls.map(([type]) => type)).not.toContain('wheel');
+    const handler = (type) => el.addEventListener.mock.calls.find(([t]) => t === type)[1];
+    const ev = (x, t) => ({ pointerId: 1, clientX: x, clientY: 0, button: 0, timeStamp: t, type: 'pointerup' });
+    handler('pointerdown')(ev(0, 0));
+    handler('pointermove')(ev(30, 10));
+    handler('pointermove')(ev(60, 20));
+    handler('pointerup')(ev(60, 20));
+    view.setMode('play');
+    const stage = view.scene.getObjectByName('ThingStage');
+    view.update(0.05);
+    const yaw = stage.rotation.y;
+    view.update(0.05);
+    expect(stage.rotation.y).toBe(yaw);
   });
 });

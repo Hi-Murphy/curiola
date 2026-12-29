@@ -25,6 +25,7 @@ export function createTurntable(element, state, {
   reduceMotion = () => false,
   idleSpin = 0.05,
   tiltLimit = TILT_LIMIT,
+  wheel = true,               // false leaves the wheel to the page (it can scroll past the stage)
 } = {}) {
   const pointers = new Map();
   let drag = null;
@@ -110,7 +111,7 @@ export function createTurntable(element, state, {
   element.addEventListener('pointermove', onMove);
   element.addEventListener('pointerup', onUp);
   element.addEventListener('pointercancel', onUp);
-  element.addEventListener('wheel', onWheel, { passive: false });
+  if (wheel) element.addEventListener('wheel', onWheel, { passive: false });
 
   return {
     update(dt) {
@@ -124,6 +125,10 @@ export function createTurntable(element, state, {
       } else if (idle > IDLE_BEFORE_SPIN && !reduceMotion()) {
         state.yaw += idleSpin * dt;
       }
+    },
+    /** End a fling at once (a button takes over the turning). */
+    stop() {
+      velocity = 0;
     },
     /** While held (a label has keyboard focus), the globe does not spin by itself. */
     hold(on) {
@@ -146,7 +151,7 @@ export function createTurntable(element, state, {
       element.removeEventListener('pointermove', onMove);
       element.removeEventListener('pointerup', onUp);
       element.removeEventListener('pointercancel', onUp);
-      element.removeEventListener('wheel', onWheel);
+      if (wheel) element.removeEventListener('wheel', onWheel);
     },
   };
 }

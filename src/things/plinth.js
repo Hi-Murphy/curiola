@@ -1,22 +1,32 @@
 // The small piece of island a thing stands on (spec §8): the same sea, soil, sand and grass as the island.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SAND_R, GRASS_R, SEA_Y, islandShape } from '../island/shape.js';
 import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
 
-const SIZE = 6.2;                  // the square sea tile
+const RADIUS = 3.1;                // the round sea tile: round, so no corner is cut off when it turns
 const SHRINK = 2.75 / SAND_R;      // the island outline, shrunk to a plinth (sand radius about 2.75)
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 
-function slab(w, h, r, color, y, extra) {
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, w, 4, r), mat(color, extra));
+function disc(r, h, color, y, extra) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), mat(color, extra));
   mesh.position.y = y;
   return mesh;
 }
 
+/** A low, rounded sand bank with its top at y = 0, for Ola when the thing is out at sea. */
+function sandBank(at) {
+  // a mound, bottom to top so its faces point outward
+  const profile = [[0, -0.5], [0.66, -0.5], [0.62, -0.39], [0.53, -0.24], [0.41, -0.09], [0.26, 0], [0, 0]]
+    .map(([x, y]) => new THREE.Vector2(x, y));
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(profile, 32), mat('#f1dcae'));
+  mesh.position.set(at.x, 0, at.z);
+  mesh.name = 'SandBank';
+  return mesh;
+}
+
 /** Same extruded layers as the island (see diorama.js), shrunk around the middle. */
-function layer(base, depth, top, side, y) {
+function layer(name, base, depth, top, side, y) {
   const geo = new THREE.ExtrudeGeometry(islandShape(base), {
     depth, bevelEnabled: true, bevelSize: 0.18, bevelThickness: 0.14, bevelSegments: 4,
   });
@@ -24,6 +34,7 @@ function layer(base, depth, top, side, y) {
   geo.scale(SHRINK, 1, SHRINK);
   const mesh = new THREE.Mesh(geo, [top, side]);
   mesh.position.y = y;
+  mesh.name = name;
   return mesh;
 }
 
@@ -48,23 +59,32 @@ function bush(x, z) {
 
 // Trees and bushes near the grass edge, clear of the thing (radius < 1.8) and of Ola's spot (front right).
 const TREES = [[150, 1.0], [200, 1.2], [245, 0.9], [300, 1.1]];
-const BUSHES = [105, 335];
+const BUSHES = [75, 105];
 const around = (deg, r) => [Math.cos(THREE.MathUtils.degToRad(deg)) * r, -Math.sin(THREE.MathUtils.degToRad(deg)) * r];
 
-/** The plinth, ground at y = 0. Slabs and decor are merged by material; the two-material layers stay whole. */
-export function buildPlinth() {
+/**
+ * The plinth, ground at y = 0. Slabs and decor are merged by material; the two-material layers stay whole.
+ * @param land false for a thing out at sea: only the sea, and a sand bank for Ola at `bank`
+ */
+export function buildPlinth({ land = true, bank = null } = {}) {
   const g = new THREE.Group();
   g.add(
-    slab(SIZE + 0.02, 0.55, 0.3, '#b89574', -0.95),
-    slab(SIZE + 0.04, 0.42, 0.2, '#7ccbe2', SEA_Y - 0.21, { roughness: 0.25, transparent: true, opacity: 0.94 }),
+    disc(RADIUS - 0.02, 0.55, '#b89574', -0.95),
+    disc(RADIUS, 0.42, '#7ccbe2', SEA_Y - 0.21, { roughness: 0.25, transparent: true, opacity: 0.94 }),
   );
-  for (const [deg, scale] of TREES) g.add(tree(...around(deg, 2.15), scale));
-  for (const deg of BUSHES) g.add(bush(...around(deg, 2.2)));
+  if (land) {
+    for (const [deg, scale] of TREES) g.add(tree(...around(deg, 2.15), scale));
+    for (const deg of BUSHES) g.add(bush(...around(deg, 2.2)));
+  }
   const plinth = mergeByMaterial(soften(g), { shadows: true });
-  // mergeByMaterial keys on one material per mesh, so the [top, side] layers are added as they are
-  const sand = mat('#f1dcae');
-  plinth.add(soften(layer(SAND_R, 0.2, sand, sand, -0.62)));
-  plinth.add(soften(layer(GRASS_R, 0.3, mat('#9fd486'), mat('#88b86f'), -0.44)));
+  if (land) {
+    // mergeByMaterial keys on one material per mesh, so the [top, side] layers are added as they are
+    const sand = mat('#f1dcae');
+    plinth.add(soften(layer('Sand', SAND_R, 0.2, sand, sand, -0.62)));
+    plinth.add(soften(layer('Grass', GRASS_R, 0.3, mat('#9fd486'), mat('#88b86f'), -0.44)));
+  } else if (bank) {
+    plinth.add(soften(sandBank(bank)));
+  }
   plinth.name = 'Plinth';
   plinth.traverse((o) => {
     if (!o.isMesh) return;

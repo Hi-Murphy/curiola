@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SECTIONS, THINGS } from '../content/client.js';
 import { buildWaterways } from '../island/waterways.js';
 import { buildDiorama } from '../island/diorama.js';
-import { thingModel } from '../island/models.js';
+import { thingModel, restingBox } from '../island/models.js';
 import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
 import { createTrip, easeInOut, easeOut } from '../core/trip.js';
 import { zoomFrame, ZOOM_IN, ZOOM_SECONDS } from '../transitions/zoom-to-thing.js';
@@ -38,16 +38,6 @@ const FACE_CAMERA = Math.PI / 4;                    // the camera looks from (+x
 let motionQuery;
 const prefersReducedMotion = () =>
   (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;
-
-/** The box of a model's resting pieces: moving visitors (the bird, the butterfly) roam outside it. */
-function restingBox(model) {
-  model.updateWorldMatrix(true, false);
-  const box = new THREE.Box3();
-  for (const child of model.children) {
-    if (child.userData.motion !== 'circle' && child.userData.motion !== 'flutter') box.expandByObject(child);
-  }
-  return box;
-}
 
 /** Visible height of the orthographic view for a screen aspect. */
 export function viewHeight(aspect) {

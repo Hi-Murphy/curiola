@@ -26,6 +26,37 @@ function part({ motion, at = [0, 0, 0], ...settings }, ...meshes) {
 
 const PUFF = 0.25;   // smoke puff radius before scaling
 
+const STREAM = { from: 0.62, to: 1.58, width: 0.14, thick: 0.045 };
+
+/** Where a ray toward the axis at angle `a` (atan2(z, x)) and height y meets the cone. */
+function coneSurface(cone, a, y, ray = new THREE.Raycaster()) {
+  ray.set(new THREE.Vector3(Math.cos(a) * 3, y, Math.sin(a) * 3), new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a)));
+  return ray.intersectObject(cone)[0]?.point ?? new THREE.Vector3(0, y, 0);
+}
+
+/** A flat lava stream lying on the cone's (wobbly) surface from STREAM.from up to STREAM.to. */
+function lavaStream(cone, a, material) {
+  cone.updateMatrixWorld();
+  const ray = new THREE.Raycaster();
+  const low = coneSurface(cone, a, STREAM.from, ray);
+  const high = coneSurface(cone, a, STREAM.to, ray);
+  const up = high.clone().sub(low);
+  const length = up.length();
+  up.normalize();
+  const across = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+  const out = up.clone().cross(across).normalize();         // away from the cone, square to the stream
+  // the wobbly middle can bulge past the straight line: lift the stream clear of it
+  let lift = 0;
+  for (let k = 1; k < 8; k++) {
+    const p = coneSurface(cone, a, THREE.MathUtils.lerp(STREAM.from, STREAM.to, k / 8), ray);
+    lift = Math.max(lift, p.sub(low).dot(out));
+  }
+  const stream = new THREE.Mesh(new THREE.BoxGeometry(STREAM.width, length, STREAM.thick), material);
+  stream.position.copy(low).addScaledVector(up, length / 2).addScaledVector(out, lift + STREAM.thick / 2 - 0.01);
+  stream.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, out), up, out));
+  return stream;
+}
+
 function volcano() {
   const g = new THREE.Group();
   const body = new THREE.CylinderGeometry(0.5, 1.44, 1.62, 9, 3);
@@ -37,15 +68,12 @@ function volcano() {
     }
   }
   body.computeVertexNormals();
-  g.add(put(new THREE.Mesh(body, tag(mat('#9c6f58'), { snow: 0.35 })), 0, 0.81, 0));
+  const cone = put(new THREE.Mesh(body, tag(mat('#9c6f58'), { snow: 0.35 })), 0, 0.81, 0);
+  g.add(cone);
   const lava = tag(mat('#f08a4b', { emissive: '#e8692e', emissiveIntensity: 0.6 }), { pulse: { min: 0.45, max: 0.85, speed: 2 } });
   g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.07, 9), lava), 0, 1.62, 0));
-  for (const a of [0.3, 2.4, 4.4]) {
-    const stream = put(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.99, 0.045), lava), Math.cos(a) * 0.74, 1.12, Math.sin(a) * 0.74);
-    stream.lookAt(0, 1.12, 0);
-    stream.rotateX(-0.55);
-    g.add(stream);
-  }
+  // three lava streams down the middle of a face each (faces are centred at 30° + k·40°)
+  for (const deg of [30, 150, 270]) g.add(lavaStream(cone, THREE.MathUtils.degToRad(deg), lava));
   const smoke = mat('#d9d4cf');
   [[0, 2.02, 0, 0.29], [0.22, 2.38, 0.09, 0.23], [0.05, 2.7, -0.09, 0.18]].forEach(([x, y, z, r], i) => {
     const puff = part({ motion: 'smoke', at: [x, y, z], phase: 0.15 + i / 3 }, new THREE.Mesh(new THREE.IcosahedronGeometry(PUFF, 0), smoke));
@@ -195,6 +223,16 @@ function sign() {
 }
 
 const MODELS = { volcano, mountain, rainbow, tree, mushroom, crystal, rock, river, cloud, ocean };
+
+/** The box of a model's resting pieces: moving visitors (the bird, the butterfly) roam outside it. */
+export function restingBox(model) {
+  model.updateWorldMatrix(true, false);
+  const box = new THREE.Box3();
+  for (const child of model.children) {
+    if (child.userData.motion !== 'circle' && child.userData.motion !== 'flutter') box.expandByObject(child);
+  }
+  return box;
+}
 
 /** A moving part, merged on its own around its pivot so idle.js can turn and move it. */
 function mergePart(piece) {
