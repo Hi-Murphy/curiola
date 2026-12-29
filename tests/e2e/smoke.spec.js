@@ -46,7 +46,9 @@ test('?nowebgl falls back to the picture', async ({ page }) => {
 test('links travel inside the app and Back returns', async ({ page }) => {
   await page.goto('');
   await page.evaluate(() => { window.__sameDocument = true; });
-  await page.locator('#panel').getByRole('link', { name: /Nature/ }).click();
+  // A first visit plays an intro during which labels ignore the pointer.
+  await page.waitForFunction(() => !document.documentElement.dataset.trip && document.querySelector('.tags a.tag'));
+  await page.locator('.tags a.tag', { hasText: 'Nature' }).click();
   // The dive is frame-driven and software WebGL renders slowly, so allow more than 5 s.
   await expect(page).toHaveURL(/\/curiola\/nature\/$/, { timeout: 10_000 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nature');

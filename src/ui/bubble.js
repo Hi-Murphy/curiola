@@ -21,13 +21,15 @@ export function createBubble(container, { setTimer = setTimeout, clearTimer = cl
     },
     /** Sit above a screen point (Ola's head), or dock in the corner without one. */
     place(point) {
-      if (!point?.visible) {
+      const narrow = container.clientWidth > 0 && container.clientWidth < 600;
+      if (!point?.visible || narrow) {
         el.classList.add('docked');
         el.style.transform = '';
         return;
       }
       el.classList.remove('docked');
-      el.style.transform = `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px) translate(-22%, calc(-100% - 10px))`;
+      const x = Math.max(point.x, 8 + el.offsetWidth * 0.22);
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(point.y)}px) translate(-22%, calc(-100% - 10px))`;
     },
   };
 }

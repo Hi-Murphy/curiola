@@ -87,7 +87,8 @@ export function createLabels(container, { onSoon = () => {} } = {}) {
       }
       const offsets = deoverlap(shown.map(({ entry, x, y }) => ({ x, y, w: entry.w, h: entry.h })));
       shown.forEach(({ entry, x, y }, i) => {
-        const left = Math.round(x - entry.w / 2);
+        let left = Math.round(x - entry.w / 2);
+        if (root.clientWidth > 0) left = Math.max(4, Math.min(left, root.clientWidth - entry.w - 4));
         const top = Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i]);
         entry.el.style.transform = `translate(${left}px, ${top}px)`;
       });

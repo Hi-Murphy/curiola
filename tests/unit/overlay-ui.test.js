@@ -27,6 +27,15 @@ describe('createBubble', () => {
     bubble.place(null);
     expect(bubble.element.classList.contains('docked')).toBe(true);
   });
+
+  it('docks on narrow screens even when there is a point', () => {
+    const container = document.createElement('div');
+    Object.defineProperty(container, 'clientWidth', { value: 390 });
+    const bubble = createBubble(container);
+    bubble.place({ x: 120, y: 80, visible: true });
+    expect(bubble.element.classList.contains('docked')).toBe(true);
+    expect(bubble.element.style.transform).toBe('');
+  });
 });
 
 describe('altitude bar', () => {

@@ -78,7 +78,7 @@ export function createScene({
   const flight = new THREE.QuadraticBezierCurve3(
     OLA_HOME.clone().add(new THREE.Vector3(0, 0.5, 0)),
     new THREE.Vector3(-3, 3.5, 9),
-    new THREE.Vector3(0.7, -0.6, R + 1.0),
+    new THREE.Vector3(0.6, -0.5, R + 0.5),
   );
 
   const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 400);

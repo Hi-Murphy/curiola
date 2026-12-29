@@ -55,6 +55,15 @@ describe('createLabels', () => {
     expect(tag('animals').hidden).toBe(true);
   });
 
+  it('keeps labels inside the stage', () => {
+    Object.defineProperty(labels.element, 'clientWidth', { value: 300 });
+    Object.defineProperty(tag('nature'), 'offsetWidth', { value: 100 });
+    labels.place([{ id: 'nature', x: 10, y: 150, visible: true }]);
+    expect(tag('nature').style.transform).toBe('translate(4px, 150px)');
+    labels.place([{ id: 'nature', x: 290, y: 150, visible: true }]);
+    expect(tag('nature').style.transform).toBe('translate(196px, 150px)');
+  });
+
   it('tells the app when a soon place is pressed', () => {
     tag('animals').click();
     expect(onSoon).toHaveBeenCalledWith('animals');
