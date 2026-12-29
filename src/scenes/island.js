@@ -53,7 +53,7 @@ export function createScene({
   const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
   sun.position.set(6, 10, 4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 0.5, far: 60 });
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
