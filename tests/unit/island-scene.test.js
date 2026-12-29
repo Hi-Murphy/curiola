@@ -287,3 +287,19 @@ describe('golden feathers', () => {
     expect(make({ sky: { weather: 'snow', time: 'day' }, feathersFound: ['island:nature:snowman'] }).labelItems.some((i) => i.kind === 'feather')).toBe(false);
   });
 });
+
+describe('idle motion', () => {
+  const crownOf = (view) => view.scene.getObjectByName('Thing:tree').children.find((c) => c.userData.motion === 'sway');
+
+  it('moves the things', () => {
+    const view = make();
+    view.update(1.3);
+    expect(Math.abs(crownOf(view).rotation.z)).toBeGreaterThan(0);
+  });
+
+  it('keeps them still with reduced motion', () => {
+    const view = make({ reduceMotion: () => true });
+    view.update(1.3);
+    expect(Math.abs(crownOf(view).rotation.z)).toBe(0);
+  });
+});

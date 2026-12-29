@@ -19,6 +19,7 @@ import { setSnow, setRainGrey, setNightGlow } from '../island/looks.js';
 import { createRain, createSnow } from '../island/weather.js';
 import { createLantern, createNight } from '../island/night.js';
 import { createSkyBlend } from '../island/sky-blend.js';
+import { createIdle } from '../island/idle.js';
 import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
 
@@ -84,6 +85,7 @@ export function createScene({
     const box = new THREE.Box3().setFromObject(model);
     avoid.push({ x: thing.island.x, z: thing.island.z, r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.2 });
   }
+  const idle = createIdle([...models.values()], { rand: seeded(13) });
   const props = data.island.props ?? {};
   for (const spot of Object.values(props)) avoid.push({ x: spot.x, z: spot.z, r: 0.5 });
   for (const f of data.feathers ?? []) if (f.y < 1) avoid.push({ x: f.x, z: f.z, r: 0.4 });
@@ -434,6 +436,7 @@ export function createScene({
         }
       }
       if (!reduceMotion()) {
+        idle.update(time);
         weather?.update(dt, time);
         leaving?.effect.update(dt, time);
         if (night.group.visible) night.update(dt, time);
