@@ -5,7 +5,8 @@ import { SECTIONS, THINGS } from '../content/client.js';
 import { buildWaterways } from '../island/waterways.js';
 import { buildDiorama } from '../island/diorama.js';
 import { thingModel } from '../island/models.js';
-import { standSpot, dockFor } from '../island/travel.js';
+import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
+import { createTrip, easeInOut } from '../core/trip.js';
 import { createTurntable } from '../earth/controls.js';
 import { createLeafBoat } from '../actors/leaf-boat.js';
 import { createOla } from '../actors/ola.js';
@@ -139,6 +140,50 @@ export function createScene({
   let turnTarget = null;
   let controls = null;
   let time = 0;
+  let trip = null;
+  const ON_BOAT = new THREE.Vector3(0, 0.15, 0);
+
+  /** Pose the boat and Ola at time t (0..1) of a travel plan that started at `startDock`. */
+  function applyTravel(plan, startDock, t) {
+    let left = t * plan.seconds;
+    let index = plan.legs.length - 1;
+    let k = 1;
+    for (let i = 0; i < plan.legs.length; i++) {
+      const legSeconds = plan.legs[i].seconds;
+      if (left <= legSeconds || i === plan.legs.length - 1) {
+        index = i;
+        k = legSeconds > 0 ? Math.min(1, left / legSeconds) : 1;
+        break;
+      }
+      left -= legSeconds;
+    }
+    const leg = plan.legs[index];
+    const sailIndex = plan.legs.findIndex((l) => l.type === 'sail');
+
+    if (leg.type === 'sail') {
+      const { position, heading } = pointOnPath(leg.path, easeInOut(k));
+      boat.position.copy(position);
+      boat.rotation.y = heading;
+      boatY = position.y;
+    } else {
+      parkBoat(sailIndex !== -1 && index > sailIndex ? plan.dock : startDock);
+    }
+
+    if (t >= 1) {
+      guide.position.copy(plan.legs.at(-1).to);
+      guide.visible = true;
+      flyer.visible = false;
+    } else if (leg.type === 'fly') {
+      flyer.position.copy(flyArc(leg.from, leg.to, easeInOut(k)));
+      flyer.rotation.y = Math.atan2(leg.to.x - leg.from.x, leg.to.z - leg.from.z);
+      flyer.visible = true;
+      guide.visible = false;
+    } else {
+      guide.position.copy(boat.position).add(ON_BOAT);
+      guide.visible = true;
+      flyer.visible = false;
+    }
+  }
 
   function anchors(size) {
     world.updateMatrixWorld();
@@ -181,6 +226,30 @@ export function createScene({
       }
     },
 
+    /** Travel to a thing by the island rule. Returns the trip, or null when there is nowhere to go. */
+    travelTo(slug) {
+      const target = things[slug];
+      if (!target || !models.has(slug)) return null;
+      trip?.skip();                                  // an unfinished trip lands first, so olaAt is current
+      const plan = planTravel({ olaAt, target, things, waterways });
+      if (!plan) return null;
+      const startDock = olaAt.dock;
+      if (controls) controls.enabled = false;
+      const next = createTrip({
+        duration: plan.seconds,
+        onUpdate: (t) => {
+          applyTravel(plan, startDock, t);
+          if (t < 1) return;
+          trip = null;
+          olaAt = { dock: plan.dock, thing: slug };
+          placeOla();
+          if (controls) controls.enabled = true;
+        },
+      });
+      trip = next;
+      return next;
+    },
+
     attach(element) {
       controls = createTurntable(element, angles, {
         tiltLimit: 0,
@@ -191,6 +260,7 @@ export function createScene({
           if (slug) onPick(slug);
         },
       });
+      controls.enabled = !trip;
       return () => {
         controls?.detach();
         controls = null;
@@ -203,7 +273,8 @@ export function createScene({
 
     update(dt) {
       time += dt;
-      controls?.update(dt);
+      if (trip) trip.advance(dt);
+      else controls?.update(dt);
       if (turnTarget !== null) {
         angles.yaw += (turnTarget - angles.yaw) * (1 - Math.exp(-8 * dt));
         if (Math.abs(turnTarget - angles.yaw) < 1e-3) {
@@ -213,10 +284,11 @@ export function createScene({
       }
       world.rotation.y = angles.yaw;
       guide.rotation.y = FACE_CAMERA - angles.yaw;
-      if (!reduceMotion()) boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
+      if (!reduceMotion() && !trip) boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
     },
 
     dispose() {
+      trip?.skip();
       controls?.detach();
       disposeObject(scene);
     },

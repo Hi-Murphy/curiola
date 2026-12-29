@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { createScene, viewHeight } from '../../src/scenes/island.js';
 import { buildWaterways } from '../../src/island/waterways.js';
-import { standSpot, dockFor } from '../../src/island/travel.js';
+import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -88,5 +88,57 @@ describe('starting beside a thing', () => {
 
   it('ignores an unknown last thing', () => {
     expect(make({ at: 'castle' }).olaAt.thing).toBeNull();
+  });
+});
+
+describe('travel', () => {
+  const run = (view, seconds) => { for (let t = 0; t < seconds; t += 0.05) view.update(0.05); };
+
+  it('sails and flies to a thing, then waits there', async () => {
+    const view = make();
+    const trip = view.travelTo('volcano');
+    expect(trip).not.toBeNull();
+    run(view, 3);
+    await trip.done;
+    expect(view.olaAt).toEqual({ dock: 'river-top', thing: 'volcano' });
+    expect(view.scene.getObjectByName('Ola').position.distanceTo(standSpot(THINGS.volcano, ways))).toBeLessThan(0.01);
+    expect(view.scene.getObjectByName('Ola').visible).toBe(true);
+    expect(view.scene.getObjectByName('OlaFlying').visible).toBe(false);
+    expect(view.scene.getObjectByName('LeafBoat').position.distanceTo(ways.docks.get('river-top').boat)).toBeLessThan(0.05);
+  });
+
+  it('carries Ola on the boat while sailing', () => {
+    const view = make();
+    const plan = planTravel({ olaAt: view.olaAt, target: THINGS.volcano, things: THINGS, waterways: ways });
+    view.travelTo('volcano');
+    view.update(plan.legs[0].seconds / 2);
+    const ola = view.scene.getObjectByName('Ola');
+    expect(ola.visible).toBe(true);
+    expect(ola.position.distanceTo(view.scene.getObjectByName('LeafBoat').position)).toBeLessThan(0.3);
+  });
+
+  it('flies in the air on the last leg', () => {
+    const view = make();
+    const plan = planTravel({ olaAt: view.olaAt, target: THINGS.volcano, things: THINGS, waterways: ways });
+    view.travelTo('volcano');
+    view.update(plan.legs[0].seconds + plan.legs[1].seconds / 2);
+    const flyer = view.scene.getObjectByName('OlaFlying');
+    expect(flyer.visible).toBe(true);
+    expect(flyer.position.y).toBeGreaterThan(0.5);
+  });
+
+  it('has nowhere to go for the thing Ola is at, or an unknown thing', () => {
+    const view = make({ at: 'volcano' });
+    expect(view.travelTo('volcano')).toBeNull();
+    expect(view.travelTo('castle')).toBeNull();
+  });
+
+  it('finishes at the destination when skipped', async () => {
+    const view = make();
+    const trip = view.travelTo('ocean');
+    trip.skip();
+    await trip.done;
+    expect(view.olaAt.thing).toBe('ocean');
+    expect(view.scene.getObjectByName('Ola').position.distanceTo(standSpot(THINGS.ocean, ways))).toBeLessThan(0.01);
   });
 });
