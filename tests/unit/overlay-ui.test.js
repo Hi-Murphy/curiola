@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createBubble } from '../../src/ui/bubble.js';
+import { createAltitudeBar, altitudeFor } from '../../src/ui/altitude-bar.js';
+import { createPassport, passportSummary } from '../../src/ui/passport.js';
+import { createProgress } from '../../src/state/progress.js';
+
+describe('createBubble', () => {
+  it('says something politely, then hides after a while', () => {
+    vi.useFakeTimers();
+    const container = document.createElement('div');
+    const bubble = createBubble(container);
+    expect(bubble.element.getAttribute('role')).toBe('status');
+    bubble.say('Hi!', { seconds: 2 });
+    expect(bubble.element.textContent).toBe('Hi!');
+    expect(bubble.element.classList.contains('is-hidden')).toBe(false);
+    vi.advanceTimersByTime(2100);
+    expect(bubble.element.classList.contains('is-hidden')).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it('follows a point, or docks in the corner when there is none', () => {
+    const bubble = createBubble(document.createElement('div'));
+    bubble.place({ x: 120.4, y: 80.6, visible: true });
+    expect(bubble.element.classList.contains('docked')).toBe(false);
+    expect(bubble.element.style.transform).toContain('translate(120px, 81px)');
+    bubble.place(null);
+    expect(bubble.element.classList.contains('docked')).toBe(true);
+  });
+});
+
+describe('altitude bar', () => {
+  it('maps levels to altitudes', () => {
+    expect(altitudeFor('earth')).toBe('earth');
+    expect(altitudeFor('section')).toBe('land');
+    expect(altitudeFor('thing')).toBe('land');
+    expect(altitudeFor('list')).toBeNull();
+  });
+
+  it('marks where you are', () => {
+    const container = document.createElement('div');
+    const bar = createAltitudeBar(container);
+    bar.set('sky');
+    expect(container.querySelector('[aria-current="location"]').textContent).toContain('Sky');
+    expect(container.querySelectorAll('[aria-current]')).toHaveLength(1);
+    bar.set(null);
+    expect(bar.element.hidden).toBe(true);
+  });
+});
+
+describe('passport', () => {
+  const sections = [
+    { id: 'nature', name: 'Nature', emoji: '🌿' },
+    { id: 'animals', name: 'Animals', emoji: '🐾' },
+  ];
+  const storage = () => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
+
+  it('summarises stamps', () => {
+    expect(passportSummary(sections, ['nature'])).toEqual({
+      items: [
+        { id: 'nature', name: 'Nature', emoji: '🌿', done: true },
+        { id: 'animals', name: 'Animals', emoji: '🐾', done: false },
+      ],
+      visited: 1,
+      total: 2,
+    });
+  });
+
+  let button, panel, progress;
+  beforeEach(() => {
+    document.body.innerHTML = '<button class="passport-btn" aria-expanded="false" hidden>Passport</button><section id="passport" hidden></section><p id="outside">x</p>';
+    button = document.querySelector('.passport-btn');
+    panel = document.getElementById('passport');
+    progress = createProgress({ storage: storage() });
+    createPassport({ button, panel, sections, progress });
+  });
+
+  it('shows the pill and opens and closes the card', () => {
+    expect(button.hidden).toBe(false);
+    button.click();
+    expect(panel.hidden).toBe(false);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(panel.hidden).toBe(true);
+    button.click();
+    document.getElementById('outside').click();
+    expect(panel.hidden).toBe(true);
+  });
+
+  it('updates when a place is stamped', () => {
+    expect(panel.textContent).toContain('0 of 2 places visited');
+    progress.stamp('nature');
+    expect(panel.querySelectorAll('.stamp.done')).toHaveLength(1);
+    expect(panel.textContent).toContain('1 of 2 places visited');
+    expect(panel.textContent).toContain('Nature: visited');
+  });
+});
