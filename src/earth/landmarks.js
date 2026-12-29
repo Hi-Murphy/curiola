@@ -1,9 +1,9 @@
 // Low-poly landmark models at globe scale (Earth radius 4), standing on y = 0.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LANDMARK_KINDS, FILLER_KINDS } from './landmark-kinds.js';
 import { EARTH_RADIUS as R, LAND_HEIGHT, landWeight } from './geo.js';
 import { soften } from '../core/soften.js';
+import { mergeByMaterial } from '../core/merge.js';
 
 const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });
 const at = (mesh, x, y, z) => { mesh.position.set(x, y, z); return mesh; };
@@ -133,29 +133,6 @@ function standOn(object, dir, spin) {
   object.position.copy(dir).multiplyScalar(R + LAND_HEIGHT - 0.015);
   object.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
   object.rotateY(spin);
-}
-
-const materialKey = (m) => `${m.color.getHexString()}|${m.emissive.getHexString()}|${m.emissiveIntensity}`;
-
-/** Merge every mesh under `group` into one mesh per material, so a continent costs a few draw calls. */
-function mergeByMaterial(group) {
-  group.updateMatrixWorld(true);
-  const buckets = new Map();
-  group.traverse((object) => {
-    if (!object.isMesh) return;
-    const key = materialKey(object.material);
-    let geo = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry.clone();
-    geo.deleteAttribute('uv');
-    geo = geo.applyMatrix4(object.matrixWorld);
-    if (!buckets.has(key)) buckets.set(key, { material: object.material, geometries: [] });
-    buckets.get(key).geometries.push(geo);
-  });
-  const merged = new THREE.Group();
-  for (const { material, geometries } of buckets.values()) {
-    merged.add(new THREE.Mesh(mergeGeometries(geometries), material));
-    for (const geo of geometries) geo.dispose();
-  }
-  return merged;
 }
 
 /**
