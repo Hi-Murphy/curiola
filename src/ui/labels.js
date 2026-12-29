@@ -1,0 +1,99 @@
+// HTML labels over the 3D world (spec §15: real buttons and links, reachable by Tab).
+
+/**
+ * Push overlapping labels up so none cover another. Boxes are anchored at their
+ * bottom centre: { x, y, w, h } in pixels. Returns a y offset (≤ 0) per box.
+ */
+export function deoverlap(boxes, gap = 4) {
+  const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y - boxes[a].y);
+  const offsets = boxes.map(() => 0);
+  const placed = [];
+  for (const i of order) {
+    const b = boxes[i];
+    let rect = { left: b.x - b.w / 2, right: b.x + b.w / 2, top: b.y - b.h, bottom: b.y };
+    for (let tries = 0; tries < 6; tries++) {
+      const hit = placed.find((p) =>
+        rect.left < p.right + gap && rect.right > p.left - gap && rect.top < p.bottom + gap && rect.bottom > p.top - gap);
+      if (!hit) break;
+      const dy = rect.bottom - hit.top + gap;
+      rect = { ...rect, top: rect.top - dy, bottom: rect.bottom - dy };
+      offsets[i] -= dy;
+    }
+    placed.push(rect);
+  }
+  return offsets;
+}
+
+function makeTag(item, onSoon) {
+  let el;
+  if (item.kind === 'open') {
+    el = document.createElement('a');
+    el.href = item.href;
+  } else if (item.kind === 'soon') {
+    el = document.createElement('button');
+    el.type = 'button';
+    el.addEventListener('click', () => onSoon(item.id));
+  } else {
+    el = document.createElement('span');
+  }
+  el.className = `tag ${item.kind}`;
+  el.dataset.id = item.id;
+  el.textContent = item.text;
+  if (item.kind === 'soon') {
+    const small = document.createElement('small');
+    small.textContent = 'soon';
+    el.append(' ', small);
+  }
+  el.hidden = true;
+  return el;
+}
+
+/**
+ * Labels inside `container`. set(items) builds them ({ id, kind: open|soon|fog, text, href? });
+ * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
+ */
+export function createLabels(container, { onSoon = () => {} } = {}) {
+  const root = document.createElement('div');
+  root.className = 'tags';
+  container.append(root);
+  let entries = new Map();
+
+  return {
+    element: root,
+    set(items) {
+      root.replaceChildren();
+      entries = new Map();
+      for (const item of items) {
+        const el = makeTag(item, onSoon);
+        root.append(el);
+        entries.set(item.id, { el, w: 0, h: 0, visible: false });
+      }
+    },
+    place(points) {
+      const shown = [];
+      for (const p of points) {
+        const entry = entries.get(p.id);
+        if (!entry) continue;
+        if (entry.visible !== p.visible) {
+          entry.el.hidden = !p.visible;
+          entry.visible = p.visible;
+        }
+        if (!p.visible) continue;
+        if (!entry.w) {
+          entry.w = entry.el.offsetWidth;
+          entry.h = entry.el.offsetHeight;
+        }
+        shown.push({ entry, x: p.x, y: p.y });
+      }
+      const offsets = deoverlap(shown.map(({ entry, x, y }) => ({ x, y, w: entry.w, h: entry.h })));
+      shown.forEach(({ entry, x, y }, i) => {
+        const left = Math.round(x - entry.w / 2);
+        const top = Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i]);
+        entry.el.style.transform = `translate(${left}px, ${top}px)`;
+      });
+    },
+    glow(id, on = true) {
+      entries.get(id)?.el.classList.toggle('glow', on);
+    },
+  };
+}
