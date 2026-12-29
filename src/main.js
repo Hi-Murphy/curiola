@@ -7,7 +7,7 @@ import { loadScene } from './scenes/index.js';
 import { SECTIONS, THINGS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
-import { createDirector } from './app/director.js';
+import { createDirector, sceneKey } from './app/director.js';
 import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND } from './app/greeting.js';
 import { activeQuest, questProgress, recordVisit, islandFeather } from './app/quests.js';
 import { skyLine } from './island/sky.js';
@@ -67,7 +67,7 @@ async function boot() {
   const fallBack = () => {
     root.classList.replace('webgl', 'no-webgl');
     director?.stop();
-    thingPage.dropStage();
+    thingPage.dropStage({ lost: true });
     stage?.destroy();
     stage = null;
     root.dataset.scene = 'none';
@@ -246,7 +246,8 @@ async function boot() {
   router.start();
 
   await director?.show(route);
-  arrive(route, { firstLoad: true, visit });
+  // A page change during boot has already arrived by itself.
+  if (sceneKey(routeOf(document.body)) === sceneKey(route)) arrive(route, { firstLoad: true, visit });
 }
 
 boot();

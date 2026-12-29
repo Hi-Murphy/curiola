@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const SHORT_HOP = 2.6;          // things closer than this: Ola just flies
-export const MAX_TRIP_SECONDS = 2.4;    // plus the 0.6 s zoom: within the 3 s trip rule
+export const MAX_TRIP_SECONDS = 2.15;   // plus the 0.6 s zoom and the 0.25 s cover: within the 3 s trip rule
 const SAIL_SPEED = 3.4;                // units per second
 const FLY_SPEED = 2.8;
 const MIN_LEG = 0.45;                  // seconds; very short legs still read as a move
@@ -22,7 +22,7 @@ export function dockFor(thing, waterways) {
   return best.dock;
 }
 
-/** Where Ola stands when she visits a thing. */
+/** Where Ola stands when visiting a thing. */
 export function standSpot(thing, waterways) {
   const { island } = thing;
   if (island.stand) return flat(island.stand.x, island.stand.z);

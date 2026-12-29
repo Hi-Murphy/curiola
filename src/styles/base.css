@@ -186,6 +186,9 @@ html[data-trip] .tag { pointer-events: none; }
 }
 .alt li { width: 72px; padding: 6px 0; border-radius: 12px; text-align: center; font-size: 12px; font-weight: 800; color: var(--ink2); }
 .alt li[aria-current] { background: var(--coral-strong); color: #fff; }
+/* on a thing page the bar would sit on Ola and the thing: dock it at the top right */
+body[data-level="thing"] .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
+body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 @media (max-width: 899px) {
   .bubble.docked { top: 64px; max-width: calc(100% - 150px); }
   .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
@@ -320,7 +323,7 @@ html[data-trip] .tag { pointer-events: none; }
   color: var(--ink); background: var(--cream); box-shadow: 0 4px 0 rgba(43, 58, 85, 0.18); cursor: pointer;
 }
 .ctl:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(43, 58, 85, 0.18); }
-.ctl:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.ctl:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .ctl.toy { font-size: 20px; padding: 12px 26px; color: #fff; background: var(--coral-strong); box-shadow: 0 5px 0 #7d3a21; }
 .ctl[aria-pressed="true"] { color: #fff; background: var(--ink); }
 .meter { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; justify-items: center; gap: 6px; }

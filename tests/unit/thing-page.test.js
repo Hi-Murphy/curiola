@@ -169,6 +169,19 @@ describe('createThingPage (stage)', () => {
     expect(progress.hasFeather('quiz:volcano')).toBe(true);
   });
 
+  it('dropStage({ lost }) hides a sticker line that asks to play, but keeps an earned one', () => {
+    const line = () => panel().querySelector('[data-sticker]');
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.dropStage();
+    expect(line().hidden).toBe(false);               // a normal page change leaves it alone
+    stagePage.dropStage({ lost: true });
+    expect(line().hidden).toBe(true);
+    progress.addSticker('volcano');
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.dropStage({ lost: true });
+    expect(line().hidden).toBe(false);
+  });
+
   it('hides Spin with reduced motion', () => {
     reduced = true;
     stagePage.enter(VOLCANO, fakeView());

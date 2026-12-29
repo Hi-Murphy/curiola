@@ -129,11 +129,12 @@ export function createDirector({
   }
 
   async function travelOnIsland(to, swap, stale) {
+    const loading = build(to);   // start early so the load hides behind the trip
     await play(current.view.travelTo(to.slug), 'travel');
-    if (stale()) return;
+    if (stale()) return discard(await loading);
     await play(current.view.zoomTo?.(to.slug), 'travel');
-    if (stale()) return;
-    await fade(to, swap, stale);
+    if (stale()) return discard(await loading);
+    await fade(to, swap, stale, loading);
   }
 
   /** Thing → its island: the island starts zoomed on the thing, then zooms out. */
@@ -149,12 +150,13 @@ export function createDirector({
     await play(result.view?.zoomOut?.(from.slug), 'back');
   }
 
-  async function fade(to, swap, stale) {
+  async function fade(to, swap, stale, loading = null) {
     if (sceneKey(to) === current.key) {
+      if (loading) loading.then(discard);
       current.view?.reset?.();
       return fadeSwap(doc, swap);
     }
-    const loading = build(to);
+    loading ??= build(to);
     await Promise.all([setCover(true), fadeSwap(doc, swap)]);
     const result = await loading;
     if (stale()) return discard(result);

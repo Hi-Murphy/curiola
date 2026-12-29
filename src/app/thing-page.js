@@ -53,9 +53,16 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       doc.body.dataset.mode = 'play';
       view.setMode('play');
     },
-    /** The old stage is gone (a page change): drop the scene and its buttons, keep the quiz wired. */
-    dropStage() {
+    /**
+     * The old stage is gone (a page change, or `lost`: WebGL died): drop the scene and its buttons,
+     * keep the quiz wired. After a loss the sticker line must not ask to play, unless it is earned.
+     */
+    dropStage({ lost = false } = {}) {
       view = null;
+      if (lost) {
+        const box = panel()?.querySelector('[data-sticker]');
+        if (box) box.hidden = !box.classList.contains('earned');
+      }
       controls?.hide();
       delete doc.body.dataset.mode;
     },

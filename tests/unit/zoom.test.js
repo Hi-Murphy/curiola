@@ -22,7 +22,7 @@ describe('zoomFrame', () => {
   });
 
   it('keeps travel plus zoom within the 3 s trip rule', () => {
-    expect(MAX_TRIP_SECONDS + ZOOM_SECONDS).toBeLessThanOrEqual(3);
+    expect(MAX_TRIP_SECONDS + ZOOM_SECONDS + 0.25).toBeLessThanOrEqual(3);
   });
 });
 

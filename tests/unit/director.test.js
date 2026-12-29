@@ -106,6 +106,40 @@ describe('createDirector', () => {
     expect(root().dataset.scene).toBe('section');
   });
 
+  it('starts building the thing scene before the island trip ends', async () => {
+    const trip = fakeTrip();
+    const d = make();
+    await d.show(NATURE);
+    built[0].travelTo = vi.fn(() => trip);
+    const going = d.travel(NATURE, VOLCANO, vi.fn());
+    await Promise.resolve();
+    expect(loadScene).toHaveBeenCalledWith('thing', VOLCANO);
+    expect(root().dataset.trip).toBe('travel');      // the trip is still running
+    trip.finish();
+    await going;
+    expect(root().dataset.scene).toBe('thing');
+  });
+
+  it('skips the zoom-out and swaps each page once when the page changes mid-back', async () => {
+    const zoom = fakeTrip();
+    const swapBack = vi.fn();
+    const swapAway = vi.fn();
+    const d = make();
+    await d.show(VOLCANO);
+    loadScene.mockImplementation(async (level) => (opts) => {
+      const view = makeView(level, opts);
+      view.zoomOut = vi.fn(() => zoom);
+      return view;
+    });
+    const back = d.travel(VOLCANO, NATURE, swapBack);
+    await vi.waitFor(() => expect(root().dataset.trip).toBe('back'));
+    const away = d.travel(NATURE, EARTH, swapAway);
+    await Promise.all([back, away]);
+    expect(zoom.skip).toHaveBeenCalled();
+    expect(swapBack).toHaveBeenCalledOnce();
+    expect(swapAway).toHaveBeenCalledOnce();
+  });
+
   it('dives from Earth into a section', async () => {
     const swap = vi.fn();
     const onScene = vi.fn();
