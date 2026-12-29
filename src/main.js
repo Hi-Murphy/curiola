@@ -136,7 +136,7 @@ async function boot() {
     transition: (swap, trip) => {
       bubble.hide();
       const thing = trip.to.level === 'thing' ? THINGS[trip.to.slug] : null;
-      if (director && thing && trip.from.level === 'section' && !reduceMotion()) bubble.say(travelText(thing), { seconds: 3 });
+      if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
     onRoute: (route) => arrive(route),

@@ -71,6 +71,21 @@ describe('island scene', () => {
     expect(turning.scene.getObjectByName('Island').rotation.y).toBeCloseTo(-Math.PI / 2, 3);
   });
 
+  it('lets go of a button turn when the user drags', () => {
+    const dragging = make();
+    const el = Object.assign(new EventTarget(), { getBoundingClientRect: () => RECT, setPointerCapture() {} });
+    dragging.attach(el);
+    const fire = (type, clientX) => el.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY: 0 }));
+    dragging.rotateBy(90);
+    dragging.update(0.016);
+    expect(dragging.turning).toBe(true);
+    fire('pointerdown', 100);
+    fire('pointermove', 160);
+    fire('pointerup', 160);
+    dragging.update(0.016);
+    expect(dragging.turning).toBe(false);
+  });
+
   it('fits narrow screens', () => {
     const narrow = make();
     narrow.resize(400, 800);

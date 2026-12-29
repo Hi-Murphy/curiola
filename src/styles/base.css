@@ -158,7 +158,7 @@ html[data-trip] .tag { pointer-events: none; }
 .alt li { width: 72px; padding: 6px 0; border-radius: 12px; text-align: center; font-size: 12px; font-weight: 800; color: var(--ink2); }
 .alt li[aria-current] { background: var(--coral-strong); color: #fff; }
 @media (max-width: 899px) {
-  .bubble.docked { top: 64px; }
+  .bubble.docked { top: 64px; max-width: calc(100% - 150px); }
   .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
   .alt li { width: auto; padding: 4px 8px; }
   /* phones: icons only; the words stay for screen readers */

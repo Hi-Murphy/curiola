@@ -103,7 +103,7 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {} 
       });
       const offsets = deoverlap(shown.map(({ entry, y }, i) => ({ x: lefts[i] + entry.w / 2, y, w: entry.w, h: entry.h })));
       shown.forEach(({ entry, y }, i) => {
-        const top = Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i]);
+        const top = Math.max(4, Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i]));
         entry.el.style.transform = `translate(${lefts[i]}px, ${top}px)`;
       });
     },

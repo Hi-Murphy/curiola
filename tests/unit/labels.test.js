@@ -118,6 +118,12 @@ describe('createLabels', () => {
     expect(tag('animals').style.transform).toBe('translate(196px, 98px)');
   });
 
+  it('keeps labels inside the stage at the top too', () => {
+    Object.defineProperty(tag('nature'), 'offsetHeight', { value: 30 });
+    labels.place([{ id: 'nature', x: 100, y: 20, visible: true }]);
+    expect(tag('nature').style.transform).toBe('translate(100px, 4px)');
+  });
+
   it('tells the app when a soon place is pressed', () => {
     tag('animals').click();
     expect(onSoon).toHaveBeenCalledWith('animals');

@@ -1,15 +1,18 @@
 // The Nature island's layout rules, checked against the real data and models.
 import { describe, it, expect } from 'vitest';
+import { resolve } from 'node:path';
 import * as THREE from 'three';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { standSpot } from '../../src/island/travel.js';
 import { thingModel } from '../../src/island/models.js';
 import { islandRadius } from '../../src/island/shape.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
+import { loadContent } from '../../src/content/load.js';
 
 const layout = SECTIONS.nature.island;
 const ways = buildWaterways(layout);
 const things = SECTIONS.nature.things.map((slug) => THINGS[slug]);
+const full = loadContent(resolve('content')).things;   // the browser copy has no quiz
 const docks = [...ways.docks.values()];
 const EDGE = 6.75;
 
@@ -94,6 +97,6 @@ describe('Nature island layout', () => {
   });
 
   it('mixes up where the right quiz answer is', () => {
-    expect(new Set(things.map((t) => t.quiz.answer)).size).toBeGreaterThan(1);
+    expect(new Set(things.map((t) => full[t.slug].quiz.answer)).size).toBeGreaterThan(1);
   });
 });

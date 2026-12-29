@@ -138,6 +138,7 @@ export function createScene({
 
   const angles = { yaw: 0, tilt: 0 };
   let turnTarget = null;
+  let easedYaw = 0;                                  // yaw after the last frame's easing
   let controls = null;
   let time = 0;
   let trip = null;
@@ -216,6 +217,8 @@ export function createScene({
     /** Compass heading in degrees: how far the island has turned clockwise. */
     get heading() { return THREE.MathUtils.radToDeg(-angles.yaw); },
     get olaAt() { return { ...olaAt }; },
+    /** True while a button turn is still easing. */
+    get turning() { return turnTarget !== null; },
 
     /** Turn the island by `degrees` (clockwise seen from above), eased. */
     rotateBy(degrees) {
@@ -273,6 +276,7 @@ export function createScene({
 
     update(dt) {
       time += dt;
+      if (turnTarget !== null && angles.yaw !== easedYaw) turnTarget = null;   // the user dragged: let go of the turn
       if (trip) trip.advance(dt);
       else controls?.update(dt);
       if (turnTarget !== null) {
@@ -282,6 +286,7 @@ export function createScene({
           turnTarget = null;
         }
       }
+      easedYaw = angles.yaw;
       world.rotation.y = angles.yaw;
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       if (!reduceMotion() && !trip) boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
