@@ -33,7 +33,10 @@ async function boot() {
   const overlay = document.getElementById('overlay');
   const bubble = createBubble(overlay);
   const altitude = createAltitudeBar(overlay);
-  const labels = createLabels(overlay, { onSoon: (id) => bubble.say(soonText(SECTIONS[id])) });
+  const labels = createLabels(overlay, {
+    onSoon: (id) => bubble.say(soonText(SECTIONS[id])),
+    onFocus: (id) => director?.view?.focusPlace?.(id),
+  });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -93,7 +96,7 @@ async function boot() {
     });
   }
 
-  async function arrive(route) {
+  async function arrive(route, { firstLoad = false } = {}) {
     sayIt.reveal();
     if (route.level === 'section') {
       progress.stamp(route.section);
@@ -104,7 +107,7 @@ async function boot() {
       return;
     }
     const hello = earthGreeting(progress, sections);
-    if (hello.intro) await director?.intro();
+    if (hello.intro && firstLoad) await director?.intro();
     if (hello.glow) labels.glow(hello.glow);
     bubble.say(hello.text);
   }
@@ -115,13 +118,13 @@ async function boot() {
       bubble.hide();
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
-    onRoute: arrive,
+    onRoute: (route) => arrive(route),
   });
   router.start();
 
   const route = routeOf(document.body);
   await director?.show(route);
-  arrive(route);
+  arrive(route, { firstLoad: true });
 }
 
 boot();

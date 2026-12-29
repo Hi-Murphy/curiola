@@ -8,7 +8,7 @@ import { addFlatten } from '../earth/flatten.js';
 import { createClouds } from '../earth/clouds.js';
 import { createSpace } from '../earth/space.js';
 import { createTurntable, TILT_LIMIT } from '../earth/controls.js';
-import { EARTH_RADIUS as R, placeAt, faceAngles, orbitDistance } from '../earth/geo.js';
+import { EARTH_RADIUS as R, placeAt, faceAngles, orbitDistance, shortestAngle } from '../earth/geo.js';
 import { diveFrame, introFrame, orbitCamera, DIVE_SECONDS, INTRO_SECONDS } from '../transitions/dive.js';
 import { createTrip } from '../core/trip.js';
 import { seeded } from '../core/random.js';
@@ -90,6 +90,7 @@ export function createScene({
   let trip = null;
   let controls = null;
   let dived = false;
+  let target = null;    // angles to turn to while a label has keyboard focus
   let time = 0;
 
   function applyCamera({ position, target, fov }) {
@@ -126,6 +127,7 @@ export function createScene({
 
   function run(next, onDone) {
     skipTrip();
+    target = null;
     trip = next;
     if (controls) controls.enabled = false;
     next.done.then(() => {
@@ -219,6 +221,18 @@ export function createScene({
       };
     },
 
+    /** A label got keyboard focus (or null: it lost it). Turn Earth so the place faces us and stop the idle spin. */
+    focusPlace(id) {
+      const place = placeFor(id);
+      if (place) {
+        const face = faceAngles(place.center);
+        target = { yaw: face.yaw, tilt: THREE.MathUtils.clamp(face.tilt, -TILT_LIMIT, TILT_LIMIT) };
+      } else {
+        target = null;
+      }
+      controls?.hold(id != null);
+    },
+
     /** Fly down into a place. Returns the trip, or null when the place is not on Earth. */
     dive(id) {
       const place = placeFor(id);
@@ -267,6 +281,7 @@ export function createScene({
     /** Back to orbit at once, with labels and controls (a dive was cut short by another page change). */
     reset() {
       skipTrip();
+      target = null;
       trip = null;
       const here = { yaw: angles.yaw, tilt: THREE.MathUtils.clamp(angles.tilt, -TILT_LIMIT, TILT_LIMIT) };
       applyDive(diveFrame(0, { from: here, to: here, distance, aspect }));
@@ -285,7 +300,14 @@ export function createScene({
     update(dt) {
       time += dt;
       if (trip) trip.advance(dt);
-      else controls?.update(dt);
+      else {
+        controls?.update(dt);
+        if (target) {
+          const k = reduceMotion() ? 1 : 1 - Math.exp(-6 * dt);
+          angles.yaw += (shortestAngle(angles.yaw, target.yaw) - angles.yaw) * k;
+          angles.tilt += (target.tilt - angles.tilt) * k;
+        }
+      }
       globe.group.rotation.set(angles.tilt, angles.yaw, 0);
       if (reduceMotion()) return;
       clouds.update(dt);

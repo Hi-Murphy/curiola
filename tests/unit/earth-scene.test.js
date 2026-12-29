@@ -87,6 +87,19 @@ describe('Earth scene', () => {
   });
 });
 
+describe('focusPlace', () => {
+  it('turns the globe so a focused place faces the viewer', () => {
+    const view = make();
+    view.focusPlace('animals');
+    run(view, 3);
+    const animals = view.anchors(SIZE).find((p) => p.id === 'animals');
+    expect(animals.visible).toBe(true);
+    expect(animals.x).toBeGreaterThan(SIZE.width / 3);
+    expect(animals.x).toBeLessThan((SIZE.width * 2) / 3);
+    view.focusPlace(null);
+  });
+});
+
 describe('Earth trips', () => {
   it('dives into a place: the land unrolls and Ola flies', async () => {
     const view = make();

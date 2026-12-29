@@ -33,6 +33,7 @@ export function createTurntable(element, state, {
   let clock = 0;
   let lastZoom = -Infinity;
   let enabled = true;
+  let held = false;
 
   const distance = () => {
     const [a, b] = [...pointers.values()];
@@ -114,13 +115,19 @@ export function createTurntable(element, state, {
     update(dt) {
       clock += dt;
       if (!enabled) return;
-      idle += dt;
+      if (held) idle = 0;
+      else idle += dt;
       if (Math.abs(velocity) > 1e-4) {
         state.yaw += velocity * dt;
         velocity *= Math.exp(-4 * dt);
       } else if (idle > IDLE_BEFORE_SPIN && !reduceMotion()) {
         state.yaw += idleSpin * dt;
       }
+    },
+    /** While held (a label has keyboard focus), the globe does not spin by itself. */
+    hold(on) {
+      held = on;
+      idle = 0;
     },
     get enabled() { return enabled; },
     set enabled(value) {

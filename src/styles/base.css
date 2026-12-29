@@ -117,7 +117,10 @@ html[data-trip] .tag { pointer-events: none; }
   border: 0; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 800; white-space: nowrap;
   text-decoration: none; color: var(--ink); background: var(--tag-bg);
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18); cursor: pointer; will-change: transform;
+  transition: opacity 150ms ease;
 }
+.tag.away { opacity: 0; pointer-events: none; }
+.tag.away:focus-visible, .tag.away:focus { opacity: 1; }
 .tag::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--tag-bg); border-bottom: 0; }
 .tag.open { --tag-bg: var(--leaf-strong); color: #fff; font-size: 17px; }
 .tag.soon { --tag-bg: rgba(255, 253, 248, 0.92); color: var(--ink2); }
@@ -172,5 +175,6 @@ html[data-trip] .tag { pointer-events: none; }
 .cover.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .cover { transition-duration: 150ms; }
+  .tag { transition: none; }
   .tag.glow { animation: none; box-shadow: 0 0 0 4px rgba(244, 196, 85, 0.6); }
 }

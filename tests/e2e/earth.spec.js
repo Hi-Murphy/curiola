@@ -97,3 +97,19 @@ test('without WebGL, Earth is a plain page with a picture and links', async ({ p
   await expect(page.locator('#panel').getByRole('link', { name: /Nature/ })).toBeVisible();
   await expect(page.locator('.tags .tag')).toHaveCount(0);
 });
+
+test('every place on Earth can be reached with Tab', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('');
+  await expect(natureTag(page)).toBeVisible();
+  const seen = new Set();
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press('Tab');
+    const id = await page.evaluate(() => document.activeElement?.dataset?.id);
+    if (id) seen.add(id);
+  }
+  for (const id of ['nature', 'animals', 'city', 'home', 'moon', 'station']) expect([...seen], id).toContain(id);
+
+  await page.locator('.tags [data-id="city"]').focus();
+  await expect(page.locator('.tags [data-id="city"]')).not.toHaveClass(/away/, { timeout: 3000 });
+});

@@ -22,7 +22,7 @@ describe('deoverlap', () => {
 });
 
 describe('createLabels', () => {
-  let container, onSoon, labels;
+  let container, onSoon, onFocus, labels;
   const ITEMS = [
     { id: 'nature', kind: 'open', text: '🌿 Nature', href: '/curiola/nature/' },
     { id: 'animals', kind: 'soon', text: '🐾 Animals' },
@@ -32,7 +32,8 @@ describe('createLabels', () => {
   beforeEach(() => {
     container = document.createElement('div');
     onSoon = vi.fn();
-    labels = createLabels(container, { onSoon });
+    onFocus = vi.fn();
+    labels = createLabels(container, { onSoon, onFocus });
     labels.set(ITEMS);
   });
 
@@ -41,18 +42,45 @@ describe('createLabels', () => {
   it('makes a link for open places, a button for soon places and text for fog', () => {
     expect(tag('nature').tagName).toBe('A');
     expect(tag('nature').getAttribute('href')).toBe('/curiola/nature/');
-    expect(tag('nature').className).toBe('tag open');
+    expect(tag('nature').className).toBe('tag open away');
     expect(tag('animals').tagName).toBe('BUTTON');
     expect(tag('animals').textContent).toBe('🐾 Animals soon');
     expect(tag('wild-east').tagName).toBe('SPAN');
   });
 
-  it('starts hidden and shows labels that are on the visible side', () => {
-    expect(tag('nature').hidden).toBe(true);
+  const away = (id) => tag(id).classList.contains('away');
+
+  it('starts away and shows labels that are on the visible side', () => {
+    expect(away('nature')).toBe(true);
     labels.place([{ id: 'nature', x: 200, y: 150, visible: true }, { id: 'animals', x: 0, y: 0, visible: false }]);
-    expect(tag('nature').hidden).toBe(false);
+    expect(away('nature')).toBe(false);
     expect(tag('nature').style.transform).toBe('translate(200px, 150px)');
-    expect(tag('animals').hidden).toBe(true);
+    expect(away('animals')).toBe(true);
+    expect(tag('animals').hidden).toBe(false);   // still focusable
+  });
+
+  it('never marks the focused label as away', () => {
+    document.body.append(container);
+    labels.place([{ id: 'animals', x: 100, y: 100, visible: true }]);
+    tag('animals').focus();
+    labels.place([{ id: 'animals', x: 0, y: 0, visible: false }]);
+    expect(away('animals')).toBe(false);
+    tag('animals').blur();
+    labels.place([{ id: 'animals', x: 0, y: 0, visible: false }]);
+    expect(away('animals')).toBe(true);
+    container.remove();
+  });
+
+  it('reports which label has keyboard focus', () => {
+    document.body.append(container);
+    tag('nature').focus();
+    expect(onFocus).toHaveBeenLastCalledWith('nature');
+    tag('nature').blur();
+    expect(onFocus).toHaveBeenLastCalledWith(null);
+    onFocus.mockClear();
+    tag('wild-east').dispatchEvent(new Event('focus'));
+    expect(onFocus).not.toHaveBeenCalled();
+    container.remove();
   });
 
   it('keeps labels inside the stage', () => {

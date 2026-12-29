@@ -132,6 +132,15 @@ describe('createRouter', () => {
     expect(fetchPage).not.toHaveBeenCalled();
   });
 
+  it('falls back to a full page load when the transition never swaps the page', async () => {
+    const assign = vi.fn();
+    const onRoute = vi.fn();
+    const r = makeRouter({ transition: async () => {}, assign, onRoute });
+    await r.navigate('/curiola/nature/');
+    expect(assign).toHaveBeenCalledWith('/curiola/nature/');
+    expect(onRoute).not.toHaveBeenCalled();
+  });
+
   it('falls back to a full page load when fetching fails', async () => {
     const assign = vi.fn();
     const r = makeRouter({ fetchPage: vi.fn(async () => { throw new Error('offline'); }), assign });

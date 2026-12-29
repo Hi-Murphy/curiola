@@ -94,6 +94,7 @@ export function createRouter({
         current = pageKey(win.location);
       }, trip);
       if (latest !== ticket) return;
+      if (!route) throw new Error('The page change never ran');
       doc.getElementById('panel')?.focus({ preventScroll: true });
       onRoute(route);
     } catch {

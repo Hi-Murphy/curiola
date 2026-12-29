@@ -93,6 +93,17 @@ describe('createTurntable', () => {
     expect(still.yaw).toBe(0);
   });
 
+  it('does not spin while held, and starts the idle count again when released', () => {
+    controls.hold(true);
+    controls.update(20);
+    expect(state.yaw).toBe(0);
+    controls.hold(false);
+    controls.update(4.9);
+    expect(state.yaw).toBe(0);
+    controls.update(0.2);
+    expect(state.yaw).toBeGreaterThan(0);
+  });
+
   it('zooms in on scroll up, at most once per 0.8 s', () => {
     const wheel = fire(el, 'wheel', { deltaY: -100, clientX: 50, clientY: 60 });
     fire(el, 'wheel', { deltaY: -100, clientX: 50, clientY: 60 });

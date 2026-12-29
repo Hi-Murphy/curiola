@@ -24,7 +24,7 @@ export function deoverlap(boxes, gap = 4) {
   return offsets;
 }
 
-function makeTag(item, onSoon) {
+function makeTag(item, onSoon, onFocus) {
   let el;
   if (item.kind === 'open') {
     el = document.createElement('a');
@@ -44,15 +44,21 @@ function makeTag(item, onSoon) {
     small.textContent = 'soon';
     el.append(' ', small);
   }
-  el.hidden = true;
+  el.classList.add('away');
+  if (item.kind !== 'fog') {
+    el.addEventListener('focus', () => onFocus(item.id));
+    el.addEventListener('blur', () => onFocus(null));
+  }
   return el;
 }
 
 /**
  * Labels inside `container`. set(items) builds them ({ id, kind: open|soon|fog, text, href? });
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
+ * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
+ * the focused label is never away. onFocus(id) fires when a label gets focus, onFocus(null) when it loses it.
  */
-export function createLabels(container, { onSoon = () => {} } = {}) {
+export function createLabels(container, { onSoon = () => {}, onFocus = () => {} } = {}) {
   const root = document.createElement('div');
   root.className = 'tags';
   container.append(root);
@@ -64,9 +70,9 @@ export function createLabels(container, { onSoon = () => {} } = {}) {
       root.replaceChildren();
       entries = new Map();
       for (const item of items) {
-        const el = makeTag(item, onSoon);
+        const el = makeTag(item, onSoon, onFocus);
         root.append(el);
-        entries.set(item.id, { el, w: 0, h: 0, visible: false });
+        entries.set(item.id, { el, w: 0, h: 0, away: true });
       }
     },
     place(points) {
@@ -74,9 +80,10 @@ export function createLabels(container, { onSoon = () => {} } = {}) {
       for (const p of points) {
         const entry = entries.get(p.id);
         if (!entry) continue;
-        if (entry.visible !== p.visible) {
-          entry.el.hidden = !p.visible;
-          entry.visible = p.visible;
+        const away = !p.visible && document.activeElement !== entry.el;
+        if (entry.away !== away) {
+          entry.el.classList.toggle('away', away);
+          entry.away = away;
         }
         if (!p.visible) continue;
         if (!entry.w) {
