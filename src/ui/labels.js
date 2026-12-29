@@ -55,8 +55,13 @@ function makeTag(item, onSoon, onFocus, onFeather) {
   }
   el.classList.add('away');
   if (item.kind !== 'fog') {
-    el.addEventListener('focus', () => onFocus(item.id));
-    el.addEventListener('blur', () => onFocus(null));
+    // A press focuses the label too, but turning the world then would slide it out from
+    // under the pointer and lose the click. Only keyboard focus turns the world.
+    let pressed = false;
+    el.addEventListener('pointerdown', () => { pressed = true; });
+    el.addEventListener('click', () => { pressed = false; });
+    el.addEventListener('focus', () => { if (!pressed) onFocus(item.id); });
+    el.addEventListener('blur', () => { pressed = false; onFocus(null); });
   }
   return el;
 }

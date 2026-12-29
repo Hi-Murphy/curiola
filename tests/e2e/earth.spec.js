@@ -34,6 +34,13 @@ test('tapping Nature dives into it, and Back rises to Earth', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore the world with Ola');
 });
 
+test('a slow tap on a place dives on the first try', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('');
+  await natureTag(page).click({ delay: 300 });   // held like a child's tap: Earth must not turn away under it
+  await expect(page).toHaveURL(/\/curiola\/nature\/$/);
+});
+
 test('a key press skips the trip', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('');
