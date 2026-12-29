@@ -140,6 +140,7 @@ const WING_POSES = {
 function placeWing(side, poseName) {
   const p = WING_POSES[poseName];
   const w = group([side * p.pos[0], p.pos[1], p.pos[2]]);
+  w.name = side > 0 ? 'WingR' : 'WingL';
   w.rotation.order = p.order || 'XYZ';
   w.rotation.set(p.rot[0], side * p.rot[1], side * p.rot[2]);
   w.add(wing(-side));
@@ -160,6 +161,7 @@ function buildOla({ pose = 'idle' } = {}) {
   const eyeMat = eyeMaterial(pose === 'rest');
   EYES.forEach((e) => {
     const eye = mesh(new THREE.SphereGeometry(0.265, 64, 48), eyeMat);
+    eye.name = 'Eye';
     eye.position.copy(e).multiplyScalar(0.9);
     eye.scale.set(1, 1, pose === 'rest' ? 0.22 : 0.42);
     eye.lookAt(eye.position.clone().add(e.clone().multiplyScalar(0.75).add(new THREE.Vector3(0, 0, 0.25)).normalize()));
@@ -176,12 +178,15 @@ function buildOla({ pose = 'idle' } = {}) {
 
 export const OLA_POSES = Object.freeze(['idle', 'wave', 'fly', 'rest']);
 
-/** Build Ola in one of the approved poses. */
+/** Build Ola in one of the approved poses. Everything sits in an inner `OlaRig` group, so motion can squash it from the feet. */
 export function createOla({ pose = 'idle' } = {}) {
   if (!OLA_POSES.includes(pose)) {
     throw new Error(`Unknown Ola pose "${pose}". Use one of: ${OLA_POSES.join(', ')}`);
   }
-  const ola = buildOla({ pose });
+  const rig = buildOla({ pose });
+  rig.name = 'OlaRig';
+  const ola = new THREE.Group();
+  ola.add(rig);
   ola.name = 'Ola';
   ola.userData.pose = pose;
   return ola;

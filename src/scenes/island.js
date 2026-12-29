@@ -10,6 +10,7 @@ import { createTrip, easeInOut, easeOut } from '../core/trip.js';
 import { createTurntable } from '../earth/controls.js';
 import { createLeafBoat } from '../actors/leaf-boat.js';
 import { createOla } from '../actors/ola.js';
+import { createOlaMotion } from '../actors/ola-motion.js';
 import { seeded } from '../core/random.js';
 import { soften } from '../core/soften.js';
 import { disposeObject } from '../core/dispose.js';
@@ -131,6 +132,8 @@ export function createScene({
     actor.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     world.add(actor);
   }
+  const olaMotions = [guide, flyer, resting].map((ola, i) => createOlaMotion(ola, { rand: seeded(21 + i) }));
+  const bounce = () => { if (!reduceMotion()) for (const m of olaMotions) m.squash(); };
 
   let olaAt = { dock: waterways.home.id, thing: null };
   if (at && models.has(at)) olaAt = { dock: dockFor(things[at], waterways).id, thing: at };
@@ -299,6 +302,7 @@ export function createScene({
 
   /** Change the sky. Feathers, Ola and new weather change at once; lights and looks ease. */
   function applySky(next, { instant = false } = {}) {
+    const wasNight = sky.time === 'night';
     sky = { weather: next.weather, time: next.time };
 
     if (sky.weather !== weatherKind) {               // time-only changes keep the particles falling
@@ -322,7 +326,10 @@ export function createScene({
       model.visible = showing.has(id);
     }
 
-    if (!trip) showStanding((guide.visible ? guide : resting).position.clone());
+    if (!trip) {
+      showStanding((guide.visible ? guide : resting).position.clone());
+      if (!instant && wasNight !== (sky.time === 'night')) bounce();   // wakes up or settles down with a bounce
+    }
   }
   applySky(startSky, { instant: true });
 
@@ -389,6 +396,7 @@ export function createScene({
           trip = null;
           olaAt = { dock: plan.dock, thing: slug };
           placeOla();
+          bounce();   // a little squash as Ola lands
           if (controls) controls.enabled = true;
         },
       });
@@ -446,6 +454,7 @@ export function createScene({
         flow.update(time);
         if (fluff) fluff.position.x = Math.sin(time * 0.15) * 0.4;
         lantern?.update(time);
+        for (const m of olaMotions) m.update(dt);
         weather?.update(dt, time);
         leaving?.effect.update(dt, time);
         if (night.group.visible) night.update(dt, time);
