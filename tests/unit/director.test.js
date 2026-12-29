@@ -29,6 +29,7 @@ beforeEach(() => {
   document.body.innerHTML = '<div class="world"></div><main id="panel"></main>';
   delete document.documentElement.dataset.scene;
   delete document.documentElement.dataset.lastTrip;
+  delete document.documentElement.dataset.arrive;
   world = document.querySelector('.world');
   built = [];
   stage = { size: () => ({ width: 800, height: 600 }), setScene: vi.fn() };
@@ -49,6 +50,9 @@ describe('tripKind', () => {
     expect(tripKind(EARTH, NATURE, { reduce: false, canDive: false })).toBe('fade');
     expect(tripKind(NATURE, VOLCANO, { reduce: false, canTravel: true })).toBe('travel');
     expect(tripKind(NATURE, VOLCANO, { reduce: true, canTravel: true })).toBe('fade');
+    expect(tripKind(VOLCANO, NATURE, { reduce: false })).toBe('back');
+    expect(tripKind(VOLCANO, NATURE, { reduce: true })).toBe('fade');
+    expect(tripKind(VOLCANO, { level: 'section', section: 'animals' }, { reduce: false })).toBe('fade');
   });
 
   it('keys scenes by level, section and slug', () => {
@@ -74,11 +78,32 @@ describe('createDirector', () => {
     const d = make();
     await d.show(NATURE);
     built[0].travelTo = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+    built[0].zoomTo = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
     await d.travel(NATURE, VOLCANO, swap);
     expect(built[0].travelTo).toHaveBeenCalledWith('volcano');
+    expect(built[0].zoomTo).toHaveBeenCalledWith('volcano');
+    expect(root().dataset.arrive).toBe('travel');
     expect(swap).toHaveBeenCalledOnce();
     expect(root().dataset.lastTrip).toBe('travel');
     expect(root().dataset.scene).toBe('thing');
+  });
+
+  it('goes back from a thing by building the island zoomed in and zooming out', async () => {
+    const swap = vi.fn();
+    const d = make();
+    await d.show(VOLCANO);
+    loadScene.mockImplementation(async (level) => (opts) => {
+      const view = makeView(level, opts);
+      view.zoomOut = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+      return view;
+    });
+    await d.travel(VOLCANO, NATURE, swap);
+    const island = built.at(-1);
+    expect(island.opts.start).toEqual({ from: 'volcano' });
+    expect(island.zoomOut).toHaveBeenCalledWith('volcano');
+    expect(swap).toHaveBeenCalledTimes(1);
+    expect(root().dataset.lastTrip).toBe('back');
+    expect(root().dataset.scene).toBe('section');
   });
 
   it('dives from Earth into a section', async () => {

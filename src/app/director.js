@@ -12,6 +12,7 @@ export function tripKind(from, to, { reduce, canDive = false, canTravel = false 
   if (from.level === 'earth' && to.level === 'section' && canDive) return 'dive';
   if (from.level === 'section' && to.level === 'earth') return 'rise';
   if (from.level === 'section' && to.level === 'thing' && canTravel) return 'travel';
+  if (from.level === 'thing' && to.level === 'section' && to.section === from.section) return 'back';
   return 'fade';
 }
 
@@ -54,7 +55,7 @@ export function createDirector({
   /** Build the scene for a route. Never throws: resolves to { view } or { error }. */
   async function build(route, extra = {}) {
     try {
-      const create = await loadScene(route.level);
+      const create = await loadScene(route.level, route);
       if (!create) return { view: null };
       const view = create({
         ...activeStage.size(),
@@ -130,7 +131,22 @@ export function createDirector({
   async function travelOnIsland(to, swap, stale) {
     await play(current.view.travelTo(to.slug), 'travel');
     if (stale()) return;
+    await play(current.view.zoomTo?.(to.slug), 'travel');
+    if (stale()) return;
     await fade(to, swap, stale);
+  }
+
+  /** Thing → its island: the island starts zoomed on the thing, then zooms out. */
+  async function back(from, to, swap, stale) {
+    await setCover(true);
+    if (stale()) return;
+    const result = await build(to, { start: { from: from.slug } });
+    if (stale()) return discard(result);
+    swap();
+    mount(to, result);
+    if (result.error) return;
+    setCover(false);
+    await play(result.view?.zoomOut?.(from.slug), 'back');
   }
 
   async function fade(to, swap, stale) {
@@ -168,8 +184,10 @@ export function createDirector({
         canDive: Boolean(current.view?.dive),
         canTravel: Boolean(current.view?.travelTo),
       });
+      root.dataset.arrive = kind;   // CSS slides the new layout in after a travel
       if (kind === 'dive') await dive(to, swap, stale);
       else if (kind === 'rise') await rise(from, to, swap, stale);
+      else if (kind === 'back') await back(from, to, swap, stale);
       else if (kind === 'travel') await travelOnIsland(to, swap, stale);
       else await fade(to, swap, stale);
       if (stale()) return;

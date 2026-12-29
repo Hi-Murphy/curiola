@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const SHORT_HOP = 2.6;          // things closer than this: Ola just flies
-export const MAX_TRIP_SECONDS = 2.8;
+export const MAX_TRIP_SECONDS = 2.4;    // plus the 0.6 s zoom: within the 3 s trip rule
 const SAIL_SPEED = 3.4;                // units per second
 const FLY_SPEED = 2.8;
 const MIN_LEG = 0.45;                  // seconds; very short legs still read as a move
@@ -48,7 +48,7 @@ function timed(legs, dock) {
 }
 
 /**
- * @param olaAt { dock, thing } — where the boat is, and the thing Ola stands at (or null: she is at the boat)
+ * @param olaAt { dock, thing } — where the boat is, and the thing Ola stands at (or null: Ola is at the boat)
  * @returns {{ legs: Array<{type:'sail', path} | {type:'fly', from, to}>, seconds, dock } | null}
  *   `dock` is where the boat ends up. null when Ola is already at the target.
  */

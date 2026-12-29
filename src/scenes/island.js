@@ -7,6 +7,7 @@ import { buildDiorama } from '../island/diorama.js';
 import { thingModel } from '../island/models.js';
 import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
 import { createTrip, easeInOut, easeOut } from '../core/trip.js';
+import { zoomFrame, ZOOM_SECONDS } from '../transitions/zoom-to-thing.js';
 import { createTurntable } from '../earth/controls.js';
 import { createLeafBoat } from '../actors/leaf-boat.js';
 import { createOla } from '../actors/ola.js';
@@ -59,6 +60,7 @@ export function createScene({
   section = 'nature',
   base = '/',
   at = null,
+  start = null,
   found = [],
   sky: startSky = DEFAULT_SKY,
   feathersFound = [],
@@ -186,8 +188,15 @@ export function createScene({
   placeOla();
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 200);
-  camera.position.set(20, 20, 20);
-  camera.lookAt(LOOK);
+  const CAMERA_OFFSET = new THREE.Vector3(20, 20, 20).sub(LOOK);   // the camera stays this far from what it looks at
+  /** Point the camera: `look` in world space, `zoom` 1 for the whole island. */
+  function aim({ zoom, look }) {
+    camera.position.copy(look).add(CAMERA_OFFSET);
+    camera.lookAt(look);
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  }
+  aim({ zoom: 1, look: LOOK });
   function frame(w, h) {
     const aspect = w / h;
     const vh = viewHeight(aspect);
@@ -195,6 +204,34 @@ export function createScene({
     camera.updateProjectionMatrix();
   }
   frame(width, height);
+  const angles = { yaw: 0, tilt: 0 };
+
+  /** The middle of a thing's resting pieces, where it is now (the island may have turned). */
+  function focusPoint(slug) {
+    world.rotation.y = angles.yaw;
+    world.updateMatrixWorld(true);
+    return restingBox(models.get(slug)).getCenter(new THREE.Vector3());
+  }
+
+  /** A zoom trip between the whole island (k = 0) and close on `slug` (k = 1). */
+  function zoomTrip(slug, toward) {
+    quietLanding = true;
+    trip?.skip();
+    quietLanding = false;
+    const to = focusPoint(slug);
+    if (controls) controls.enabled = false;
+    const next = createTrip({
+      duration: ZOOM_SECONDS,
+      onUpdate: (t) => {
+        aim(zoomFrame(toward === 'in' ? t : 1 - t, { from: LOOK, to }));
+        if (t < 1) return;
+        trip = null;
+        if (toward === 'out' && controls) controls.enabled = true;
+      },
+    });
+    trip = next;
+    return next;
+  }
 
   // Label points: just above each model, in island space (the island is not turned yet).
   world.updateMatrixWorld(true);
@@ -210,8 +247,8 @@ export function createScene({
     href: `${base}things/${t.slug}/`,
     found: found.includes(t.slug),
   }));
+  if (start?.from && models.has(start.from)) aim(zoomFrame(1, { from: LOOK, to: focusPoint(start.from) }));
 
-  const angles = { yaw: 0, tilt: 0 };
   let turnTarget = null;
   let easedYaw = 0;                                  // yaw after the last frame's easing
   let controls = null;
@@ -425,6 +462,24 @@ export function createScene({
       });
       trip = next;
       return next;
+    },
+
+    /** After travelling: zoom in on a thing (the page then swaps to it). */
+    zoomTo(slug) {
+      return models.has(slug) ? zoomTrip(slug, 'in') : null;
+    },
+
+    /** Back from a thing's page: from close on it out to the whole island. */
+    zoomOut(slug) {
+      return models.has(slug) ? zoomTrip(slug, 'out') : null;
+    },
+
+    /** The whole island in view again, with controls (a zoom was cut short). */
+    reset() {
+      trip?.skip();
+      trip = null;
+      aim({ zoom: 1, look: LOOK });
+      if (controls) controls.enabled = true;
     },
 
     attach(element) {

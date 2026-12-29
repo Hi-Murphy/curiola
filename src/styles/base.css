@@ -302,3 +302,14 @@ html[data-trip] .tag { pointer-events: none; }
   .quest-text { margin: 0; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .quest-count { white-space: nowrap; }
 }
+
+/* Island → thing: the stage slides into its column and the facts slide in (set by the director). */
+@media (min-width: 900px) {
+  html.webgl[data-arrive="travel"] body[data-level="thing"] .world { animation: stage-in 500ms ease-out both; }
+  html.webgl[data-arrive="travel"] body[data-level="thing"] #panel { animation: facts-in 500ms ease-out both; }
+}
+@keyframes stage-in { from { transform: translateX(14%) scale(1.04); } }
+@keyframes facts-in { from { opacity: 0; transform: translateX(48px); } }
+@media (prefers-reduced-motion: reduce) {
+  html.webgl[data-arrive] body[data-level="thing"] :is(.world, #panel) { animation: none; }
+}
