@@ -26,7 +26,7 @@ export function deoverlap(boxes, gap = 4) {
 
 function makeTag(item, onSoon, onFocus) {
   let el;
-  if (item.kind === 'open') {
+  if (item.kind === 'open' || item.kind === 'thing') {
     el = document.createElement('a');
     el.href = item.href;
   } else if (item.kind === 'soon') {
@@ -39,6 +39,10 @@ function makeTag(item, onSoon, onFocus) {
   el.className = `tag ${item.kind}`;
   el.dataset.id = item.id;
   el.textContent = item.text;
+  if (item.found) {
+    el.classList.add('found');
+    el.textContent = `★ ${item.text}`;
+  }
   if (item.kind === 'soon') {
     const small = document.createElement('small');
     small.textContent = 'soon';
@@ -53,7 +57,8 @@ function makeTag(item, onSoon, onFocus) {
 }
 
 /**
- * Labels inside `container`. set(items) builds them ({ id, kind: open|soon|fog, text, href? });
+ * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog, text, href?, found? });
+ * things and open places are links; a found thing gets a ★ and the `found` class.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
  * the focused label is never away. onFocus(id) fires when a label gets focus, onFocus(null) when it loses it.

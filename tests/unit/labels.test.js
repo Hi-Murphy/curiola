@@ -48,6 +48,20 @@ describe('createLabels', () => {
     expect(tag('wild-east').tagName).toBe('SPAN');
   });
 
+  it('makes thing labels into links, with a star once discovered', () => {
+    labels.set([
+      { id: 'volcano', kind: 'thing', text: '🌋 Volcano', href: '/curiola/things/volcano/', found: true },
+      { id: 'rock', kind: 'thing', text: '🪨 Rock', href: '/curiola/things/rock/', found: false },
+    ]);
+    const volcano = tag('volcano');
+    expect(volcano.tagName).toBe('A');
+    expect(volcano.getAttribute('href')).toBe('/curiola/things/volcano/');
+    expect(volcano.classList.contains('found')).toBe(true);
+    expect(volcano.textContent).toBe('★ 🌋 Volcano');
+    expect(tag('rock').classList.contains('found')).toBe(false);
+    expect(tag('rock').textContent).toBe('🪨 Rock');
+  });
+
   const away = (id) => tag(id).classList.contains('away');
 
   it('starts away and shows labels that are on the visible side', () => {
