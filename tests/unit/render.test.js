@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolve } from 'node:path';
+import { JSDOM } from 'jsdom';
 import { loadContent } from '../../src/content/load.js';
 import { listRoutes, NOT_FOUND } from '../../src/pages/routes.js';
 import { renderPage } from '../../src/pages/render.js';
@@ -90,6 +91,16 @@ describe('renderPage', () => {
     expect(html).toContain('<button type="button" class="quiz-option" data-option="1">Lava</button>');
     expect(html).toContain('<p class="quiz-note" aria-live="polite"></p>');
     expect(html).toContain('<details class="quiz-answer">');
+  });
+
+  it('keeps the thing page balanced: inside, sticker and next sit directly in the facts', () => {
+    const html = render(route('thing'));
+    const doc = new JSDOM(html).window.document;
+    expect(doc.querySelector('article.facts > details.inside')).not.toBeNull();
+    expect(doc.querySelector('article.facts > p.sticker')).not.toBeNull();
+    expect(doc.querySelector('article.facts > nav.next')).not.toBeNull();
+    expect(html.match(/<details/g).length).toBe(html.match(/<\/details>/g).length);
+    expect(html.match(/<div/g).length).toBe(html.match(/<\/div>/g).length);
   });
 
   it('marks pages that run JavaScript', () => {

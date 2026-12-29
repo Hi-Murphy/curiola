@@ -34,6 +34,13 @@ describe('createProgress', () => {
     expect(progress.get().stamps).toEqual([]);
   });
 
+  it('loads a save from before stickers with no stickers and keeps its stamps', () => {
+    const old = JSON.stringify({ v: 1, stamps: ['nature'], seen: [] });
+    const progress = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: old }) });
+    expect(progress.get().stickers).toEqual([]);
+    expect(progress.get().stamps).toEqual(['nature']);
+  });
+
   it('remembers the sky, starting with a sunny day', () => {
     const storage = fakeStorage();
     const progress = createProgress({ storage });

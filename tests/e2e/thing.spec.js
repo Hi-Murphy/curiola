@@ -14,7 +14,7 @@ test('without WebGL the quiz still works and earns a feather', async ({ page }) 
   await page.goto('things/volcano/?nowebgl');
   await page.getByText('🔍 Look inside').click();
   await page.getByRole('button', { name: 'Lava' }).click();
-  await expect(page.locator('.quiz-note')).toHaveText('Not quite. It starts with the letter M.');
+  await expect(page.locator('.quiz-note')).toHaveText('Not quite, Lava isn’t it. It starts with the letter M.');
   await page.getByRole('button', { name: 'Magma' }).click();
   await expect(page.locator('.quiz-note')).toHaveText('Yes! You earned a golden feather 🪶');
   await expect.poll(() => saved(page, 'feathers')).toContain('quiz:volcano');

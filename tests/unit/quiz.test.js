@@ -26,7 +26,7 @@ describe('wireQuiz', () => {
     const onRight = vi.fn(() => true);
     wireQuiz(root, { onRight });
     option(1).click();
-    expect(note()).toBe('Not quite. It starts with the letter M.');
+    expect(note()).toBe('Not quite, Lava isn’t it. It starts with the letter M.');
     expect(option(1).classList.contains('tried')).toBe(true);
     expect(onRight).not.toHaveBeenCalled();
     option(0).click();
@@ -37,6 +37,30 @@ describe('wireQuiz', () => {
     option(2).click();                                   // solved: further taps change nothing
     expect(note()).toBe(QUIZ_RIGHT);
     expect(onRight).toHaveBeenCalledTimes(1);
+  });
+
+  it('changes the note on a repeated wrong answer so the live region speaks again', () => {
+    wireQuiz(root, {});
+    option(1).click();
+    const first = note();
+    option(2).click();
+    expect(note()).toBe('Not quite, Sand isn’t it. It starts with the letter M.');
+    expect(note()).not.toBe(first);
+  });
+
+  it('marks the quiz ready once it is wired', () => {
+    const quiz = root.querySelector('.quiz');
+    expect(quiz.classList.contains('ready')).toBe(false);
+    wireQuiz(root, {});
+    expect(quiz.classList.contains('ready')).toBe(true);
+  });
+
+  it('tells screen readers which answer is right once solved', () => {
+    wireQuiz(root, {});
+    option(0).click();
+    for (const i of [0, 1, 2]) expect(option(i).getAttribute('aria-disabled')).toBe('true');
+    expect(option(0).querySelector('.sr-only').textContent).toBe(' (right answer)');
+    expect(option(1).querySelector('.sr-only')).toBeNull();
   });
 
   it('says so without a new feather when the feather was already earned', () => {
@@ -66,6 +90,13 @@ describe('wireQuiz', () => {
 
 describe('showSticker', () => {
   const sticker = () => root.querySelector('[data-sticker]');
+
+  it('shows the done text as text, not markup', () => {
+    root.querySelector('.facts').dataset.done = '<img src=x>';
+    showSticker(root, { earned: true });
+    expect(sticker().querySelector('img')).toBeNull();
+    expect(sticker().textContent).toContain('<img src=x>');
+  });
 
   it('shows how to earn the sticker', () => {
     showSticker(root, { earned: false });

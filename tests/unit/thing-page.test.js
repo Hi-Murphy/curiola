@@ -38,6 +38,14 @@ describe('createThingPage (facts)', () => {
     expect(panel().querySelector('.quiz').classList.contains('solved')).toBe(true);
   });
 
+  it('wires the quiz once when enter() runs twice', () => {
+    const add = vi.spyOn(progress, 'addFeather');
+    page.enter(VOLCANO, null);
+    page.enter(VOLCANO, null);
+    panel().querySelector('[data-option="0"]').click();
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+
   it('stops wiring the old page when it leaves', () => {
     page.enter(VOLCANO, null);
     page.leave();

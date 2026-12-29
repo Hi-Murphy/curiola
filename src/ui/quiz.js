@@ -15,10 +15,16 @@ export function wireQuiz(root, { solved = false, onRight = () => true } = {}) {
   const answer = Number(quiz.dataset.answer);
   const note = quiz.querySelector('.quiz-note');
   const options = [...quiz.querySelectorAll('.quiz-option')];
+  quiz.classList.add('ready');                          // the buttons work now: hide the "Show the answer" fallback
 
   function markSolved(text) {
     quiz.classList.add('solved');
-    for (const button of options) button.classList.toggle('right', Number(button.dataset.option) === answer);
+    for (const button of options) {
+      const right = Number(button.dataset.option) === answer;
+      button.classList.toggle('right', right);
+      button.setAttribute('aria-disabled', 'true');
+      if (right) button.insertAdjacentHTML('beforeend', '<span class="sr-only"> (right answer)</span>');
+    }
     note.textContent = text;
   }
   if (solved) markSolved(QUIZ_RIGHT_AGAIN);
@@ -30,7 +36,7 @@ export function wireQuiz(root, { solved = false, onRight = () => true } = {}) {
       markSolved(onRight() ? QUIZ_RIGHT : QUIZ_RIGHT_AGAIN);
     } else {
       button.classList.add('tried');
-      note.textContent = `Not quite. ${quiz.dataset.hint}`;
+      note.textContent = `Not quite, ${button.textContent.trim()} isn’t it. ${quiz.dataset.hint}`;
     }
   }
   quiz.addEventListener('click', onClick);

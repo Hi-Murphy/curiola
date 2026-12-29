@@ -62,8 +62,6 @@ export function thingView(route, content, base) {
 </div>
 </details>
 <p class="sticker" data-sticker hidden><span class="sticker-icon" aria-hidden="true">${esc(t.emoji)}</span> <span class="sticker-text">Play with the ${esc(t.name)} to earn its sticker.</span></p>
-</div>
-</details>
 ${next ? `<nav class="next" aria-label="Next to explore"><b>Next to explore:</b><ul>${next}</ul></nav>` : ''}
 <aside class="grown"><b>For grown-ups:</b> ${esc(t.grownUps)}</aside>
 <footer class="sources"><b>Sources</b><ul>${sources}</ul></footer>
