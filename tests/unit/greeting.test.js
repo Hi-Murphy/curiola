@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { earthGreeting, islandGreeting, soonText, travelText, GREETINGS, ISLAND_GREETINGS } from '../../src/app/greeting.js';
+import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND, GREETINGS, ISLAND_GREETINGS } from '../../src/app/greeting.js';
 import { createProgress } from '../../src/state/progress.js';
 
 const sections = [
@@ -40,5 +40,12 @@ describe('islandGreeting', () => {
     expect(ISLAND_GREETINGS.first).toBe('Tap anything you want to explore.');
     expect(ISLAND_GREETINGS.back).toBe('Where to next?');
     expect(travelText({ name: 'Crystal' })).toBe('Wheee! To the Crystal!');
+  });
+});
+
+describe('feather lines', () => {
+  it('celebrates quests and found feathers', () => {
+    expect(QUEST_DONE).toBe('Quest done! You earned a golden feather 🪶');
+    expect(FEATHER_FOUND).toBe('You found a golden feather! 🪶');
   });
 });
