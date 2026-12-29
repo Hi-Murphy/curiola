@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { earthGreeting, soonText, GREETINGS } from '../../src/app/greeting.js';
+import { earthGreeting, islandGreeting, soonText, travelText, GREETINGS, ISLAND_GREETINGS } from '../../src/app/greeting.js';
 import { createProgress } from '../../src/state/progress.js';
 
 const sections = [
@@ -24,5 +24,21 @@ describe('earthGreeting', () => {
 describe('soonText', () => {
   it('says a place is still under the clouds', () => {
     expect(soonText({ name: 'Animals' })).toBe('Animals is still under the clouds. Coming soon!');
+  });
+});
+
+describe('islandGreeting', () => {
+  const nature = { id: 'nature', things: ['volcano', 'mountain'] };
+
+  it('asks you to tap something and points at the first thing on the first landing', () => {
+    const progress = createProgress({ storage: null });
+    expect(islandGreeting(progress, nature)).toEqual({ text: ISLAND_GREETINGS.first, glow: 'volcano' });
+    expect(islandGreeting(progress, nature)).toEqual({ text: ISLAND_GREETINGS.back, glow: null });
+  });
+
+  it('uses Ola’s words', () => {
+    expect(ISLAND_GREETINGS.first).toBe('Tap anything you want to explore.');
+    expect(ISLAND_GREETINGS.back).toBe('Where to next?');
+    expect(travelText({ name: 'Crystal' })).toBe('Wheee! To the Crystal!');
   });
 });

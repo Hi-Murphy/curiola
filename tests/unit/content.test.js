@@ -6,9 +6,9 @@ import { loadContent } from '../../src/content/load.js';
 
 const REAL = resolve('content');
 const read = (file) => JSON.parse(readFileSync(join(REAL, file), 'utf8'));
-const nature = () => read('sections/nature.json');
+const nature = () => ({ ...read('sections/nature.json'), things: ['volcano'] });
 const moon = () => read('sections/moon.json');
-const volcano = () => read('things/volcano.json');
+const volcano = () => ({ ...read('things/volcano.json'), next: [] });
 
 let dir;
 beforeEach(() => {
@@ -29,6 +29,41 @@ describe('loadContent', () => {
     const content = loadContent(REAL);
     expect(Object.keys(content.sections)).toEqual(['animals', 'city', 'home', 'moon', 'nature', 'station']);
     expect(content.things.volcano.name).toBe('Volcano');
+    expect(Object.keys(content.things)).toHaveLength(10);
+    expect(content.sections.nature.things).toHaveLength(10);
+  });
+
+  it('requires an island for open sections', () => {
+    const s = nature();
+    delete s.island;
+    write({ sections: [s] });
+    expect(() => loadContent(dir)).toThrow(/sections\/nature\.json: open section "nature" needs an island/);
+  });
+
+  it('requires exactly one home dock', () => {
+    const s = nature();
+    s.island.docks = s.island.docks.map((d) => ({ ...d, home: undefined }));
+    write({ sections: [JSON.parse(JSON.stringify(s))] });
+    expect(() => loadContent(dir)).toThrow(/island needs exactly one home dock \(found 0\)/);
+  });
+
+  it('rejects a dock listed twice', () => {
+    const s = nature();
+    s.island.docks.push({ id: 'east', coast: 20 });
+    write({ sections: [s] });
+    expect(() => loadContent(dir)).toThrow(/sections\/nature\.json: dock "east" is listed twice/);
+  });
+
+  it('rejects a dock that is neither on the coast nor on the river, or both', () => {
+    const s = nature();
+    s.island.docks.push({ id: 'nowhere' }, { id: 'both', coast: 10, river: 0.5 });
+    write({ sections: [s] });
+    expect(() => loadContent(dir)).toThrow(/\/island\/docks\/6 must match exactly one schema in oneOf/);
+  });
+
+  it('rejects a thing that sails to a dock the island does not have', () => {
+    write({ things: [{ ...volcano(), island: { x: -1.6, z: -1.4, dock: 'moon-dock' } }] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: dock "moon-dock" is not on the nature island/);
   });
 
   it('accepts a space place', () => {

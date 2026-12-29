@@ -4,15 +4,16 @@ import { hasWebGL } from './core/webgl.js';
 import { createRouter, fadeSwap, routeOf } from './router.js';
 import { wireSayIt } from './ui/say-it.js';
 import { loadScene } from './scenes/index.js';
-import { SECTIONS } from './content/client.js';
+import { SECTIONS, THINGS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
 import { createDirector } from './app/director.js';
-import { earthGreeting, soonText } from './app/greeting.js';
+import { earthGreeting, islandGreeting, soonText, travelText } from './app/greeting.js';
 import { createLabels } from './ui/labels.js';
 import { createBubble } from './ui/bubble.js';
 import { createAltitudeBar, altitudeFor } from './ui/altitude-bar.js';
 import { createPassport } from './ui/passport.js';
+import { createRotateControl } from './ui/rotate-control.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -37,6 +38,7 @@ async function boot() {
     onSoon: (id) => bubble.say(soonText(SECTIONS[id])),
     onFocus: (id) => director?.view?.focusPlace?.(id),
   });
+  const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -65,8 +67,12 @@ async function boot() {
     root.classList.add('no-webgl');
   }
 
-  // Tapping a place on the globe: open places start the dive, soon places explain.
+  // Tapping something in 3D: a thing opens its page; open places start the dive; soon places explain.
   const pick = (id) => {
+    if (THINGS[id]) {
+      router.navigate(`${base}things/${id}/`);
+      return;
+    }
     const section = SECTIONS[id];
     if (!section) return;
     if (section.status === 'open') router.navigate(`${base}${id}/`);
@@ -79,11 +85,18 @@ async function boot() {
       loadScene,
       world: document.querySelector('.world'),
       reduceMotion,
-      sceneOptions: () => ({ base, onPick: pick, reduceMotion }),
+      sceneOptions: (route) => ({
+        base,
+        onPick: pick,
+        reduceMotion,
+        at: route.level === 'section' ? progress.lastThingIn(route.section) : null,
+        found: progress.get().things,
+      }),
       onScene: (route, view) => {
         labels.set(view?.labelItems ?? []);
         bubble.place(null);
         altitude.set(altitudeFor(route.level));
+        rotate.show(Boolean(view?.rotateBy));
       },
       onFail: fallBack,
     });
@@ -93,14 +106,20 @@ async function boot() {
       labels.place(points);
       bubble.place(points.find((p) => p.id === 'ola'));
       if (view.altitude) altitude.set(view.altitude);
+      if (view.heading !== undefined) rotate.setHeading(view.heading);
     });
   }
 
   async function arrive(route, { firstLoad = false } = {}) {
     sayIt.reveal();
+    if (route.level === 'thing') progress.visit(route.slug, route.section);
     if (route.level === 'section') {
       progress.stamp(route.section);
       progress.setLast(route.section);
+      const hello = islandGreeting(progress, SECTIONS[route.section]);
+      if (hello.glow) labels.glow(hello.glow);
+      bubble.say(hello.text);
+      return;
     }
     if (route.level !== 'earth') {
       bubble.hide();
@@ -116,6 +135,8 @@ async function boot() {
     base,
     transition: (swap, trip) => {
       bubble.hide();
+      const thing = trip.to.level === 'thing' ? THINGS[trip.to.slug] : null;
+      if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
     onRoute: (route) => arrive(route),

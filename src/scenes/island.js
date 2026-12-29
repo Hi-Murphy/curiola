@@ -1,0 +1,301 @@
+// A section's island (spec §7): an isometric diorama you can turn, with its things,
+// the leaf boat and Ola.
+import * as THREE from 'three';
+import { SECTIONS, THINGS } from '../content/client.js';
+import { buildWaterways } from '../island/waterways.js';
+import { buildDiorama } from '../island/diorama.js';
+import { thingModel } from '../island/models.js';
+import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
+import { createTrip, easeInOut } from '../core/trip.js';
+import { createTurntable } from '../earth/controls.js';
+import { createLeafBoat } from '../actors/leaf-boat.js';
+import { createOla } from '../actors/ola.js';
+import { seeded } from '../core/random.js';
+import { soften } from '../core/soften.js';
+import { disposeObject } from '../core/dispose.js';
+import { projectAnchors } from '../ui/project.js';
+
+const VIEW = 12.2;                                  // world units visible vertically on wide screens
+const MIN_WIDTH = 13.5;                             // narrow screens show the whole island (tile corners may crop)
+const LOOK = new THREE.Vector3(0.4, 0.1, 0.4);
+const OLA_SCALE = 0.75;
+const BOAT_SCALE = 0.42;
+const HEAD = new THREE.Vector3(0, 0.95, 0);         // label point above Ola
+const FACE_CAMERA = Math.PI / 4;                    // the camera looks from (+x, +y, +z)
+
+let motionQuery;
+const prefersReducedMotion = () =>
+  (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;
+
+/** Visible height of the orthographic view for a screen aspect. */
+export function viewHeight(aspect) {
+  return Math.max(VIEW, MIN_WIDTH / aspect);
+}
+
+export function createScene({
+  width,
+  height,
+  section = 'nature',
+  base = '/',
+  at = null,
+  found = [],
+  onPick = () => {},
+  reduceMotion = prefersReducedMotion,
+  sections = SECTIONS,
+  things = THINGS,
+}) {
+  const data = sections[section];
+  const list = data.things.map((slug) => things[slug]).filter(Boolean);
+  const waterways = buildWaterways(data.island);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#ffffff', '#cfe0cf', 1.3));
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
+  sun.position.set(6, 10, 4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 0.5, far: 60 });
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+
+  const world = new THREE.Group();
+  world.name = 'Island';
+  scene.add(world);
+
+  const models = new Map();
+  const avoid = [];
+  for (const thing of list) {
+    const model = thingModel(thing.slug);
+    model.position.set(thing.island.x, 0, thing.island.z);
+    model.rotation.y = THREE.MathUtils.degToRad(thing.island.turn ?? 0);
+    world.add(model);
+    models.set(thing.slug, model);
+    const box = new THREE.Box3().setFromObject(model);
+    avoid.push({ x: thing.island.x, z: thing.island.z, r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.2 });
+  }
+  world.add(buildDiorama(data.island, waterways, { rand: seeded(5), avoid }));
+
+  const boat = createLeafBoat();
+  boat.scale.setScalar(BOAT_SCALE);
+  const guide = createOla({ pose: 'wave' });
+  guide.scale.setScalar(OLA_SCALE);
+  const flyer = createOla({ pose: 'fly' });
+  flyer.name = 'OlaFlying';
+  flyer.scale.setScalar(OLA_SCALE);
+  flyer.visible = false;
+  for (const actor of [boat, guide, flyer]) {
+    soften(actor);
+    actor.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    world.add(actor);
+  }
+
+  let olaAt = { dock: waterways.home.id, thing: null };
+  if (at && models.has(at)) olaAt = { dock: dockFor(things[at], waterways).id, thing: at };
+  let boatY = 0;
+
+  function parkBoat(dockId) {
+    const dock = waterways.docks.get(dockId);
+    boat.position.copy(dock.boat);
+    boat.rotation.y = -dock.pier.heading;
+    boatY = dock.boat.y;
+  }
+
+  function placeOla() {
+    parkBoat(olaAt.dock);
+    const spot = olaAt.thing ? standSpot(things[olaAt.thing], waterways) : waterways.docks.get(olaAt.dock).stand;
+    guide.position.copy(spot);
+    guide.visible = true;
+    flyer.visible = false;
+  }
+  placeOla();
+
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 200);
+  camera.position.set(20, 20, 20);
+  camera.lookAt(LOOK);
+  function frame(w, h) {
+    const aspect = w / h;
+    const vh = viewHeight(aspect);
+    Object.assign(camera, { left: (-vh * aspect) / 2, right: (vh * aspect) / 2, top: vh / 2, bottom: -vh / 2 });
+    camera.updateProjectionMatrix();
+  }
+  frame(width, height);
+
+  // Label points: just above each model, in island space (the island is not turned yet).
+  world.updateMatrixWorld(true);
+  const labelPoints = new Map();
+  for (const [slug, model] of models) {
+    const box = new THREE.Box3().setFromObject(model);
+    labelPoints.set(slug, new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y + 0.25, (box.min.z + box.max.z) / 2));
+  }
+  const labelItems = list.map((t) => ({
+    id: t.slug,
+    kind: 'thing',
+    text: `${t.emoji} ${t.name}`,
+    href: `${base}things/${t.slug}/`,
+    found: found.includes(t.slug),
+  }));
+
+  const angles = { yaw: 0, tilt: 0 };
+  let turnTarget = null;
+  let easedYaw = 0;                                  // yaw after the last frame's easing
+  let controls = null;
+  let time = 0;
+  let trip = null;
+  const ON_BOAT = new THREE.Vector3(0, 0.15, 0);
+
+  /** Pose the boat and Ola at time t (0..1) of a travel plan that started at `startDock`. */
+  function applyTravel(plan, startDock, t) {
+    let left = t * plan.seconds;
+    let index = plan.legs.length - 1;
+    let k = 1;
+    for (let i = 0; i < plan.legs.length; i++) {
+      const legSeconds = plan.legs[i].seconds;
+      if (left <= legSeconds || i === plan.legs.length - 1) {
+        index = i;
+        k = legSeconds > 0 ? Math.min(1, left / legSeconds) : 1;
+        break;
+      }
+      left -= legSeconds;
+    }
+    const leg = plan.legs[index];
+    const sailIndex = plan.legs.findIndex((l) => l.type === 'sail');
+
+    if (leg.type === 'sail') {
+      const { position, heading } = pointOnPath(leg.path, easeInOut(k));
+      boat.position.copy(position);
+      boat.rotation.y = heading;
+      boatY = position.y;
+    } else {
+      parkBoat(sailIndex !== -1 && index > sailIndex ? plan.dock : startDock);
+    }
+
+    if (t >= 1) {
+      guide.position.copy(plan.legs.at(-1).to);
+      guide.visible = true;
+      flyer.visible = false;
+    } else if (leg.type === 'fly') {
+      flyer.position.copy(flyArc(leg.from, leg.to, easeInOut(k)));
+      flyer.rotation.y = Math.atan2(leg.to.x - leg.from.x, leg.to.z - leg.from.z);
+      flyer.visible = true;
+      guide.visible = false;
+    } else {
+      guide.position.copy(boat.position).add(ON_BOAT);
+      guide.visible = true;
+      flyer.visible = false;
+    }
+  }
+
+  function anchors(size) {
+    world.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    const points = [...labelPoints].map(([id, p]) => ({ id, position: p.clone().applyMatrix4(world.matrixWorld), visible: true }));
+    const ola = flyer.visible ? flyer : guide;
+    points.push({ id: 'ola', position: ola.position.clone().add(HEAD).applyMatrix4(world.matrixWorld), visible: true });
+    return projectAnchors(points, camera, size);
+  }
+
+  const raycaster = new THREE.Raycaster();
+  function pickAt(clientX, clientY, rect) {
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(ndc, camera);
+    const [hit] = raycaster.intersectObjects([...models.values()], true);
+    let object = hit?.object;
+    while (object && !object.userData.slug) object = object.parent;
+    return object?.userData.slug ?? null;
+  }
+
+  return {
+    scene,
+    camera,
+    labelItems,
+    anchors,
+    pickAt,
+    get altitude() { return 'land'; },
+    /** Compass heading in degrees: how far the island has turned clockwise. */
+    get heading() { return THREE.MathUtils.radToDeg(-angles.yaw); },
+    get olaAt() { return { ...olaAt }; },
+    /** True while a button turn is still easing. */
+    get turning() { return turnTarget !== null; },
+
+    /** Turn the island by `degrees` (clockwise seen from above), eased. */
+    rotateBy(degrees) {
+      turnTarget = (turnTarget ?? angles.yaw) - THREE.MathUtils.degToRad(degrees);
+      if (reduceMotion()) {
+        angles.yaw = turnTarget;
+        turnTarget = null;
+      }
+    },
+
+    /** Travel to a thing by the island rule. Returns the trip, or null when there is nowhere to go. */
+    travelTo(slug) {
+      const target = things[slug];
+      if (!target || !models.has(slug)) return null;
+      trip?.skip();                                  // an unfinished trip lands first, so olaAt is current
+      const plan = planTravel({ olaAt, target, things, waterways });
+      if (!plan) return null;
+      const startDock = olaAt.dock;
+      if (controls) controls.enabled = false;
+      const next = createTrip({
+        duration: plan.seconds,
+        onUpdate: (t) => {
+          applyTravel(plan, startDock, t);
+          if (t < 1) return;
+          trip = null;
+          olaAt = { dock: plan.dock, thing: slug };
+          placeOla();
+          if (controls) controls.enabled = true;
+        },
+      });
+      trip = next;
+      return next;
+    },
+
+    attach(element) {
+      controls = createTurntable(element, angles, {
+        tiltLimit: 0,
+        idleSpin: 0,
+        reduceMotion,
+        onTap: (x, y) => {
+          const slug = pickAt(x, y, element.getBoundingClientRect());
+          if (slug) onPick(slug);
+        },
+      });
+      controls.enabled = !trip;
+      return () => {
+        controls?.detach();
+        controls = null;
+      };
+    },
+
+    resize(w, h) {
+      frame(w, h);
+    },
+
+    update(dt) {
+      time += dt;
+      if (turnTarget !== null && angles.yaw !== easedYaw) turnTarget = null;   // the user dragged: let go of the turn
+      if (trip) trip.advance(dt);
+      else controls?.update(dt);
+      if (turnTarget !== null) {
+        angles.yaw += (turnTarget - angles.yaw) * (1 - Math.exp(-8 * dt));
+        if (Math.abs(turnTarget - angles.yaw) < 1e-3) {
+          angles.yaw = turnTarget;
+          turnTarget = null;
+        }
+      }
+      easedYaw = angles.yaw;
+      world.rotation.y = angles.yaw;
+      guide.rotation.y = FACE_CAMERA - angles.yaw;
+      if (!reduceMotion() && !trip) boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
+    },
+
+    dispose() {
+      trip?.skip();
+      controls?.detach();
+      disposeObject(scene);
+    },
+  };
+}

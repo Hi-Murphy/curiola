@@ -1,0 +1,34 @@
+{
+  "slug": "crystal",
+  "name": "Crystal",
+  "emoji": "💎",
+  "section": "nature",
+  "sayIt": "KRIS·tul",
+  "description": "How do crystals grow? Add salty water, watch flat faces appear and see tiny pieces line up in a pattern. A 3D encyclopedia page for kids.",
+  "lead": "A crystal is a solid whose tiny pieces line up in a neat, repeating pattern. That pattern gives crystals their flat faces and sharp edges.",
+  "didYouKnow": "Salt is made of crystals. Look at salt through a magnifying glass and you can see tiny cubes!",
+  "cards": [
+    { "icon": "🧂", "title": "Salt", "text": "Grows into little cubes" },
+    { "icon": "❄️", "title": "Snowflakes", "text": "Ice crystals with six sides" },
+    { "icon": "💎", "title": "Gems", "text": "Some crystals are precious stones" }
+  ],
+  "toy": { "label": "Add water", "icon": "💧" },
+  "inside": [
+    { "title": "Tiny pieces", "text": "Everything is made of tiny pieces called atoms, far too small to see." },
+    { "title": "Line up", "text": "In a crystal, the pieces stack in the same pattern again and again." },
+    { "title": "Faces grow", "text": "As more pieces join, the pattern grows bigger, face by face." }
+  ],
+  "quiz": {
+    "question": "What makes a crystal special?",
+    "options": ["It is always purple", "It is soft and squishy", "Its pieces line up in a pattern"],
+    "answer": 2,
+    "hint": "Think of neat rows of building blocks."
+  },
+  "grownUps": "Stir salt into warm water, pour it into a dish and leave it for a few days. Watch crystals appear as the water dries.",
+  "next": ["rock", "mountain", "volcano"],
+  "island": { "x": 3.2, "z": 0.9 },
+  "sources": [
+    { "name": "Natural History Museum, London", "url": "https://www.nhm.ac.uk/" },
+    { "name": "Britannica: Crystal", "url": "https://www.britannica.com/science/crystal" }
+  ]
+}

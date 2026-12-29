@@ -24,7 +24,7 @@ ${scripts.map((src) => `<script type="module" src="${esc(src)}"></script>`).join
   <a class="logo" href="${esc(base)}"><span class="logo-mark" aria-hidden="true">C</span>Curiola</a>
   <nav class="crumbs" aria-label="Breadcrumb">${crumbs}</nav>
   <div class="bar-actions">${actions}</div>
-  <button type="button" class="pill passport-btn" aria-expanded="false" aria-controls="passport" hidden><span aria-hidden="true">🛂</span> Passport</button>
+  <button type="button" class="pill passport-btn" aria-expanded="false" aria-controls="passport" hidden><span aria-hidden="true">🛂</span> <span class="pill-text">Passport</span></button>
 </header>
 <section id="passport" class="passport" aria-label="Explorer passport" hidden></section>
 <div class="world">

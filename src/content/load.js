@@ -65,6 +65,14 @@ export function loadContent(root) {
     const file = `sections/${s.id}.json`;
     if (RESERVED_IDS.includes(s.id)) errors.push(`${file}: id "${s.id}" is reserved`);
     if (s.status === 'open' && s.things.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
+    if (s.status === 'open' && !s.island) errors.push(`${file}: open section "${s.id}" needs an island`);
+    if (s.island) {
+      const ids = s.island.docks.map((d) => d.id);
+      const twice = ids.find((id, i) => ids.indexOf(id) !== i);
+      if (twice) errors.push(`${file}: dock "${twice}" is listed twice`);
+      const homes = s.island.docks.filter((d) => d.home).length;
+      if (homes !== 1) errors.push(`${file}: island needs exactly one home dock (found ${homes})`);
+    }
     for (const kind of s.landmarks ?? []) {
       if (!LANDMARK_KINDS.includes(kind)) errors.push(`${file}: unknown landmark "${kind}" (${LANDMARK_KINDS.join(', ')})`);
     }
@@ -85,6 +93,9 @@ export function loadContent(root) {
     if (!s) errors.push(`${file}: unknown section "${t.section}"`);
     else if (s.status !== 'open') errors.push(`${file}: section "${s.id}" is not open yet`);
     else if (!s.things.includes(t.slug)) errors.push(`${file}: section "${s.id}" does not list this thing`);
+    if (s?.island && t.island.dock && !s.island.docks.some((d) => d.id === t.island.dock)) {
+      errors.push(`${file}: dock "${t.island.dock}" is not on the ${s.id} island`);
+    }
     for (const n of t.next) {
       if (n === t.slug) errors.push(`${file}: next cannot point to itself`);
       else if (!things[n]) errors.push(`${file}: next points to unknown thing "${n}"`);

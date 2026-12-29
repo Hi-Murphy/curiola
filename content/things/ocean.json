@@ -1,0 +1,34 @@
+{
+  "slug": "ocean",
+  "name": "Ocean",
+  "emoji": "🌊",
+  "section": "nature",
+  "sayIt": "OH·shun",
+  "description": "What is the ocean like? Make waves with the wind, then dive from sunny water down to the dark deep. A 3D encyclopedia page for kids.",
+  "lead": "The ocean is the huge body of salty water that covers most of our planet. Whales, fish, coral and many creatures we haven’t even found yet live there.",
+  "didYouKnow": "The ocean covers about 70 out of every 100 parts of the Earth’s surface.",
+  "cards": [
+    { "icon": "🧂", "title": "Salty", "text": "You can’t drink sea water" },
+    { "icon": "💨", "title": "Wind makes waves", "text": "Stronger wind, bigger waves" },
+    { "icon": "🐋", "title": "Giants", "text": "The blue whale lives here" }
+  ],
+  "toy": { "label": "Make waves", "icon": "💨" },
+  "inside": [
+    { "title": "Sunny zone", "text": "Near the top, sunlight shines through and most sea life lives here." },
+    { "title": "Twilight zone", "text": "Deeper down it is dim and blue, and some animals make their own light." },
+    { "title": "Deep dark", "text": "At the bottom it is pitch black and very cold, but some creatures still live there." }
+  ],
+  "quiz": {
+    "question": "What makes most ocean waves?",
+    "options": ["Fish swimming", "The wind", "The moon’s light"],
+    "answer": 1,
+    "hint": "Blow on a bowl of water to find out."
+  },
+  "grownUps": "Blow across a shallow dish of water through a straw. Do stronger puffs make bigger waves?",
+  "next": ["river", "cloud", "rainbow"],
+  "island": { "x": 5.3, "z": -5.55, "dock": "east", "stand": { "x": 4.15, "z": -3.85 } },
+  "sources": [
+    { "name": "NOAA Ocean Service: How deep is the ocean?", "url": "https://oceanservice.noaa.gov/facts/oceandepth.html" },
+    { "name": "NOAA Ocean Exploration", "url": "https://oceanexplorer.noaa.gov/" }
+  ]
+}

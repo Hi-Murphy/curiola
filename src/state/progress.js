@@ -2,7 +2,17 @@
 export const PROGRESS_KEY = 'curiola:progress';
 const VERSION = 1;
 
-const empty = () => ({ v: VERSION, stamps: [], seen: [], last: null });
+const empty = () => ({ v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, last: null });
+
+const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function valid(data) {
+  return data?.v === VERSION
+    && Array.isArray(data.stamps)
+    && Array.isArray(data.seen)
+    && (data.things === undefined || Array.isArray(data.things))
+    && (data.lastThing === undefined || isPlainObject(data.lastThing));
+}
 
 /** localStorage if it works (it can throw in private modes), else null. */
 export function browserStorage(win = globalThis) {
@@ -19,7 +29,7 @@ export function browserStorage(win = globalThis) {
 function load(storage) {
   try {
     const data = JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null');
-    if (data?.v === VERSION && Array.isArray(data.stamps) && Array.isArray(data.seen)) return { ...empty(), ...data };
+    if (valid(data)) return { ...empty(), ...data };
   } catch {
     // broken data: start fresh
   }
@@ -55,6 +65,16 @@ export function createProgress({ storage = browserStorage() } = {}) {
     /** Add a passport stamp. True when it is new. */
     stamp: (placeId) => addOnce(state.stamps, placeId),
     hasStamp: (placeId) => state.stamps.includes(placeId),
+    /** A thing page was opened. True the first time (it is now discovered). */
+    visit(slug, section) {
+      const isNew = !state.things.includes(slug);
+      if (isNew) state.things.push(slug);
+      state.lastThing[section] = slug;
+      save();
+      return isNew;
+    },
+    hasThing: (slug) => state.things.includes(slug),
+    lastThingIn: (section) => (Object.hasOwn(state.lastThing, section) ? state.lastThing[section] : null),
     /** True the first time it is called for `key`, then false forever. */
     firstTime: (key) => addOnce(state.seen, key),
     setLast(place) {

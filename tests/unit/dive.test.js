@@ -17,14 +17,14 @@ describe('diveFrame', () => {
     expect(f).toMatchObject({ yaw: from.yaw, tilt: from.tilt, fov: ORBIT_FOV, flat: 0, clouds: 1, extras: 1, altitude: 'earth', ola: 0 });
   });
 
-  it('ends on the flat land, looking down at about 40°', () => {
+  it('ends on the flat land, looking down at the island’s angle', () => {
     const f = diveFrame(1, opts);
     expect(f).toMatchObject({ flat: 1, clouds: 0, extras: 0, altitude: 'land', ola: 1 });
     expect(f.yaw).toBeCloseTo(to.yaw);
     expect(f.tilt).toBeCloseTo(to.tilt);
     expect(f.target.z).toBeCloseTo(EARTH_RADIUS + LAND_HEIGHT);
     const view = f.position.clone().sub(f.target);
-    expect(THREE.MathUtils.radToDeg(Math.asin(view.z / view.length()))).toBeCloseTo(40, 0);
+    expect(THREE.MathUtils.radToDeg(Math.asin(view.z / view.length()))).toBeCloseTo(35.26, 0);
   });
 
   it('keeps the land the same size while the lens narrows (dolly zoom)', () => {

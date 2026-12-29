@@ -55,7 +55,7 @@ test('links travel inside the app and Back returns', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'section');
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 
-  await page.locator('#panel').getByRole('link', { name: /Volcano/ }).click();
+  await page.locator('.tags a.tag', { hasText: 'Volcano' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Volcano');
   await expect(page).toHaveTitle('Volcano · Nature · Curiola');
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'thing');
@@ -73,7 +73,7 @@ test.describe('reduced motion', () => {
 
   test('navigation still works', async ({ page }) => {
     await page.goto('nature/');
-    await page.locator('#panel').getByRole('link', { name: /Volcano/ }).click();
+    await page.locator('.tags a.tag', { hasText: 'Volcano' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Volcano');
   });
 });

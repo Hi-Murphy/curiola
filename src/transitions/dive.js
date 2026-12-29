@@ -12,7 +12,7 @@ export const INTRO_SECONDS = 2.6;
 const SURFACE = EARTH_RADIUS + LAND_HEIGHT;
 const NEAR_GAP = 5.5;                     // camera height above the land when the fall ends
 const END_FOV = 14;
-const END_ELEVATION = degToRad(40);       // final look-down angle, like the island view
+const END_ELEVATION = degToRad(35.26);    // the island's isometric camera looks down at this angle
 
 /** Orbit view for a camera distance (see orbitDistance in geo.js). The globe sits right of centre on wide screens only. */
 export function orbitCamera(distance, aspect = 2) {

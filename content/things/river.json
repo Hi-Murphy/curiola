@@ -1,0 +1,34 @@
+{
+  "slug": "river",
+  "name": "River",
+  "emoji": "🏞️",
+  "section": "nature",
+  "sayIt": "RIV·er",
+  "description": "Where do rivers go? Tilt the land, watch water carve a valley and follow it from the spring to the sea. A 3D encyclopedia page for kids.",
+  "lead": "A river is fresh water flowing downhill across the land. It starts small, up high, and grows bigger as streams join it on the way to the sea.",
+  "didYouKnow": "The Nile and the Amazon are the longest rivers on Earth. Each one is more than 6,000 kilometres long!",
+  "cards": [
+    { "icon": "⛰️", "title": "Starts high", "text": "Springs, rain and melting snow" },
+    { "icon": "🌊", "title": "Into the sea", "text": "Most rivers end in the sea" },
+    { "icon": "🐟", "title": "Full of life", "text": "Fish, frogs and otters live here" }
+  ],
+  "toy": { "label": "Tilt!", "icon": "↘️" },
+  "inside": [
+    { "title": "Spring", "text": "A river starts high up, where rain, snow or a spring feeds a little stream." },
+    { "title": "River", "text": "Streams join together, and the water carves a valley as it flows." },
+    { "title": "Sea", "text": "At the end, the river flows into a lake or the sea." }
+  ],
+  "quiz": {
+    "question": "Which way does river water flow?",
+    "options": ["Uphill", "Downhill", "In circles"],
+    "answer": 1,
+    "hint": "Think of a ball rolling."
+  },
+  "grownUps": "Pour water onto a tilted tray of sand and watch it carve its own little river.",
+  "next": ["ocean", "cloud", "mountain"],
+  "island": { "x": -0.44, "z": -0.36, "dock": "river-top", "turn": 30, "stand": { "x": 0.25, "z": -0.75 } },
+  "sources": [
+    { "name": "USGS Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school" },
+    { "name": "National Geographic Education", "url": "https://education.nationalgeographic.org/resource/river/" }
+  ]
+}

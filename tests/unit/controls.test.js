@@ -19,6 +19,10 @@ describe('dragTo', () => {
     expect(dragTo({ yaw: 0, tilt: 0 }, 0, 5000).tilt).toBeCloseTo(TILT_LIMIT);
     expect(dragTo({ yaw: 0, tilt: 0 }, 0, -5000).tilt).toBeCloseTo(-TILT_LIMIT);
   });
+
+  it('can be held level (no tilt at all)', () => {
+    expect(dragTo({ yaw: 0, tilt: 0 }, 50, 300, 0)).toEqual({ yaw: expect.any(Number), tilt: 0 });
+  });
 });
 
 describe('createTurntable', () => {
@@ -29,6 +33,17 @@ describe('createTurntable', () => {
     onTap = vi.fn();
     onZoomIn = vi.fn();
     controls = createTurntable(el, state, { onTap, onZoomIn });
+  });
+
+  it('respects a tilt limit of 0', () => {
+    const flat = { yaw: 0, tilt: 0 };
+    const el2 = document.createElement('div');
+    createTurntable(el2, flat, { tiltLimit: 0 });
+    fire(el2, 'pointerdown', { clientX: 0, clientY: 0 });
+    fire(el2, 'pointermove', { clientX: 30, clientY: 60 });
+    fire(el2, 'pointerup', { clientX: 30, clientY: 60 });
+    expect(flat.tilt).toBe(0);
+    expect(flat.yaw).toBeGreaterThan(0);
   });
 
   it('drags the globe', () => {
