@@ -86,4 +86,8 @@ describe('looks', () => {
   it('reads true and false as 1 and 0', () => {
     expect([amount(true), amount(false), amount(0.3)]).toEqual([1, 0, 0.3]);
   });
+
+  it('keeps an amount between 0 and 1', () => {
+    expect([amount(-0.2), amount(1.4), amount(0)]).toEqual([0, 1, 0]);
+  });
 });

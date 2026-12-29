@@ -244,6 +244,18 @@ describe('sky', () => {
     expect(at(view, 'Rain')).toBeUndefined();
   });
 
+  it('swaps rain for snow in the middle of a blend', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    view.setSky({ weather: 'sun', time: 'day' });
+    view.update(BLEND_SECONDS / 3);
+    view.setSky({ weather: 'snow', time: 'day' });
+    expect(at(view, 'Rain')).toBeUndefined();
+    expect(at(view, 'Snow')).toBeTruthy();
+    settle(view);
+    expect(at(view, 'Rain')).toBeUndefined();
+    expect(at(view, 'Snow')).toBeTruthy();
+  });
+
   it('keeps weather that comes back before it had gone', () => {
     const view = make({ sky: { weather: 'rain', time: 'day' } });
     const rain = at(view, 'Rain');
@@ -251,6 +263,16 @@ describe('sky', () => {
     view.setSky({ weather: 'rain', time: 'day' });
     settle(view);
     expect(at(view, 'Rain')).toBe(rain);
+  });
+
+  it('lands at once when reduced motion comes on in the middle of a blend', () => {
+    let reduce = false;
+    const view = make({ reduceMotion: () => reduce });
+    const hemi = view.scene.children.find((c) => c.isHemisphereLight);
+    view.setSky({ weather: 'sun', time: 'night' });
+    reduce = true;
+    view.update(0.016);
+    expect(hemi.intensity).toBeCloseTo(skyLook({ weather: 'sun', time: 'night' }).hemi.intensity);
   });
 
   it('changes at once with reduced motion', () => {
@@ -272,6 +294,24 @@ describe('golden feathers', () => {
     expect(featherIds(view)).toEqual(['feather:lantern']);
     expect(view.labelItems.find((i) => i.id === 'feather:lantern')).toEqual({ id: 'feather:lantern', kind: 'feather', text: '🪶', label: 'Golden feather' });
     expect(view.anchors(SIZE).find((p) => p.id === 'feather:lantern').visible).toBe(true);
+  });
+
+  it('pops in small and grows to full size', () => {
+    const view = make();
+    view.setSky({ weather: 'sun', time: 'night' });
+    const feather = view.scene.getObjectByName('Island').children.find((c) => c.userData.featherId === 'lantern');
+    expect(feather.scale.x).toBeLessThan(1);
+    view.update(0.5);
+    expect(feather.scale.x).toBeCloseTo(1);
+  });
+
+  it('is full size at once with reduced motion', () => {
+    const view = make({ reduceMotion: () => true });
+    view.setSky({ weather: 'sun', time: 'night' });
+    const feather = view.scene.getObjectByName('Island').children.find((c) => c.userData.featherId === 'lantern');
+    expect(feather.scale.x).toBeCloseTo(1);
+    view.update(0.016);
+    expect(feather.scale.x).toBeCloseTo(1);
   });
 
   it('can be picked and collected, and stays found', () => {

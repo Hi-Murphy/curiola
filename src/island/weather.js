@@ -114,6 +114,7 @@ export function createRain({ rand, waterways, keepOut = [] }) {
       amount = k;
       drops.mesh.material.opacity = 0.7 * k;
       cloudMaterial.opacity = k;
+      cloudMaterial.depthWrite = k >= 1;   // fading clouds must not hide the drops behind them
       const s = Math.max(k, 1e-3);
       for (const puddle of puddles.children) puddle.scale.set(1.4 * s, 0.8 * s, 1);
     },

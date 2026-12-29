@@ -50,6 +50,7 @@ const wallClock = () => globalThis.performance?.now() ?? Date.now();
  * @param now clock in milliseconds
  */
 export function createSkyBlend(start, { seconds = BLEND_SECONDS, now = wallClock } = {}) {
+  let target = { weather: start.weather, time: start.time };
   let to = skyState(start);
   let from = to;
   let state = to;
@@ -60,17 +61,20 @@ export function createSkyBlend(start, { seconds = BLEND_SECONDS, now = wallClock
     get blending() { return elapsed < seconds; },
     /** Head for `sky`; `instant` jumps straight there. */
     set(sky, { instant = false } = {}) {
+      const jump = instant || seconds <= 0;
+      if (!jump && sky.weather === target.weather && sky.time === target.time) return;
+      target = { weather: sky.weather, time: sky.time };
       from = state;
       to = skyState(sky);
-      elapsed = instant ? seconds : 0;
+      elapsed = jump ? seconds : 0;
       last = now();
-      state = instant ? to : from;
+      state = jump ? to : from;
     },
     /** Move on. True when the state changed (including the frame that lands). */
     step(dt) {
       if (elapsed >= seconds) return false;
       const at = now();
-      elapsed = Math.min(seconds, elapsed + Math.max(dt, (at - last) / 1000));
+      elapsed = Math.min(seconds, elapsed + Math.max(dt || 0, (at - last) / 1000));
       last = at;
       state = elapsed >= seconds ? to : mixStates(from, to, easeInOut(clamp01(elapsed / seconds)));
       return true;

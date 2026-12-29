@@ -79,8 +79,9 @@ test('the sky colour eases to night', async ({ page }) => {
   await page.goto('nature/');
   await page.getByRole('button', { name: 'Night' }).click();
   await expect(body(page)).toHaveAttribute('data-sky-ease', '');
+  expect(await page.evaluate(() => getComputedStyle(document.body).transitionProperty)).toContain('--island-top');
   // A registered colour property computes to rgb(); unregistered it would stay '#27314f'.
-  await expect.poll(() => islandTop(page), { timeout: 5000 }).toBe('rgb(39, 49, 79)');
+  await expect.poll(() => islandTop(page)).toBe('rgb(39, 49, 79)');
 });
 
 test('the sky colour changes at once with reduced motion', async ({ page }) => {

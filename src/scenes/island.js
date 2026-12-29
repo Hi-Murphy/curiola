@@ -114,6 +114,7 @@ export function createScene({
     featherModels.set(f.id, model);
   }
   const collected = new Set(feathersFound);
+  const sizeFeather = (model) => model.scale.setScalar(Math.max(easeOut(model.userData.grow ?? 1), 1e-3));
 
   const boat = createLeafBoat();
   boat.scale.setScalar(BOAT_SCALE);
@@ -322,7 +323,10 @@ export function createScene({
 
     const showing = new Set(visibleFeathers(data, sky, [...collected]).map((f) => f.id));
     for (const [id, model] of featherModels) {
-      if (showing.has(id) && !model.visible) model.userData.grow = instant ? 1 : 0;   // pops in (see update)
+      if (showing.has(id) && !model.visible) {
+        model.userData.grow = instant ? 1 : 0;       // pops in (see update)
+        sizeFeather(model);
+      }
       model.visible = showing.has(id);
     }
 
@@ -441,7 +445,12 @@ export function createScene({
       world.rotation.y = angles.yaw;
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       resting.rotation.y = FACE_CAMERA - angles.yaw;
-      if (blend.step(dt)) {
+      let repaint;
+      if (reduceMotion() && blend.blending) {          // reduced motion came on mid-blend: land now
+        blend.set(sky, { instant: true });
+        repaint = true;
+      } else repaint = blend.step(dt);
+      if (repaint) {
         paintLook(blend.state);
         if (!blend.blending && leaving) {
           dropWeather(leaving.effect);
@@ -460,11 +469,14 @@ export function createScene({
         if (night.group.visible) night.update(dt, time);
         for (const model of featherModels.values()) {
           if (!model.visible) continue;
-          model.userData.grow = Math.min(1, (model.userData.grow ?? 1) + dt / 0.4);
-          model.scale.setScalar(Math.max(easeOut(model.userData.grow), 1e-3));
           model.rotation.y += dt * 1.2;
           model.position.y = model.userData.baseY + Math.sin(time * 2) * 0.05;
         }
+      }
+      for (const model of featherModels.values()) {
+        if (!model.visible) continue;
+        model.userData.grow = Math.min(1, (model.userData.grow ?? 1) + dt / 0.4);
+        sizeFeather(model);
       }
       if (!reduceMotion() && !trip) {
         boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;

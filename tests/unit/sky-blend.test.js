@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { skyState, mixStates, createSkyBlend, BLEND_SECONDS } from '../../src/island/sky-blend.js';
 import { skyLook } from '../../src/island/sky.js';
 
@@ -38,6 +38,7 @@ describe('mixStates', () => {
 describe('createSkyBlend', () => {
   let clock = 0;
   const now = () => clock;
+  beforeEach(() => { clock = 0; });
 
   it('starts settled on the first sky', () => {
     const blend = createSkyBlend(DAY, { now });
@@ -82,5 +83,58 @@ describe('createSkyBlend', () => {
     clock = BLEND_SECONDS * 1000;
     blend.step(0.016);
     expect(blend.blending).toBe(false);
+  });
+
+  it('jumps at once when the blend takes no time', () => {
+    const blend = createSkyBlend(DAY, { now, seconds: 0 });
+    blend.set(SNOWY_NIGHT);
+    expect(blend.blending).toBe(false);
+    expect(blend.state).toEqual(skyState(SNOWY_NIGHT));
+  });
+
+  it('does nothing when set to the sky it already has', () => {
+    const blend = createSkyBlend(DAY, { now });
+    blend.set({ ...DAY });
+    expect(blend.blending).toBe(false);
+    expect(blend.step(0.1)).toBe(false);
+    blend.set(SNOWY_NIGHT, { instant: true });
+    blend.set({ ...SNOWY_NIGHT });
+    expect(blend.blending).toBe(false);
+  });
+
+  it('keeps heading for the new sky when set to the one it is leaving', () => {
+    const blend = createSkyBlend(DAY, { now });
+    blend.set(SNOWY_NIGHT);
+    blend.step(BLEND_SECONDS / 2);
+    blend.set(SNOWY_NIGHT);
+    expect(blend.state.night).toBeCloseTo(0.5);
+    blend.step(BLEND_SECONDS);
+    expect(blend.state).toEqual(skyState(SNOWY_NIGHT));
+  });
+
+  it('reports no change on the frame after landing', () => {
+    const blend = createSkyBlend(DAY, { now });
+    blend.set(SNOWY_NIGHT);
+    expect(blend.step(BLEND_SECONDS)).toBe(true);
+    expect(blend.step(0.016)).toBe(false);
+  });
+
+  it('lands at once when an instant change comes in the middle of a blend', () => {
+    const blend = createSkyBlend(DAY, { now });
+    blend.set(SNOWY_NIGHT);
+    blend.step(BLEND_SECONDS / 2);
+    blend.set(DAY, { instant: true });
+    expect(blend.blending).toBe(false);
+    expect(blend.state).toEqual(skyState(DAY));
+    expect(blend.step(0.016)).toBe(false);
+  });
+
+  it('survives a missing dt', () => {
+    const blend = createSkyBlend(DAY, { now });
+    blend.set(SNOWY_NIGHT);
+    clock = 500;
+    blend.step();
+    expect(Number.isNaN(blend.state.night)).toBe(false);
+    expect(blend.state.night).toBeGreaterThan(0);
   });
 });
