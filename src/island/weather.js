@@ -118,6 +118,7 @@ export function createRain({ rand, waterways, keepOut = [] }) {
       for (const puddle of puddles.children) puddle.scale.set(1.4 * s, 0.8 * s, 1);
     },
     update(dt, time) {
+      clouds.position.x = Math.sin(time * 0.2) * 0.4;
       drops.update(dt, time);
       for (const ring of rings) {
         const k = (time * 0.6 + ring.userData.phase) % 1;

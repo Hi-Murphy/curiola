@@ -72,3 +72,22 @@ describe('createFeather', () => {
     expect(gold.emissiveIntensity).toBeGreaterThan(0);
   });
 });
+
+describe('night life', () => {
+  it('flickers the lantern only while lit', () => {
+    const lantern = createLantern({ x: 0, z: 0 });
+    const glow = lantern.group.getObjectByName('Glow');
+    lantern.update(0.2);
+    expect(glow.scale.x).toBeCloseTo(0.9);
+    lantern.setLit(true);
+    lantern.update(0.2);
+    expect(glow.scale.x).not.toBeCloseTo(0.9, 3);
+  });
+
+  it('pulses the crystal glow', () => {
+    const night = createNight({ rand: seeded(3), crystalAt: new THREE.Vector3(0, 0.6, 0) });
+    const glow = night.group.getObjectByName('CrystalGlow');
+    night.update(0.1, 1);
+    expect(glow.scale.x).not.toBeCloseTo(2.2, 3);
+  });
+});

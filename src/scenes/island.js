@@ -20,6 +20,8 @@ import { createRain, createSnow } from '../island/weather.js';
 import { createLantern, createNight } from '../island/night.js';
 import { createSkyBlend } from '../island/sky-blend.js';
 import { createIdle } from '../island/idle.js';
+import { wind } from '../island/wind.js';
+import { createRiverFlow } from '../island/water.js';
 import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
 
@@ -90,6 +92,9 @@ export function createScene({
   for (const spot of Object.values(props)) avoid.push({ x: spot.x, z: spot.z, r: 0.5 });
   for (const f of data.feathers ?? []) if (f.y < 1) avoid.push({ x: f.x, z: f.z, r: 0.4 });
   world.add(buildDiorama(data.island, waterways, { rand: seeded(5), avoid }));
+  const flow = createRiverFlow(waterways.river, { rand: seeded(7) });
+  world.add(flow.mesh);
+  const fluff = world.getObjectByName('Fluff');
 
   const lantern = props.lantern ? createLantern(props.lantern) : null;
   if (lantern) world.add(lantern.group);
@@ -437,6 +442,10 @@ export function createScene({
       }
       if (!reduceMotion()) {
         idle.update(time);
+        wind.value = time;
+        flow.update(time);
+        if (fluff) fluff.position.x = Math.sin(time * 0.15) * 0.4;
+        lantern?.update(time);
         weather?.update(dt, time);
         leaving?.effect.update(dt, time);
         if (night.group.visible) night.update(dt, time);
@@ -448,7 +457,10 @@ export function createScene({
           model.position.y = model.userData.baseY + Math.sin(time * 2) * 0.05;
         }
       }
-      if (!reduceMotion() && !trip) boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
+      if (!reduceMotion() && !trip) {
+        boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
+        boat.rotation.z = Math.sin(time * 1.3) * 0.04;     // a gentle roll at the dock
+      } else if (trip) boat.rotation.z = 0;
     },
 
     dispose() {

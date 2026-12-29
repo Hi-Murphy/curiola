@@ -61,6 +61,13 @@ export function createLantern(spot) {
       glow.material.opacity = lit;
       glow.visible = lit > 0;
     },
+    /** A soft flicker while lit. */
+    update(time) {
+      if (lit <= 0) return;
+      const flicker = 1 + Math.sin(time * 9) * 0.05 + Math.sin(time * 13.7) * 0.03;
+      glow.scale.setScalar(0.9 * flicker);
+      lamp.material.emissiveIntensity = 1.6 * lit * flicker;
+    },
   };
 }
 
@@ -109,6 +116,7 @@ export function createNight({ rand, crystalAt = null }) {
         pos.setXYZ(i, p.x + Math.sin(time * 0.7 + i) * 0.25, p.y + Math.sin(time * 1.3 + i * 2) * 0.12, p.z + Math.cos(time * 0.6 + i) * 0.25);
       });
       pos.needsUpdate = true;
+      crystalGlow?.scale.setScalar(2.2 * (1 + Math.sin(time * 1.6) * 0.08));
     },
   };
 }
