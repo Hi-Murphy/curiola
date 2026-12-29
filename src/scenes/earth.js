@@ -121,7 +121,11 @@ export function createScene({
     if (flyer.visible) {
       flyer.position.copy(flight.getPoint(frame.ola));
       flyer.scale.setScalar(THREE.MathUtils.lerp(0.9, 0.3, frame.ola));
-      flyer.rotation.set(0.3, -0.5 + frame.ola * 0.5, 0);
+      // face the camera wherever the dive swings it, upright on screen, with the same small lean and turn
+      flyer.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      flyer.lookAt(camera.position);
+      flyer.rotateX(0.3);
+      flyer.rotateY(-0.5 + frame.ola * 0.5);
     }
   }
 
