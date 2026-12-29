@@ -137,6 +137,7 @@ export function createScene({
 
   let sky = { ...DEFAULT_SKY };
   let weather = null;
+  let weatherKind = 'sun';                          // which weather `weather` was built for
 
   /** Ola standing still: awake by day, resting at night. */
   function showStanding(position) {
@@ -276,14 +277,17 @@ export function createScene({
     night.group.visible = isNight;
     night.setFireflies(sky.weather === 'sun');
 
-    if (weather) {
-      world.remove(weather.group);
-      disposeObject(weather.group);
-      weather = null;
+    if (sky.weather !== weatherKind) {   // time-only changes keep the particles falling
+      weatherKind = sky.weather;
+      if (weather) {
+        world.remove(weather.group);
+        disposeObject(weather.group);
+        weather = null;
+      }
+      if (sky.weather === 'rain') weather = createRain({ rand: seeded(9), waterways, keepOut: avoid });
+      if (sky.weather === 'snow') weather = createSnow({ rand: seeded(9), props });
+      if (weather) world.add(weather.group);
     }
-    if (sky.weather === 'rain') weather = createRain({ rand: seeded(9), waterways, keepOut: avoid });
-    if (sky.weather === 'snow') weather = createSnow({ rand: seeded(9), props });
-    if (weather) world.add(weather.group);
 
     for (const model of featherModels.values()) model.visible = false;
     for (const f of visibleFeathers(data, sky, [...collected])) featherModels.get(f.id).visible = true;
@@ -313,7 +317,7 @@ export function createScene({
     /** Collect a showing feather. True the first time. */
     collectFeather(id) {
       const model = featherModels.get(id);
-      const key = islandFeather({ id });
+      const key = islandFeather(data, { id });
       if (!model || collected.has(key)) return false;
       collected.add(key);
       model.visible = false;

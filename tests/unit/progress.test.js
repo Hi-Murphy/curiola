@@ -26,6 +26,22 @@ describe('createProgress', () => {
     expect(createProgress({ storage }).sky()).toEqual({ weather: 'rain', time: 'night' });
   });
 
+  it('ignores a sky it does not know', () => {
+    const progress = createProgress({ storage: fakeStorage() });
+    progress.setSky({ weather: 'rain', time: 'night' });
+    progress.setSky({ weather: 'fog', time: 'day' });
+    progress.setSky(null);
+    progress.setSky({ weather: 'snow' });
+    expect(progress.sky()).toEqual({ weather: 'rain', time: 'night' });
+  });
+
+  it('starts fresh when saved quest steps are not lists', () => {
+    const bad = JSON.stringify({ v: 1, stamps: ['nature'], seen: [], quests: { 'nature:rocky': 'volcano' } });
+    const progress = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: bad }) });
+    expect(progress.get().stamps).toEqual([]);
+    expect(progress.questSteps('nature:rocky')).toEqual([]);
+  });
+
   it('ignores a saved sky it does not know', () => {
     const bad = JSON.stringify({ v: 1, stamps: [], seen: [], sky: { weather: 'fog', time: 'day' } });
     expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: bad }) }).sky()).toEqual({ weather: 'sun', time: 'day' });
@@ -33,14 +49,14 @@ describe('createProgress', () => {
 
   it('counts quest steps once each and keeps found feathers', () => {
     const progress = createProgress({ storage: fakeStorage() });
-    expect(progress.questStep('rocky', 'volcano')).toBe(true);
-    expect(progress.questStep('rocky', 'volcano')).toBe(false);
-    expect(progress.questSteps('rocky')).toEqual(['volcano']);
+    expect(progress.questStep('nature:rocky', 'volcano')).toBe(true);
+    expect(progress.questStep('nature:rocky', 'volcano')).toBe(false);
+    expect(progress.questSteps('nature:rocky')).toEqual(['volcano']);
     expect(progress.questSteps('toString')).toEqual([]);
-    expect(progress.addFeather('island:snowman')).toBe(true);
-    expect(progress.addFeather('island:snowman')).toBe(false);
-    expect(progress.hasFeather('island:snowman')).toBe(true);
-    expect(progress.get().feathers).toEqual(['island:snowman']);
+    expect(progress.addFeather('island:nature:snowman')).toBe(true);
+    expect(progress.addFeather('island:nature:snowman')).toBe(false);
+    expect(progress.hasFeather('island:nature:snowman')).toBe(true);
+    expect(progress.get().feathers).toEqual(['island:nature:snowman']);
   });
 
   it('remembers discovered things and the last thing per section', () => {

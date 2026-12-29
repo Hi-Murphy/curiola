@@ -21,6 +21,16 @@ describe('createSkyControl', () => {
     expect(button(container, 'Sunny').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('draws the ring behind the time buttons', () => {
+    const container = document.createElement('div');
+    createSkyControl(container, { onChange: () => {} });
+    const ring = container.querySelector('.sky-arc > svg');
+    expect(ring.getAttribute('aria-hidden')).toBe('true');
+    expect(ring.getAttribute('viewBox')).toBe('0 0 204 100');
+    expect(ring.querySelector('path').getAttribute('d')).toBe('M22 78 A80 52 0 0 1 182 78');
+    expect(container.querySelectorAll('.sky-arc > button')).toHaveLength(4);
+  });
+
   it('has a toggle for small screens', () => {
     const container = document.createElement('div');
     const control = createSkyControl(container, { onChange: () => {} });

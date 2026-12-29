@@ -10,7 +10,7 @@ const PRESETS = {
   morning: { top: '#bfe1f0', bottom: '#fbe7d2', hemi: ['#fff4e6', '#d9cdb8', 1.25], sun: ['#ffe2c0', 2.0, [8, 6, 6]] },
   day: { top: '#a8d8ec', bottom: '#e8f4ee', hemi: ['#ffffff', '#cfe0cf', 1.3], sun: ['#fff1dc', 2.2, [6, 10, 4]] },
   sunset: { top: '#f3b49a', bottom: '#dcc8e8', hemi: ['#ffe2cc', '#b7a6d6', 1.45], sun: ['#ffb47a', 1.7, [9, 7, -2]] },
-  night: { top: '#27314f', bottom: '#47507a', hemi: ['#9aa6d6', '#3a3f66', 0.95], sun: ['#c2ccff', 0.9, [-6, 9, 3]] },
+  night: { top: '#27314f', bottom: '#47507a', hemi: ['#9aa6d6', '#3a3f66', 1.15], sun: ['#c2ccff', 1.1, [-6, 9, 3]] },
 };
 
 /** Background colours and lights for a sky. */
@@ -32,6 +32,7 @@ export const SKY_LINES = Object.freeze({
   snow: 'Brrr! Let’s build a snowman ⛄',
   morning: 'Good morning! ☀️',
   day: 'What a sunny day! ☀️',
+  daytime: 'Daytime again! 🌤️',
   sunset: 'Look at the pink sky! 🌇',
   night: 'Shh… the island is sleeping. 🌙',
 });
@@ -39,5 +40,6 @@ export const SKY_LINES = Object.freeze({
 /** What Ola says after the sky changes: rain or snow if that changed, otherwise the time of day. */
 export function skyLine(before, after) {
   if (after.weather !== before.weather && after.weather !== 'sun') return SKY_LINES[after.weather];
+  if (after.time === 'day' && after.weather !== 'sun') return SKY_LINES.daytime;   // not "sunny" while it rains
   return SKY_LINES[after.time];
 }

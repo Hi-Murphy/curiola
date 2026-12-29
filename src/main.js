@@ -9,7 +9,7 @@ import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
 import { createDirector } from './app/director.js';
 import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND } from './app/greeting.js';
-import { activeQuest, questProgress, recordVisit } from './app/quests.js';
+import { activeQuest, questProgress, recordVisit, islandFeather } from './app/quests.js';
 import { skyLine } from './island/sky.js';
 import { createLabels } from './ui/labels.js';
 import { createBubble } from './ui/bubble.js';
@@ -108,7 +108,7 @@ async function boot() {
     const id = labelId.replace(/^feather:/, '');
     const view = director?.view;
     if (!view?.collectFeather?.(id)) return;
-    progress.addFeather(`island:${id}`);
+    progress.addFeather(islandFeather(SECTIONS[routeOf(document.body).section], { id }));
     labels.set(view.labelItems);
     bubble.say(FEATHER_FOUND);
   }
@@ -120,7 +120,7 @@ async function boot() {
       return;
     }
     const quest = activeQuest(section, progress);
-    questCard.show(quest ? { text: quest.text, ...questProgress(quest, progress) } : { allDone: true });
+    questCard.show(quest ? { text: quest.text, ...questProgress(section, quest, progress) } : { allDone: true });
   }
 
   // Tapping something in 3D: a thing opens its page; open places start the dive; soon places explain.

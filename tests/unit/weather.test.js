@@ -35,6 +35,18 @@ describe('createRain', () => {
   });
 });
 
+describe('falling with a long frame', () => {
+  it('wraps around the top however far a frame falls', () => {
+    const rain = createRain({ rand: seeded(9), waterways: ways, keepOut: [] });
+    const drops = rain.group.getObjectByName('Drops');
+    rain.update(5, 1);                                  // 30 units in one step: several laps
+    for (let i = 0; i < drops.count; i++) {
+      expect(yOf(drops, i)).toBeGreaterThanOrEqual(0.1 - 1e-6);
+      expect(yOf(drops, i)).toBeLessThan(4.5 + 1e-6);
+    }
+  });
+});
+
 describe('createSnow', () => {
   it('has flakes and a snowman at the island prop', () => {
     const snow = createSnow({ rand: seeded(9), props: layout.props });

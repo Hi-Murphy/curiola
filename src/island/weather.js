@@ -27,9 +27,8 @@ function fallers({ name, count, geometry, material, speed, sway, tilt, rand }) {
     mesh,
     update(dt, time) {
       for (let i = 0; i < count; i++) {
-        let y = positions[i * 3 + 1] - speed * dt;
-        if (y < 0.1) y += TOP;
-        positions[i * 3 + 1] = y;
+        const y = positions[i * 3 + 1] - speed * dt;
+        positions[i * 3 + 1] = (((y - 0.1) % TOP) + TOP) % TOP + 0.1;
         if (sway) positions[i * 3] += Math.sin(time * 0.8 + i) * sway * dt;
       }
       write();

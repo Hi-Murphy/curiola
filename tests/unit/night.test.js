@@ -9,6 +9,8 @@ describe('glow', () => {
     const texture = glowTexture();
     expect(texture.image.width).toBe(32);
     expect(glowTexture()).toBe(texture);
+    expect(texture.magFilter).toBe(THREE.LinearFilter);
+    expect(texture.minFilter).toBe(THREE.LinearFilter);
     const sprite = glowSprite('#ffbe6e', 0.9);
     expect(sprite.scale.x).toBeCloseTo(0.9);
     expect(sprite.material.blending).toBe(THREE.AdditiveBlending);
@@ -34,6 +36,8 @@ describe('createNight', () => {
     const night = createNight({ rand: seeded(3), crystalAt: new THREE.Vector3(3.2, 0.6, 0.9) });
     const flies = night.group.getObjectByName('Fireflies');
     expect(flies.geometry.attributes.position.count).toBe(30);
+    expect(flies.material.sizeAttenuation).toBe(false);   // the island camera is orthographic
+    expect(flies.material.size).toBe(12);
     const before = flies.geometry.attributes.position.getX(0);
     night.update(0.1, 2);
     expect(flies.geometry.attributes.position.getX(0)).not.toBe(before);

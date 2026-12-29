@@ -29,9 +29,9 @@ describe('quests', () => {
   it('works through quests in order', () => {
     const progress = fresh();
     expect(activeQuest(section, progress).id).toBe('rocky');
-    progress.addFeather(questFeather(section.quests[0]));
+    progress.addFeather(questFeather(section, section.quests[0]));
     expect(activeQuest(section, progress).id).toBe('rain-rainbow');
-    progress.addFeather(questFeather(section.quests[1]));
+    progress.addFeather(questFeather(section, section.quests[1]));
     expect(activeQuest(section, progress)).toBeNull();
     expect(activeQuest({ id: 'empty' }, progress)).toBeNull();
   });
@@ -42,18 +42,31 @@ describe('quests', () => {
     expect(recordVisit({ section, slug: 'volcano', sky: sunnyDay, progress }).step).toBe(false);
     expect(recordVisit({ section, slug: 'tree', sky: sunnyDay, progress }).step).toBe(false);
     recordVisit({ section, slug: 'rock', sky: sunnyDay, progress });
-    expect(questProgress(section.quests[0], progress)).toEqual({ done: 2, need: 3 });
+    expect(questProgress(section, section.quests[0], progress)).toEqual({ done: 2, need: 3 });
     const last = recordVisit({ section, slug: 'crystal', sky: sunnyDay, progress });
     expect(last).toMatchObject({ step: true, completed: true });
     expect(last.quest.id).toBe('rocky');
-    expect(progress.hasFeather('quest:rocky')).toBe(true);
+    expect(progress.hasFeather('quest:nature:rocky')).toBe(true);
+    expect(progress.questSteps('nature:rocky')).toEqual(['volcano', 'rock', 'crystal']);
   });
 
   it('only counts a visit when the weather and time match', () => {
     const progress = fresh();
-    progress.addFeather('quest:rocky');
+    progress.addFeather('quest:nature:rocky');
     expect(recordVisit({ section, slug: 'rainbow', sky: sunnyDay, progress }).step).toBe(false);
     expect(recordVisit({ section, slug: 'rainbow', sky: { weather: 'rain', time: 'day' }, progress })).toMatchObject({ step: true, completed: true });
+  });
+});
+
+describe('ids belong to their section', () => {
+  it('keeps two islands apart', () => {
+    expect(islandFeather(section, { id: 'lantern' })).toBe('island:nature:lantern');
+    const other = { ...section, id: 'animals' };
+    const progress = fresh();
+    progress.addFeather(islandFeather(section, section.feathers[1]));
+    expect(visibleFeathers(other, { weather: 'sun', time: 'night' }, progress.get().feathers).map((f) => f.id)).toEqual(['lantern']);
+    recordVisit({ section, slug: 'volcano', sky: sunnyDay, progress });
+    expect(questProgress(other, other.quests[0], progress)).toEqual({ done: 0, need: 3 });
   });
 });
 
@@ -61,6 +74,6 @@ describe('visibleFeathers', () => {
   it('shows hidden feathers that match the sky and are not found yet', () => {
     expect(visibleFeathers(section, sunnyDay, [])).toEqual([]);
     expect(visibleFeathers(section, { weather: 'snow', time: 'night' }, []).map((f) => f.id)).toEqual(['snowman', 'lantern']);
-    expect(visibleFeathers(section, { weather: 'snow', time: 'night' }, [islandFeather(section.feathers[0])]).map((f) => f.id)).toEqual(['lantern']);
+    expect(visibleFeathers(section, { weather: 'snow', time: 'night' }, [islandFeather(section, section.feathers[0])]).map((f) => f.id)).toEqual(['lantern']);
   });
 });

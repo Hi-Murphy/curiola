@@ -35,6 +35,8 @@ describe('island sky', () => {
     expect(skyLine(DEFAULT_SKY, { weather: 'rain', time: 'day' })).toBe(SKY_LINES.rain);
     expect(skyLine(DEFAULT_SKY, { weather: 'sun', time: 'night' })).toBe(SKY_LINES.night);
     expect(skyLine({ weather: 'snow', time: 'day' }, { weather: 'sun', time: 'day' })).toBe(SKY_LINES.day);
+    expect(skyLine({ weather: 'rain', time: 'night' }, { weather: 'rain', time: 'day' })).toBe(SKY_LINES.daytime);
+    expect(skyLine({ weather: 'snow', time: 'sunset' }, { weather: 'snow', time: 'day' })).toBe('Daytime again! 🌤️');
     expect(SKY_LINES.snow).toBe('Brrr! Let’s build a snowman ⛄');
   });
 });

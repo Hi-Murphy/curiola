@@ -16,7 +16,7 @@ function valid(data) {
     && Array.isArray(data.seen)
     && (data.things === undefined || Array.isArray(data.things))
     && (data.lastThing === undefined || isPlainObject(data.lastThing))
-    && (data.quests === undefined || isPlainObject(data.quests))
+    && (data.quests === undefined || (isPlainObject(data.quests) && Object.values(data.quests).every(Array.isArray)))
     && (data.feathers === undefined || Array.isArray(data.feathers));
 }
 
@@ -86,8 +86,9 @@ export function createProgress({ storage = browserStorage() } = {}) {
     hasThing: (slug) => state.things.includes(slug),
     lastThingIn: (section) => (Object.hasOwn(state.lastThing, section) ? state.lastThing[section] : null),
     sky: () => ({ ...state.sky }),
-    setSky({ weather, time }) {
-      state.sky = { weather, time };
+    setSky(next) {
+      if (!isSky(next)) return;
+      state.sky = { weather: next.weather, time: next.time };
       save();
     },
     questSteps: (id) => (Object.hasOwn(state.quests, id) ? [...state.quests[id]] : []),

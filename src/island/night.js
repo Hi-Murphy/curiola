@@ -17,6 +17,7 @@ export function glowTexture() {
     }
   }
   texture = new THREE.DataTexture(data, size, size);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;   // DataTexture is nearest by default: blocky glows
   texture.needsUpdate = true;
   return texture;
 }
@@ -68,7 +69,7 @@ function fireflies(rand, count) {
   }
   const geo = new THREE.BufferGeometry().setFromPoints(base);
   const points = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: '#f2ffa8', size: 0.32, map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    color: '#f2ffa8', size: 12, sizeAttenuation: false, map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   points.name = 'Fireflies';
   return { points, base };

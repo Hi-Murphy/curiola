@@ -190,6 +190,16 @@ describe('sky', () => {
     expect(grassColor(view)).toBe(sunny);
   });
 
+  it('keeps the falling rain when only the time changes', () => {
+    const view = make({ sky: { weather: 'rain', time: 'day' } });
+    const rain = at(view, 'Rain');
+    view.setSky({ weather: 'rain', time: 'night' });
+    expect(at(view, 'Rain')).toBe(rain);
+    view.setSky({ weather: 'snow', time: 'night' });
+    expect(at(view, 'Rain')).toBeUndefined();
+    expect(at(view, 'Snow')).toBeTruthy();
+  });
+
   it('dims the lights at night, lights the lantern and lets Ola rest', () => {
     const view = make();
     view.setSky({ weather: 'sun', time: 'night' });
@@ -227,6 +237,6 @@ describe('golden feathers', () => {
     expect(view.collectFeather('snowman')).toBe(true);
     expect(view.collectFeather('snowman')).toBe(false);
     expect(featherIds(view)).toEqual([]);
-    expect(make({ sky: { weather: 'snow', time: 'day' }, feathersFound: ['island:snowman'] }).labelItems.some((i) => i.kind === 'feather')).toBe(false);
+    expect(make({ sky: { weather: 'snow', time: 'day' }, feathersFound: ['island:nature:snowman'] }).labelItems.some((i) => i.kind === 'feather')).toBe(false);
   });
 });

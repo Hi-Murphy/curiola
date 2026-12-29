@@ -106,7 +106,7 @@ describe('passport', () => {
 
   it('counts golden feathers', () => {
     expect(panel.textContent).toContain('0 golden feathers');
-    progress.addFeather('island:lantern');
+    progress.addFeather('island:nature:lantern');
     expect(panel.textContent).toContain('1 golden feather');
     expect(panel.textContent).not.toContain('1 golden feathers');
   });
