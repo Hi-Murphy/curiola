@@ -1,0 +1,87 @@
+// Node-only: reads content/**/*.json, validates it and checks cross-references.
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import Ajv from 'ajv';
+
+const readSchema = (name) =>
+  JSON.parse(readFileSync(new URL(`./schemas/${name}.schema.json`, import.meta.url), 'utf8'));
+
+const ajv = new Ajv({ allErrors: true });
+const validateSection = ajv.compile(readSchema('section'));
+const validateThing = ajv.compile(readSchema('thing'));
+
+// Section ids that would collide with fixed routes (/things/..., /list/).
+const RESERVED_IDS = ['things', 'list'];
+
+function describeError(e) {
+  let text = `${e.instancePath || '/'} ${e.message}`;
+  if (e.params.additionalProperty) text += ` "${e.params.additionalProperty}"`;
+  if (e.params.allowedValues) text += ` (${e.params.allowedValues.join(', ')})`;
+  return text;
+}
+
+function readFolder(root, folder, validate, key, errors) {
+  const out = {};
+  const dir = join(root, folder);
+  if (!existsSync(dir)) {
+    errors.push(`${folder}/: missing folder`);
+    return out;
+  }
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
+    const file = `${folder}/${name}`;
+    let data;
+    try {
+      data = JSON.parse(readFileSync(join(dir, name), 'utf8'));
+    } catch (err) {
+      errors.push(`${file}: invalid JSON (${err.message})`);
+      continue;
+    }
+    if (!validate(data)) {
+      for (const e of validate.errors) errors.push(`${file}: ${describeError(e)}`);
+      continue;
+    }
+    if (data[key] !== basename(name, '.json')) {
+      errors.push(`${file}: file name must match ${key} "${data[key]}"`);
+      continue;
+    }
+    out[data[key]] = data;
+  }
+  return out;
+}
+
+/**
+ * Load and validate all content under `root`.
+ * @returns {{ sections: Record<string, object>, things: Record<string, object> }}
+ * @throws {Error} listing every problem found.
+ */
+export function loadContent(root) {
+  const errors = [];
+  const sections = readFolder(root, 'sections', validateSection, 'id', errors);
+  const things = readFolder(root, 'things', validateThing, 'slug', errors);
+
+  for (const s of Object.values(sections)) {
+    const file = `sections/${s.id}.json`;
+    if (RESERVED_IDS.includes(s.id)) errors.push(`${file}: id "${s.id}" is reserved`);
+    if (s.status === 'open' && s.things.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
+    for (const slug of s.things) {
+      const t = things[slug];
+      if (!t) errors.push(`${file}: lists unknown thing "${slug}"`);
+      else if (t.section !== s.id) errors.push(`${file}: lists "${slug}", but that thing belongs to "${t.section}"`);
+    }
+  }
+
+  for (const t of Object.values(things)) {
+    const file = `things/${t.slug}.json`;
+    const s = sections[t.section];
+    if (!s) errors.push(`${file}: unknown section "${t.section}"`);
+    else if (s.status !== 'open') errors.push(`${file}: section "${s.id}" is not open yet`);
+    else if (!s.things.includes(t.slug)) errors.push(`${file}: section "${s.id}" does not list this thing`);
+    for (const n of t.next) {
+      if (n === t.slug) errors.push(`${file}: next cannot point to itself`);
+      else if (!things[n]) errors.push(`${file}: next points to unknown thing "${n}"`);
+    }
+  }
+
+  if (errors.length) throw new Error(`Content is invalid:\n- ${errors.join('\n- ')}`);
+  return { sections, things };
+}

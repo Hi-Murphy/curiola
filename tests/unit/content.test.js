@@ -1,0 +1,117 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { loadContent } from '../../src/content/load.js';
+
+const REAL = resolve('content');
+const read = (file) => JSON.parse(readFileSync(join(REAL, file), 'utf8'));
+const nature = () => read('sections/nature.json');
+const volcano = () => read('things/volcano.json');
+
+let dir;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'curiola-content-'));
+  mkdirSync(join(dir, 'sections'));
+  mkdirSync(join(dir, 'things'));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const writeJson = (file, data) => writeFileSync(join(dir, file), JSON.stringify(data));
+function write({ sections = [nature()], things = [volcano()] } = {}) {
+  for (const s of sections) writeJson(`sections/${s.id}.json`, s);
+  for (const t of things) writeJson(`things/${t.slug}.json`, t);
+}
+
+describe('loadContent', () => {
+  it('loads the real content', () => {
+    const content = loadContent(REAL);
+    expect(Object.keys(content.sections)).toEqual(['animals', 'nature']);
+    expect(content.things.volcano.name).toBe('Volcano');
+  });
+
+  it('accepts a valid copy', () => {
+    write();
+    expect(loadContent(dir).things.volcano.section).toBe('nature');
+  });
+
+  it('rejects a thing with a missing field', () => {
+    const t = volcano();
+    delete t.lead;
+    write({ things: [t] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/ must have required property 'lead'/);
+  });
+
+  it('rejects a thing without exactly 3 cards', () => {
+    const t = volcano();
+    t.cards = t.cards.slice(0, 2);
+    write({ things: [t] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/cards must NOT have fewer than 3 items/);
+  });
+
+  it('rejects invalid JSON', () => {
+    write({ things: [] });
+    writeFileSync(join(dir, 'things', 'volcano.json'), '{ nope');
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: invalid JSON/);
+  });
+
+  it('rejects a file whose name does not match its slug', () => {
+    write({ things: [] });
+    writeJson('things/volcano.json', { ...volcano(), slug: 'lava' });
+    expect(() => loadContent(dir)).toThrow(/file name must match slug "lava"/);
+  });
+
+  it('rejects a thing in an unknown section', () => {
+    write({ things: [{ ...volcano(), section: 'space' }] });
+    expect(() => loadContent(dir)).toThrow(/unknown section "space"/);
+  });
+
+  it('rejects a section that lists a missing thing', () => {
+    write({ sections: [{ ...nature(), things: ['volcano', 'rainbow'] }] });
+    expect(() => loadContent(dir)).toThrow(/lists unknown thing "rainbow"/);
+  });
+
+  it('rejects section ids that collide with fixed routes', () => {
+    write({ sections: [nature(), { ...nature(), id: 'list', status: 'soon', things: [] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/list\.json: id "list" is reserved/);
+    rmSync(join(dir, 'sections/list.json'));
+    write({ sections: [nature(), { ...nature(), id: 'things', status: 'soon', things: [] }] });
+    expect(() => loadContent(dir)).toThrow(/sections\/things\.json: id "things" is reserved/);
+  });
+
+  it('rejects a thing whose section is not open', () => {
+    write({ sections: [{ ...nature(), status: 'soon' }] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: section "nature" is not open yet/);
+  });
+
+  it('rejects next links to unknown things', () => {
+    write({ things: [{ ...volcano(), next: ['mountain'] }] });
+    expect(() => loadContent(dir)).toThrow(/next points to unknown thing "mountain"/);
+  });
+
+  it('rejects an open section with no things', () => {
+    write({ sections: [{ ...nature(), things: [] }], things: [] });
+    expect(() => loadContent(dir)).toThrow(/open section "nature" has no things/);
+  });
+
+  it('rejects missing sections and things folders', () => {
+    const missing = join(dir, 'nope');
+    expect(() => loadContent(missing)).toThrow(/sections\/: missing folder/);
+    expect(() => loadContent(missing)).toThrow(/things\/: missing folder/);
+  });
+
+  it('names an unknown key', () => {
+    write({ things: [{ ...volcano(), sayItt: 'oops' }] });
+    expect(() => loadContent(dir)).toThrow(/must NOT have additional properties "sayItt"/);
+  });
+
+  it('reports every problem at once', () => {
+    const t = volcano();
+    delete t.lead;
+    write({ sections: [{ ...nature(), things: ['volcano', 'rainbow'] }], things: [t] });
+    let message = '';
+    try { loadContent(dir); } catch (err) { message = err.message; }
+    expect(message).toMatch(/'lead'/);
+    expect(message).toMatch(/"rainbow"/);
+  });
+});

@@ -1,0 +1,9 @@
+{
+  "id": "nature",
+  "name": "Nature",
+  "emoji": "🌿",
+  "status": "open",
+  "intro": "Volcanoes, rainbows, crystals and more. Hop in Ola’s leaf boat and explore!",
+  "globe": { "lat": 28, "lon": -28, "radius": 0.46, "color": "#9fd486" },
+  "things": ["volcano"]
+}

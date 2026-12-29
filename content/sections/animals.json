@@ -1,0 +1,9 @@
+{
+  "id": "animals",
+  "name": "Animals",
+  "emoji": "🐾",
+  "status": "soon",
+  "intro": "Giraffes, whales and more are on their way.",
+  "globe": { "lat": -14, "lon": 30, "radius": 0.44, "color": "#e3cf8c" },
+  "things": []
+}

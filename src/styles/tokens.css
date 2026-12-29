@@ -1,0 +1,28 @@
+/* Comfortable palette (spec §3). "-strong" shades carry white text at WCAG AA. */
+:root {
+  --cream: #fffdf8;
+  --paper: #fbf6ec;
+  --line: #eee4d3;
+  --ink: #2b3a55;
+  --ink2: #5f6a84;
+  --coral: #ee8a5e;
+  --coral-d: #cf6f45;
+  --coral-strong: #a8502f;
+  --leaf: #5fae7a;
+  --leaf-strong: #3d7f55;
+  --leaf-ink: #2f7048;
+  --leaf-bg: #e4f2e7;
+  --sun: #f4c455;
+  --sun-bg: #fff3cf;
+  --sky: #a8d8ec;
+  --sky-top: #bfe1f0;
+  --sky-bottom: #e3f1ee;
+  --grass: #9fd486;
+  --night: #27314f;
+  --lava: #f08a4b;
+  --lava-2: #f6c35a;
+  --radius: 20px;
+  --radius-lg: 28px;
+  --shadow-pill: 0 3px 0 rgba(43, 58, 85, 0.12);
+  --font: "Avenir Next", "Nunito", "Helvetica Neue", system-ui, sans-serif;
+}

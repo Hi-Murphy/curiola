@@ -1,0 +1,116 @@
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const SWAPPED = ['.crumbs', '.bar-actions', '#panel'];
+const ROUTE_KEYS = ['level', 'section', 'slug'];
+
+/** Should a click on this <a> be handled inside the app? */
+export function isInternalLink(a, base, loc) {
+  if (!a || !a.href) return false;
+  if (a.target && a.target !== '_self') return false;
+  if (a.hasAttribute('download')) return false;
+  const url = new URL(a.href, loc.href);
+  if (url.origin !== loc.origin) return false;
+  if (!url.pathname.startsWith(base)) return false;
+  if (/\.[a-z0-9]+$/i.test(url.pathname) && !url.pathname.endsWith('.html')) return false;
+  if (url.hash && url.pathname === loc.pathname && url.search === loc.search) return false;
+  return true;
+}
+
+/** Copy the changing parts of `next` (a parsed page) into `doc`. Returns the new route. */
+export function applyPage(doc, next) {
+  doc.title = next.title;
+  const description = next.querySelector('meta[name="description"]')?.getAttribute('content') ?? '';
+  doc.querySelector('meta[name="description"]')?.setAttribute('content', description);
+  for (const selector of SWAPPED) {
+    const from = next.querySelector(selector);
+    const to = doc.querySelector(selector);
+    if (from && to) to.innerHTML = from.innerHTML;
+  }
+  const panel = doc.querySelector('#panel');
+  if (panel) panel.scrollTop = 0;
+  for (const key of ROUTE_KEYS) {
+    const value = next.body.dataset[key];
+    if (value) doc.body.dataset[key] = value;
+    else delete doc.body.dataset[key];
+  }
+  const { level, section, slug } = doc.body.dataset;
+  return { level, section, slug };
+}
+
+/** Short fade of the panel around the swap; instant with reduced motion. */
+export async function fadeSwap(doc, swap) {
+  const panel = doc.getElementById('panel');
+  const reduce = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!panel || reduce) return swap();
+  panel.classList.add('is-leaving');
+  await wait(150);
+  swap();
+  panel.classList.remove('is-leaving');
+}
+
+async function fetchHtml(href) {
+  const res = await fetch(href, { headers: { Accept: 'text/html' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return { html: await res.text(), url: res.url || href };
+}
+
+const pageKey = (loc) => loc.pathname + loc.search;
+
+export function createRouter({
+  base,
+  onRoute = () => {},
+  doc = document,
+  win = window,
+  fetchPage = fetchHtml,
+  transition = (swap) => fadeSwap(doc, swap),
+  assign = (url) => win.location.assign(url),
+}) {
+  let latest = null;
+  let current = pageKey(win.location);
+
+  async function navigate(href, { push = true } = {}) {
+    const ticket = Symbol('navigation');
+    latest = ticket;
+    try {
+      const { html, url } = await fetchPage(href);
+      if (latest !== ticket) return;
+      const next = new win.DOMParser().parseFromString(html, 'text/html');
+      if (!next.querySelector('#panel')) throw new Error('Page has no #panel');
+      let route;
+      await transition(() => { if (latest === ticket) route = applyPage(doc, next); });
+      if (latest !== ticket) return;
+      if (push) win.history.pushState({ curiola: true }, '', url);
+      current = pageKey(win.location);
+      doc.getElementById('panel')?.focus({ preventScroll: true });
+      win.scrollTo?.(0, 0);
+      onRoute(route);
+    } catch {
+      if (latest === ticket) assign(href);
+    }
+  }
+
+  function onClick(event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const a = event.target.closest?.('a');
+    if (!isInternalLink(a, base, win.location)) return;
+    event.preventDefault();
+    navigate(a.href);
+  }
+
+  function onPopState() {
+    if (pageKey(win.location) === current) return;
+    navigate(win.location.href, { push: false });
+  }
+
+  return {
+    navigate,
+    start() {
+      doc.addEventListener('click', onClick);
+      win.addEventListener('popstate', onPopState);
+    },
+    stop() {
+      doc.removeEventListener('click', onClick);
+      win.removeEventListener('popstate', onPopState);
+    },
+  };
+}

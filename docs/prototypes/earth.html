@@ -1,0 +1,233 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Curiola — Earth</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+  :root { --ink: #2b3a55; --ink2: #6b7690; --cream: #fffdf8; --coral: #ee8a5e; --leaf: #5fae7a; }
+  body.home { color: var(--ink); background: var(--bg); }
+  .home .bar { background: transparent; } .logo { color: #fffdf8; }
+  .search, .pill, .quest, .tag { background: var(--cream) !important; }
+  .tag { color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.18); } .tag::after { border-top-color: var(--cream) !important; }
+  .tag.found { background: #fff3cf !important; } .tag.found::after { border-top-color: #fff3cf !important; }
+  .tag.lock { background: rgba(255,253,248,.85) !important; color: #6b7690; } .tag.lock::after { border-top-color: rgba(255,253,248,.85) !important; }
+  .tag.on { background: var(--leaf) !important; color: #fff; font-size: 17px; } .tag.on::after { border-top-color: var(--leaf) !important; }
+  .tag.fog { background: rgba(43,58,85,.75) !important; color: #e6e9f5; } .tag.fog::after { border-top-color: rgba(43,58,85,.75) !important; }
+  .tag small { font-size: 11px; background: #eef2f8; color: #6b7690; padding: 2px 6px; border-radius: 6px; margin-left: 4px; }
+  #stars { position: fixed; inset: 0; pointer-events: none; }
+  #stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff7d6; }
+  .bubble { position: fixed; background: var(--cream); color: var(--ink); font-weight: 800; font-size: 16px; padding: 10px 14px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.25); max-width: 230px; line-height: 1.35; }
+  .bubble::before { content: ""; position: absolute; left: 22%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+  .hintp { position: fixed; right: 24px; bottom: 26px; background: var(--cream); color: var(--ink); font-weight: 800; font-size: 14px; padding: 10px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .passport { position: fixed; right: 24px; top: 84px; width: 236px; background: var(--cream); border-radius: 20px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .passport b { font-size: 15px; } .passport .st { display: flex; gap: 6px; margin-top: 8px; }
+  .passport .st span { width: 38px; height: 38px; border-radius: 50%; border: 2px dashed #d8cfbf; display: grid; place-items: center; font-size: 18px; color: #b9b0a0; font-weight: 800; }
+  .passport .st span.ok { border: 2px solid var(--leaf); background: #e6f4ea; }
+  .passport p { font-size: 13px; color: var(--ink2); margin-top: 6px; }
+  .alt { position: fixed; right: 30px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 0; background: rgba(255,253,248,.92); padding: 12px 10px; border-radius: 20px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .alt span { font-size: 12px; font-weight: 800; color: var(--ink2); padding: 7px 0; text-align: center; width: 70px; }
+  .alt span.on { color: #fff; background: var(--coral); border-radius: 12px; }
+  .alt i { width: 3px; height: 18px; background: #e3dccd; }
+  .toast2 { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--coral); color: #fff; padding: 11px 22px; border-radius: 999px; font-size: 16px; font-weight: 800; box-shadow: 0 4px 0 #cf6f45; }
+</style>
+</head>
+<body class="home">
+  <div id="stars"></div>
+  <header class="bar">
+    <div class="logo"><span class="logo-mark" style="background:var(--coral)">C</span>Curiola</div>
+    <div class="search">🔍&nbsp; Search… penguin, volcano, moon</div>
+    <nav><a class="pill ghost">☰ List view</a><a class="pill ghost">⚙︎</a></nav>
+  </header>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <div id="labels"></div>
+<script type="module">
+import * as THREE from 'three';
+import * as O from './objects.js';
+import { owl5 } from './owl5.js';
+const VIEW = new URLSearchParams(location.search).get('view') || 'orbit';
+const W = innerWidth, H = innerHeight;
+const SKYV = VIEW === 'descend' || VIEW === 'hop';
+document.body.style.setProperty('--bg', VIEW === 'hop' ? 'linear-gradient(#3b4a86 0%, #6f8fc8 35%, #a9d3ec 70%, #d9eef5 100%)' : VIEW === 'descend'
+  ? 'linear-gradient(#2a3466 0%, #5c79b8 38%, #a9d3ec 70%, #d9eef5 100%)'
+  : 'radial-gradient(circle at 18% 28%, rgba(186,150,255,.26), transparent 38%), radial-gradient(circle at 85% 75%, rgba(110,205,230,.2), transparent 42%), linear-gradient(#1f2650, #2e3166)');
+{ const st = document.getElementById('stars'); let s = 23; const rr = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < (SKYV ? 40 : 150); i++) { const e = document.createElement('i'); e.style.left = rr() * 100 + '%'; e.style.top = rr() * (SKYV ? 30 : 100) + '%'; e.style.opacity = 0.25 + rr() * 0.6; st.appendChild(e); } }
+const r = O.makeRenderer(document.getElementById('c'), W, H);
+const scene = new THREE.Scene();
+const hemi = new THREE.HemisphereLight(0xffffff, 0x7f86c0, SKYV ? 1.4 : 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-9, 4, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; scene.add(sun);
+const M = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+let sd = 4; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+const ss = THREE.MathUtils.smoothstep, D2R = THREE.MathUtils.degToRad;
+const LL = (lat, lon) => new THREE.Vector3(Math.cos(D2R(lat)) * Math.sin(D2R(lon)), Math.sin(D2R(lat)), Math.cos(D2R(lat)) * Math.cos(D2R(lon)));
+const soften = (obj) => obj.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (!m.color || m.emissiveIntensity > 0.5) return; const hsl = {}; m.color.getHSL(hsl); m.color.setHSL(hsl.h, hsl.s * 0.8, hsl.l + (1 - hsl.l) * 0.08); }); });
+const placeOn = (parent, obj, dir, R, spin = 0, lift = 0) => { const d = dir.clone().normalize(); obj.position.copy(d).multiplyScalar(R + lift); obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); obj.rotateY(spin); parent.add(obj); return obj; };
+const atmosphere = (R, color, k = 1.13) => new THREE.Mesh(new THREE.SphereGeometry(R * k, 64, 48), new THREE.ShaderMaterial({
+  uniforms: { c: { value: new THREE.Color(color) } }, side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 c; varying vec3 vN; void main(){ float i = pow(max(0.0, 0.68 - dot(vN, vec3(0.0,0.0,1.0))), 2.2); gl_FragColor = vec4(c * i * 1.6, i); }' }));
+
+// ---------- one Earth: every Earth section is a continent ----------
+const R = 4, LAND = 0.12;
+const REG = {
+  nature:  { c: LL(28, -28), r: 0.46, col: 0x9fd486 },
+  animals: { c: LL(-14, 30), r: 0.44, col: 0xe3cf8c },
+  city:    { c: LL(38, 58), r: 0.3, col: 0xc3c9dc },
+  home:    { c: LL(-36, -36), r: 0.27, col: 0xf2cfa6 },
+  polar:   { c: LL(90, 0), r: 0.42, col: 0xf3f7fb },
+  south:   { c: LL(-90, 0), r: 0.38, col: 0xf3f7fb },
+  back1:   { c: LL(10, 160), r: 0.55, col: 0xb7d99a }, back2: { c: LL(-30, -150), r: 0.45, col: 0xe3cf8c },
+};
+const earth = new THREE.Group(); scene.add(earth);
+{
+  const geo = new THREE.SphereGeometry(R, 220, 165), pos = geo.attributes.position, col = [], d = new THREE.Vector3(), c = new THREE.Color();
+  const sea = new THREE.Color(0x6fb6cc), sand = new THREE.Color(0xf1dcae);
+  for (let i = 0; i < pos.count; i++) {
+    d.fromBufferAttribute(pos, i).normalize(); let best = 0, bc = null;
+    for (const k in REG) { const g = REG[k]; const a = d.angleTo(g.c) + 0.05 * Math.sin(d.x * 8 + d.y * 6) + 0.035 * Math.cos(d.z * 10 + d.x * 3); const w = 1 - ss(a, g.r - 0.05, g.r + 0.05); if (w > best) { best = w; bc = g.col; } }
+    const h = ss(best, 0.15, 0.75); d.multiplyScalar(R + LAND * h); pos.setXYZ(i, d.x, d.y, d.z);
+    c.copy(sea).lerp(sand, ss(best, 0.1, 0.35)); if (bc !== null) c.lerp(new THREE.Color(bc), ss(best, 0.55, 0.85));
+    col.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, M(0xffffff, { vertexColors: true })); ground.receiveShadow = true; earth.add(ground);
+  earth.add(new THREE.Mesh(new THREE.SphereGeometry(R + 0.065, 128, 96), M(0x7ccbe2, { roughness: 0.2, transparent: true, opacity: 0.88 })));
+}
+const RL = R + LAND, near = (k, spread = 0.6) => { const g = REG[k]; const t = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(g.r * spread * 2); return g.c.clone().add(t).normalize(); };
+const S = VIEW === 'descend' ? 1 : 1; // same models in both views
+// Nature: volcano, mountain, rainbow, forest
+const nat = [['Volcano', O.volcano(), 0.0, 0.0, 0.42], ['Mountain', O.mountain(), 0.2, 0.14, 0.4], ['Rainbow', O.rainbow(), 0.05, 0.22, 0.36], ['Tree', O.tree(1.2), -0.2, 0.05, 0.4], ['Mushroom', O.mushroom(), -0.1, -0.16, 0.5], ['Crystal', O.crystal(), 0.22, -0.1, 0.45]];
+const natAnchors = [];
+{ const g = REG.nature, e1 = new THREE.Vector3(0, 1, 0).cross(g.c).normalize(), e2 = g.c.clone().cross(e1).normalize();
+  for (const [name, obj, u, v, s] of nat) { const dir = g.c.clone().addScaledVector(e1, u).addScaledVector(e2, v).normalize(); obj.scale.multiplyScalar(s); soften(obj); placeOn(earth, obj, dir, RL - 0.02, rnd() * 6); natAnchors.push([name, dir]); }
+  for (let i = 0; i < 26; i++) { const dir = near('nature', 0.75); if (natAnchors.some(([, a]) => a.angleTo(dir) < 0.07)) continue; const t = O.tree(0.25 + rnd() * 0.18, i % 2 ? 0x6cc483 : 0x56b871); soften(t); placeOn(earth, t, dir, RL - 0.02, rnd() * 6); } }
+// Animals: acacia savanna + giraffe + elephant-ish
+const acacia = () => { const t = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.26, 6), M(0x8a5a34)); tr.position.y = 0.13; const cr = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), M(0x7fb069, { flatShading: true })); cr.scale.set(1, 0.35, 1); cr.position.y = 0.28; t.add(tr, cr); t.traverse(o => o.castShadow = true); return t; };
+const giraffe = () => { const g = new THREE.Group(), m = M(0xf2c46b); const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.12, 6, 12), m); body.rotation.z = Math.PI / 2; body.position.y = 0.2; const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.26, 10), m); neck.position.set(0.08, 0.36, 0); neck.rotation.z = -0.25; const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), m); head.position.set(0.12, 0.5, 0); g.add(body, neck, head); for (const [x, z] of [[-0.06, 0.03], [-0.06, -0.03], [0.06, 0.03], [0.06, -0.03]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), m); l.position.set(x, 0.08, z); g.add(l); } g.traverse(o => o.castShadow = true); return g; };
+for (let i = 0; i < 12; i++) placeOn(earth, acacia(), near('animals', 0.7), RL - 0.01, rnd() * 6);
+placeOn(earth, giraffe(), REG.animals.c, RL - 0.01, 0.8).scale.setScalar(1.6);
+// City: pastel towers with window lights (glow on the night side)
+{ const cols = [0xf7c7a8, 0xbfe3c6, 0xfff1dc, 0xc9c2ff, 0xa8d8ec];
+  for (let i = 0; i < 22; i++) { const h = 0.12 + rnd() * 0.3; const t = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 0.1), M(cols[i % 5])); b.position.y = h / 2; b.castShadow = true; t.add(b);
+    for (let k = 0; k < 3; k++) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xffd88a })); w.position.set(-0.02 + (k % 2) * 0.04, h * (0.3 + 0.25 * k), 0.051); t.add(w); }
+    placeOn(earth, t, near('city', 0.8), RL - 0.01, rnd() * 3); } }
+// Home: village houses
+const house = () => { const h = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.14), M(0xfff1dc)); b.position.y = 0.06; const roof = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.11, 4), M(0xee8a5e, { flatShading: true })); roof.position.y = 0.17; roof.rotation.y = Math.PI / 4; h.add(b, roof); h.traverse(o => o.castShadow = true); return h; };
+for (let i = 0; i < 7; i++) placeOn(earth, house(), near('home', 0.7), RL - 0.01, rnd() * 6);
+// Ocean: a whale + spout
+{ const wh = new THREE.Group(), m = M(0x6f8fc4); const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), m); body.scale.set(1.6, 0.55, 0.8); const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.18, 3), m); tail.rotation.z = Math.PI / 2; tail.position.set(-0.36, 0.04, 0); tail.scale.set(1, 1, 0.3); wh.add(body, tail);
+  for (let k = 0; k < 4; k++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.03 + k * 0.006, 8, 6), M(0xffffff)); sp.position.set(0.12 + (k - 1.5) * 0.03, 0.14 + k * 0.05, 0); wh.add(sp); }
+  placeOn(earth, wh, LL(-4, -2), R + 0.04, 0.5); }
+// clouds; heavy "unexplored" clouds over the poles and the far side
+const puff = (s, col = 0xffffff, op = 1) => { const c = O.cloud(s); c.traverse(o => { if (o.isMesh) { o.material = M(col, { roughness: 1, flatShading: true, transparent: op < 1, opacity: op }); o.castShadow = false; } }); return c; };
+for (let i = 0; i < 16; i++) { const d = LL(-60 + rnd() * 120, rnd() * 360); placeOn(earth, puff(0.35 + rnd() * 0.25), d, R + 0.55 + rnd() * 0.3, rnd() * 6); }
+for (let i = 0; i < 22; i++) { const d = LL(66 + rnd() * 24, rnd() * 360); placeOn(earth, puff(0.45 + rnd() * 0.3, 0xe9ecf6), d, R + 0.35, rnd() * 6); }
+earth.add(atmosphere(R, 0x9fd8ff));
+
+// ---------- views ----------
+const labels = []; let cam, bubble;
+const scr = (v) => { const s = v.clone().project(cam); return [(s.x + 1) / 2 * W, (1 - s.y) / 2 * H]; };
+const rocket = () => { const k = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 20), M(0xfffaf0)); body.position.y = 0.35; const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 20), M(0xee8a5e)); nose.position.y = 0.72; const win = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), M(0x7ccbe2)); win.position.set(0, 0.42, 0.112); k.add(body, nose, win); for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.12), M(0xee8a5e)); const a = i * Math.PI * 2 / 3; f.position.set(Math.sin(a) * 0.13, 0.16, Math.cos(a) * 0.13); f.rotation.y = a; k.add(f); } const fl = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0xffc25e, emissive: 0xff9a3c, emissiveIntensity: 1.4 })); fl.rotation.x = Math.PI; fl.position.y = -0.05; k.add(fl); return k; };
+if (VIEW === 'orbit') {
+  earth.rotation.set(0.12, 0.25, 0);
+  // Moon (Space section) + space station + rocket route
+  const moon = new THREE.Group(); { const mm = new THREE.Mesh(new THREE.SphereGeometry(1.05, 64, 48), M(0xcfcadf)); mm.receiveShadow = true; moon.add(mm);
+    for (let i = 0; i < 10; i++) { const cr = new THREE.Mesh(new THREE.CircleGeometry(0.08 + rnd() * 0.12, 20), M(0xb0aac8)); placeOn(moon, cr, new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() * 0.9 + 0.1), 1.054).rotateX(-Math.PI / 2); }
+    const fl = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 6), M(0xffffff)); pole.position.y = 0.15; const fg = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.09), M(0xee8a5e, { side: THREE.DoubleSide })); fg.position.set(0.07, 0.26, 0); fl.add(pole, fg); placeOn(moon, fl, new THREE.Vector3(-0.3, 0.8, 0.5), 1.05);
+    moon.add(atmosphere(1.05, 0xc9c2ff, 1.1)); }
+  moon.position.set(7.6, -1.6, -2.5); scene.add(moon);
+  const station = new THREE.Group(); { const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.6, 16), M(0xfffaf0)); core.rotation.z = Math.PI / 2; station.add(core); for (const sx of [-0.6, 0.6]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.28), M(0x6f9fd8, { metalness: 0.3, roughness: 0.4 })); p.position.x = sx; station.add(p); } station.rotation.set(0.4, 0.3, 0.2); }
+  station.position.set(5.2, 3.4, 0.5); scene.add(station);
+  const orbit = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.02, 6, 220), new THREE.MeshBasicMaterial({ color: 0xc9c2ff, transparent: true, opacity: 0.3 })); orbit.rotation.set(Math.PI / 2 - 0.25, 0.2, 0); scene.add(orbit);
+  const path = new THREE.QuadraticBezierCurve3(new THREE.Vector3(3.2, 1.6, 2.0), new THREE.Vector3(7.0, 2.4, 1.5), moon.position.clone().add(new THREE.Vector3(-0.5, 1.1, 0.4)));
+  for (let i = 0; i <= 30; i++) { if (i % 3 === 2) continue; const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1dc })); d.position.copy(path.getPoint(i / 30)); scene.add(d); }
+  const rk = rocket(); const rp = path.getPoint(0.55), rt = path.getTangent(0.55); rk.position.copy(rp); rk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rt); rk.scale.setScalar(1.1); scene.add(rk);
+  // Ola hovering beside Earth as the guide
+  const ola = owl5({ pose: 'wave' }); ola.scale.setScalar(0.95); ola.position.set(-6.1, -2.3, 3.2); ola.rotation.y = 0.5; scene.add(ola);
+  cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 100); cam.position.set(0, 1.8, 21); cam.lookAt(0.7, 0.2, 0);
+  scene.updateMatrixWorld(true); r.render(scene, cam);
+  const surf = (d, lift) => earth.localToWorld(d.clone().multiplyScalar(R + lift));
+  labels.push([surf(REG.nature.c, 1.25), '🌍 Nature', 'on']);
+  labels.push([surf(REG.animals.c, 0.9), '🐾 Animals <small>soon</small>', 'lock']);
+  labels.push([surf(REG.city.c, 0.8), '🏙 City <small>soon</small>', 'lock']);
+  labels.push([surf(REG.home.c, 0.6), '🏡 At home <small>soon</small>', 'lock']);
+  labels.push([surf(LL(-4, -2), 0.6), '🌊 Ocean <small>soon</small>', 'lock']);
+  labels.push([surf(LL(66, -55), 0.7), '❓ Not explored yet', 'fog']);
+  labels.push([moon.position.clone().add(new THREE.Vector3(0, 1.6, 0)), '🌙 Moon &amp; Space <small>soon</small>', 'lock']);
+  labels.push([station.position.clone().add(new THREE.Vector3(0, 0.55, 0)), '🛰 Space station <small>soon</small>', 'lock']);
+  bubble = [ola.position.clone().add(new THREE.Vector3(0.1, 1.15, 0)), 'Tap a place on Earth and we’ll fly there! 🌍'];
+  document.body.insertAdjacentHTML('beforeend', `<div class="passport"><b>🛂 Explorer passport</b><div class="st"><span class="ok">🌍</span><span>🐾</span><span>🌊</span><span>🏙</span><span>🌙</span></div><p>1 of 5 places visited · 3 of 10 things in Nature</p></div>
+    <div class="hintp">👆 Spin Earth · tap a place</div>`);
+} else if (VIEW === 'descend') {
+  // descending into the Nature continent: curvature still visible, clouds rushing past
+  const up = new THREE.Vector3(0, 1, 0); earth.quaternion.setFromUnitVectors(REG.nature.c, up); earth.rotateOnWorldAxis(up, 0.0);
+  scene.updateMatrixWorld(true);
+  cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 100); cam.position.set(0.3, R + 2.4, 4.6); cam.lookAt(0, R + 0.1, -0.9);
+  for (const [x, y, z, s] of [[-3.3, R + 1.7, 1.6, 0.9], [3.5, R + 1.8, 1.4, 0.8], [-2.6, R + 0.9, -1.5, 0.6]]) { const c = puff(s, 0xffffff, 0.72); c.position.set(x, y, z); scene.add(c); }
+  const ola = owl5({ pose: 'fly' }); ola.scale.setScalar(0.24); ola.position.set(1.15, R + 1.25, 2.0); ola.rotation.set(0.35, -0.5, 0); scene.add(ola);
+  r.render(scene, cam);
+  const worldTop = (d, lift) => earth.localToWorld(d.clone().multiplyScalar(RL + lift));
+  for (const [name, dir] of natAnchors) labels.push([worldTop(dir, name === 'Rainbow' ? 0.5 : name === 'Volcano' || name === 'Mountain' ? 0.85 : 0.45), (['Volcano', 'Rainbow', 'Mushroom'].includes(name) ? '★ ' : '') + name, ['Volcano', 'Rainbow', 'Mushroom'].includes(name) ? 'found' : '']);
+  bubble = [ola.position.clone().add(new THREE.Vector3(0, 0.3, 0)), 'Wheee! Landing in Nature! 🌳'];
+  document.body.insertAdjacentHTML('beforeend', `<div class="alt"><span>🚀 Space</span><i></i><span>🌍 Earth</span><i></i><span class="on">☁️ Sky</span><i></i><span>🌳 Land</span></div><div class="toast2">Flying down to Nature…</div>`);
+} else if (VIEW === 'hop') {
+  // section → section on Earth: hot-air balloon drifts over the curve (Nature → Animals)
+  const A = REG.nature.c, B = REG.animals.c, mid = A.clone().add(B).normalize(), up = new THREE.Vector3(0, 1, 0);
+  earth.quaternion.setFromUnitVectors(mid, up);
+  { const a2 = A.clone().applyQuaternion(earth.quaternion), b2 = B.clone().applyQuaternion(earth.quaternion); const t = b2.sub(a2); t.y = 0; t.normalize();
+    const ang = Math.atan2(t.z, t.x); earth.rotateOnWorldAxis(up, ang); earth.rotateOnWorldAxis(new THREE.Vector3(1, 0, 0), 0.32); }
+  scene.updateMatrixWorld(true);
+  const wA = A.clone().applyQuaternion(earth.quaternion), wB = B.clone().applyQuaternion(earth.quaternion);
+  const arc = (t) => { const d = wA.clone().lerp(wB, t).normalize(); return d.multiplyScalar(R + 0.55 + Math.sin(Math.PI * t) * 0.75); };
+  for (let i = 0; i <= 40; i++) { if (i % 3 === 2) continue; const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfffdf8 })); d.position.copy(arc(i / 40)); scene.add(d); }
+  const bl = new THREE.Group(), cols = [0xee8a5e, 0xfff1dc, 0xf4c455], prof = [[0.1, 0], [0.2, 0.12], [0.34, 0.3], [0.46, 0.52], [0.52, 0.75], [0.5, 0.95], [0.42, 1.1], [0.28, 1.22], [0.12, 1.29], [0.001, 1.31]].map(([x, y]) => new THREE.Vector2(x, y));
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 6, i * Math.PI / 6, Math.PI / 6), M(cols[i % 3], { side: THREE.DoubleSide })); m.castShadow = true; bl.add(m); }
+  const basket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.3), M(0xb08158, { flatShading: true })); basket.position.y = -0.36; bl.add(basket);
+  for (const [x, z] of [[-0.13, -0.13], [0.13, -0.13], [-0.13, 0.13], [0.13, 0.13]]) { const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.34, 4), M(0x8a6a4a)); rp.position.set(x * 0.85, -0.12, z * 0.85); bl.add(rp); }
+  const olaB = owl5({ pose: 'wave' }); olaB.scale.setScalar(0.2); olaB.position.set(0, -0.44, 0.02); bl.add(olaB);
+  const bp = arc(0.56); bl.position.copy(bp); bl.quaternion.setFromUnitVectors(up, bp.clone().normalize()); bl.scale.setScalar(1.15); scene.add(bl);
+  for (const [x, y, z, sc] of [[-3.6, R + 1.6, 1.2, 0.7], [3.9, R + 1.2, 0.6, 0.6], [0.6, R + 1.9, -2.4, 0.5]]) { const c = puff(sc, 0xffffff, 0.8); c.position.set(x, y, z); scene.add(c); }
+  cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 100); cam.position.set(0.2, R + 4.0, 8.0); cam.lookAt(0, R - 1.0, 0);
+  r.render(scene, cam);
+  labels.push([wA.clone().multiplyScalar(R + 0.75), '🌍 Nature <small>from</small>', '']);
+  labels.push([wB.clone().multiplyScalar(R + 0.7), '🐾 Animals', 'on']);
+  bubble = [bp.clone().add(new THREE.Vector3(0.15, 1.2, 0)), 'Up, up and away! 🎈'];
+  document.body.insertAdjacentHTML('beforeend', `<div class="alt"><span>🚀 Space</span><i></i><span>🌍 Earth</span><i></i><span class="on">☁️ Sky</span><i></i><span>🌳 Land</span></div><div class="toast2">🎈 Floating to Animals… <span style="opacity:.8;font-weight:700">· tap to skip</span></div>`);
+} else if (VIEW === 'launch') {
+  // Earth → space: rocket with Ola in the bubble cockpit, Moon ahead
+  earth.rotation.set(0.12, 0.25, 0); earth.position.set(-5.2, -5.6, 0); scene.updateMatrixWorld(true);
+  const padW = new THREE.Vector3(0.62, 0.76, 0.2).normalize(), padL = padW.clone().applyQuaternion(earth.quaternion.clone().invert());
+  { const pad = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.08, 24), M(0xd8d2c6)); base.position.y = 0.04; const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 8, 32), M(0xf4c455)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.09; const tower = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.06), M(0xee8a5e)); tower.position.set(0.3, 0.35, 0); pad.add(base, ring, tower); placeOn(earth, pad, padL, RL - 0.02, 0.4); }
+  const moon = new THREE.Group(); { const mm = new THREE.Mesh(new THREE.SphereGeometry(1.3, 64, 48), M(0xcfcadf)); moon.add(mm);
+    for (let i = 0; i < 12; i++) { const cr = new THREE.Mesh(new THREE.CircleGeometry(0.1 + rnd() * 0.14, 20), M(0xb0aac8)); placeOn(moon, cr, new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() * 0.9 + 0.1), 1.304).rotateX(-Math.PI / 2); }
+    moon.add(atmosphere(1.3, 0xc9c2ff, 1.1)); }
+  moon.position.set(6.4, 3.4, -3); scene.add(moon);
+  const p0 = earth.position.clone().add(padW.clone().multiplyScalar(RL + 0.1));
+  const path = new THREE.QuadraticBezierCurve3(p0, new THREE.Vector3(1.2, 2.6, 0.2), moon.position.clone().add(new THREE.Vector3(-1.2, -0.3, 1.6)));
+  const T0 = 0.46;
+  for (let i = Math.ceil(T0 * 40) + 2; i <= 40; i++) { if (i % 3 === 2) continue; const d = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1dc })); d.position.copy(path.getPoint(i / 40)); scene.add(d); }
+  for (let i = 0; i < 18; i++) { const t = 0.02 + (i / 17) * (T0 - 0.1); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12 + (1 - t / T0) * 0.32, 1), M(0xf3efe8, { flatShading: true, roughness: 1, transparent: true, opacity: 0.55 + 0.4 * (1 - t / T0) })); c.position.copy(path.getPoint(t)).add(new THREE.Vector3((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, 0)); scene.add(c); }
+  const rk = new THREE.Group(), cream = M(0xfffaf0), coral = M(0xee8a5e);
+  { const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.9, 32), cream); body.position.y = 0.45; const band = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.315, 0.12, 32), coral); band.position.y = 0.3;
+    const glass = new THREE.Mesh(new THREE.SphereGeometry(0.31, 32, 24), new THREE.MeshStandardMaterial({ color: 0xd8f0fa, transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false })); glass.position.y = 0.9;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 10, 40), coral); rim.rotation.x = Math.PI / 2; rim.position.y = 0.9;
+    const ola = owl5({ pose: 'wave' }); ola.scale.setScalar(0.4); ola.position.set(0, 0.8, 0.02); rk.add(body, band, glass, rim, ola);
+    for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 0.26), coral); const a = i * Math.PI * 2 / 3 + 0.4; f.position.set(Math.sin(a) * 0.36, 0.12, Math.cos(a) * 0.36); f.rotation.y = a; rk.add(f); }
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 16), new THREE.MeshStandardMaterial({ color: 0xffc25e, emissive: 0xf0a23a, emissiveIntensity: 1.2 })); fl.rotation.x = Math.PI; fl.position.y = -0.3; rk.add(fl);
+    const g2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 16), new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffe6a0, emissiveIntensity: 1.2 })); g2.rotation.x = Math.PI; g2.position.y = -0.2; rk.add(g2); }
+  const rp = path.getPoint(T0), rt = path.getTangent(T0).setZ(0).normalize(); rk.position.copy(rp); rk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rt); rk.rotateY(-0.5); rk.scale.setScalar(1.8); scene.add(rk);
+  cam = new THREE.PerspectiveCamera(36, W / H, 0.1, 100); cam.position.set(0.6, 1.0, 15); cam.lookAt(0.8, 0.6, 0);
+  scene.updateMatrixWorld(true); r.render(scene, cam);
+  labels.push([moon.position.clone().add(new THREE.Vector3(0, 1.85, 0)), '🌙 Moon', 'on']);
+  labels.push([p0.clone().add(new THREE.Vector3(0, 0.6, 0)), '🚀 Launch pad', '']);
+  bubble = [rp.clone().add(new THREE.Vector3(0.9, 1.8, 0)), '3… 2… 1… Blast off! 🚀'];
+  document.body.insertAdjacentHTML('beforeend', `<div class="alt"><span class="on">🚀 Space</span><i></i><span>🌍 Earth</span><i></i><span>☁️ Sky</span><i></i><span>🌳 Land</span></div><div class="toast2">🚀 Off to the Moon… <span style="opacity:.8;font-weight:700">· tap to skip</span></div>`);
+}
+const labelEl = document.getElementById('labels');
+for (const [v, html, cls] of labels) { const [x, y] = scr(v); const el = document.createElement('a'); el.className = 'tag ' + cls; el.innerHTML = html; el.style.left = x + 'px'; el.style.top = y + 'px'; labelEl.appendChild(el); }
+{ const els = [...labelEl.children].map(e => ({ e, r: e.getBoundingClientRect() })).sort((a, b) => b.r.bottom - a.r.bottom), placed = [];
+  for (const it of els) { let rr = it.r, moved = 0; for (let k = 0; k < 6; k++) { const hit = placed.find(p => rr.left < p.right + 4 && rr.right > p.left - 4 && rr.top < p.bottom + 3 && rr.bottom > p.top - 3); if (!hit) break; const dy = rr.bottom - hit.top + 4; moved += dy; rr = { left: rr.left, right: rr.right, top: rr.top - dy, bottom: rr.bottom - dy }; } if (moved) it.e.style.top = (parseFloat(it.e.style.top) - moved) + 'px'; placed.push(rr); } }
+if (bubble) { const [x, y] = scr(bubble[0]); const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = bubble[1]; b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.transform = 'translate(-22%, calc(-100% - 8px))'; document.body.appendChild(b); }
+document.body.dataset.ready = '1';
+</script>
+</body></html>
