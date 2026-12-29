@@ -11,8 +11,19 @@ export function thingView(route, content, base) {
         `<li class="card"><span class="card-icon" aria-hidden="true">${esc(c.icon)}</span><b>${esc(c.title)}</b><span>${esc(c.text)}</span></li>`,
     )
     .join('');
-  const steps = t.inside.map((step) => `<li><b>${esc(step.title)}</b> ${esc(step.text)}</li>`).join('');
-  const options = t.quiz.options.map((o) => `<li>${esc(o)}</li>`).join('');
+  const steps = t.inside
+    .map((step, i) => `<li><span class="step-n" aria-hidden="true">${i + 1}</span><span><b>${esc(step.title)}</b> ${esc(step.text)}</span></li>`)
+    .join('');
+  const options = t.quiz.options
+    .map((o, i) => `<button type="button" class="quiz-option" data-option="${i}">${esc(o)}</button>`)
+    .join('');
+  const toyData = [
+    ['toy-label', t.toy.label],
+    ['toy-icon', t.toy.icon],
+    ['toy-meter', t.toy.meter],
+    ['cheer', t.toy.cheer],
+    ['done', t.toy.done],
+  ].filter(([, value]) => value).map(([key, value]) => ` data-${key}="${esc(value)}"`).join('');
   const next = t.next
     .map((slug) => content.things[slug])
     .map(
@@ -32,7 +43,7 @@ export function thingView(route, content, base) {
     ]),
     actions: `<a class="pill back" href="${esc(sectionHref)}">↩ Back to ${esc(s.name)}</a>`,
     body: `<figure class="fallback"><span class="fallback-art" role="img" aria-label="${esc(t.name)}">${esc(t.emoji)}</span></figure>
-<article class="facts">
+<article class="facts"${toyData}>
 <span class="kicker">${esc(s.emoji)} ${esc(s.name)}</span>
 <h1>${esc(t.name)}</h1>
 <p class="say">say it: <b>${esc(t.sayIt)}</b> <button type="button" class="say-btn" data-say="${esc(t.name)}" aria-label="Hear how to say ${esc(t.name)}" hidden>🔊</button></p>
@@ -41,11 +52,16 @@ export function thingView(route, content, base) {
 <ul class="cards">${cards}</ul>
 <details class="inside">
 <summary>🔍 Look inside</summary>
+<p class="inside-intro">What’s inside? Follow the numbers!</p>
 <ol class="steps">${steps}</ol>
-<div class="quiz">
-<p class="quiz-q"><span aria-hidden="true">🦉</span> ${esc(t.quiz.question)}</p>
-<ul class="quiz-options">${options}</ul>
-<details><summary>Show the answer</summary><p>${esc(t.quiz.options[t.quiz.answer])}</p></details>
+<div class="quiz" data-answer="${t.quiz.answer}" data-hint="${esc(t.quiz.hint)}">
+<p class="quiz-q"><span aria-hidden="true">🦉</span> Quick quiz: ${esc(t.quiz.question)}</p>
+<div class="quiz-options">${options}</div>
+<p class="quiz-note" aria-live="polite"></p>
+<details class="quiz-answer"><summary>Show the answer</summary><p>${esc(t.quiz.options[t.quiz.answer])}</p></details>
+</div>
+</details>
+<p class="sticker" data-sticker hidden><span class="sticker-icon" aria-hidden="true">${esc(t.emoji)}</span> <span class="sticker-text">Play with the ${esc(t.name)} to earn its sticker.</span></p>
 </div>
 </details>
 ${next ? `<nav class="next" aria-label="Next to explore"><b>Next to explore:</b><ul>${next}</ul></nav>` : ''}

@@ -30,7 +30,7 @@ describe('renderPage', () => {
 
   it('marks the page as WebGL-capable before the stylesheet loads, so the layout does not jump', () => {
     const html = render(route('thing'));
-    const script = html.indexOf("<script>if(!/[?&]nowebgl/.test(location.search))document.documentElement.classList.add('webgl')</script>");
+    const script = html.indexOf("<script>document.documentElement.classList.add('js');if(!/[?&]nowebgl/.test(location.search))document.documentElement.classList.add('webgl')</script>");
     expect(script).toBeGreaterThan(-1);
     expect(script).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
   });
@@ -73,6 +73,27 @@ describe('renderPage', () => {
     expect(html).toContain('href="https://www.usgs.gov/programs/VHP"');
     expect(html).toContain('Next to explore');
     expect(html).toContain('href="/curiola/things/mountain/"');
+  });
+
+  it('gives a thing page its toy, sticker line, numbered steps and quiz buttons', () => {
+    const html = render(route('thing'));
+    expect(html).toContain('data-toy-label="Erupt!"');
+    expect(html).toContain('data-toy-icon="🌋"');
+    expect(html).toContain('data-toy-meter="Pressure"');
+    expect(html).toContain('data-cheer="Whoa! Hot lava! 🔥"');
+    expect(html).toContain('data-done="You made it erupt."');
+    expect(html).toContain('<p class="sticker" data-sticker hidden>');
+    expect(html).toContain('Play with the Volcano to earn its sticker.');
+    expect(html).toContain('What’s inside? Follow the numbers!');
+    expect(html).toContain('<span class="step-n" aria-hidden="true">1</span>');
+    expect(html).toContain('<div class="quiz" data-answer="0" data-hint="It starts with the letter M.">');
+    expect(html).toContain('<button type="button" class="quiz-option" data-option="1">Lava</button>');
+    expect(html).toContain('<p class="quiz-note" aria-live="polite"></p>');
+    expect(html).toContain('<details class="quiz-answer">');
+  });
+
+  it('marks pages that run JavaScript', () => {
+    expect(render(route('thing'))).toContain("document.documentElement.classList.add('js')");
   });
 
   it('renders the list page with every thing', () => {
