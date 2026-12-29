@@ -89,6 +89,9 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
     radial-gradient(circle at 85% 75%, rgba(110, 205, 230, 0.16), transparent 42%),
     linear-gradient(var(--space-top), var(--space-bottom));
 }
+/* the island sky colours are registered so the background can ease between them (Part 3c) */
+@property --island-top { syntax: '<color>'; inherits: true; initial-value: #a8d8ec; }
+@property --island-bottom { syntax: '<color>'; inherits: true; initial-value: #e8f4ee; }
 .webgl body[data-level="section"] { background: linear-gradient(var(--island-top, var(--sky-top)), var(--island-bottom, var(--sky-bottom))); }
 .webgl body:is([data-level="earth"], [data-level="section"]) .bar { background: transparent; position: relative; z-index: 3; }
 .webgl body[data-level="earth"] .bar { border-color: rgba(255, 253, 248, 0.12); color: var(--cream); }
@@ -213,8 +216,9 @@ html[data-trip] .tag { pointer-events: none; }
   .rot .compass { display: none; }
 }
 
-/* island at night: stars and a soft moon behind the canvas, and a light header */
-.webgl body[data-level="section"][data-time="night"] {
+/* island at night: stars and a soft moon behind the canvas (a layer, so they can fade), and a light header */
+.webgl body[data-level="section"]::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
   background:
     radial-gradient(circle at 14% 22%, rgba(255, 244, 207, 0.95) 0 22px, rgba(255, 240, 190, 0.25) 23px 48px, transparent 49px),
     radial-gradient(1.5px 1.5px at 30% 12%, #fff7d6 99%, transparent),
@@ -223,8 +227,16 @@ html[data-trip] .tag { pointer-events: none; }
     radial-gradient(1.5px 1.5px at 78% 21%, #fff7d6 99%, transparent),
     radial-gradient(1.5px 1.5px at 88% 34%, #fff7d6 99%, transparent),
     radial-gradient(1.5px 1.5px at 22% 40%, #fff7d6 99%, transparent),
-    radial-gradient(1.5px 1.5px at 70% 44%, #fff7d6 99%, transparent),
-    linear-gradient(var(--island-top), var(--island-bottom));
+    radial-gradient(1.5px 1.5px at 70% 44%, #fff7d6 99%, transparent);
+}
+.webgl body[data-level="section"][data-time="night"]::before { opacity: 1; }
+.webgl body[data-level="section"][data-sky-ease] { transition: --island-top 1.5s ease-in-out, --island-bottom 1.5s ease-in-out; }
+.webgl body[data-level="section"][data-sky-ease]::before { transition: opacity 1.5s ease-in-out; }
+.webgl body[data-level="section"][data-sky-ease] :is(.bar, .crumbs, .crumbs [aria-current]) { transition: color 1.5s ease-in-out, border-color 1.5s ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .webgl body[data-level="section"][data-sky-ease],
+  .webgl body[data-level="section"][data-sky-ease]::before,
+  .webgl body[data-level="section"][data-sky-ease] :is(.bar, .crumbs, .crumbs [aria-current]) { transition: none; }
 }
 .webgl body[data-level="section"][data-time="night"] .bar { color: var(--cream); border-color: rgba(255, 253, 248, 0.12); }
 .webgl body[data-level="section"][data-time="night"] .crumbs,
