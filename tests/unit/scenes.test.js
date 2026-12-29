@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import * as THREE from 'three';
 import { loadScene } from '../../src/scenes/index.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -10,13 +9,11 @@ describe('loadScene', () => {
     expect(await loadScene('not-found')).toBeNull();
   });
 
-  it.each(['thing'])('loads the preview scene for %s', async (level) => {
-    const create = await loadScene(level);
-    const view = create({ width: 800, height: 600, level });
-    expect(view.scene).toBeInstanceOf(THREE.Scene);
-    expect(view.camera).toBeInstanceOf(THREE.PerspectiveCamera);
-    expect(view.scene.getObjectByName('Ola').userData.pose).toBe('idle');
-    expect(view.scene.getObjectByName('LeafBoat')).toBeTruthy();
+  it('loads the thing scene for a thing, with its module when it has one', async () => {
+    const create = await loadScene('thing', { level: 'thing', section: 'nature', slug: 'tree' });
+    const view = create({ width: 800, height: 600, level: 'thing', slug: 'tree' });
+    expect(view.scene.getObjectByName('ThingStage')).toBeTruthy();
+    expect(view.scene.getObjectByName('Thing:tree')).toBeTruthy();
     view.resize(400, 400);
     expect(view.camera.aspect).toBe(1);
     expect(() => view.update(0.016)).not.toThrow();
