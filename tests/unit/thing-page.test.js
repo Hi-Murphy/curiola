@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createThingPage } from '../../src/app/thing-page.js';
 import { createProgress } from '../../src/state/progress.js';
+import { createThingControls } from '../../src/ui/thing-controls.js';
+import { createLabels } from '../../src/ui/labels.js';
 
 const FACTS = `<article class="facts" data-toy-label="Erupt!" data-toy-icon="🌋" data-toy-meter="Pressure" data-cheer="Whoa! Hot lava! 🔥" data-done="You made it erupt.">
 <h1>Volcano</h1><p class="lead">Lead</p>
@@ -51,5 +53,91 @@ describe('createThingPage (facts)', () => {
     page.leave();
     panel().querySelector('[data-option="0"]').click();
     expect(progress.hasFeather('quiz:volcano')).toBe(false);
+  });
+});
+
+function fakeView({ toy = true } = {}) {
+  return {
+    mode: 'play',
+    hasToy: toy,
+    meter: toy ? 0.3 : null,
+    setMode: vi.fn(function setMode(next) { this.mode = next; }),
+    spin: vi.fn(() => true),
+    press: vi.fn(() => true),
+  };
+}
+
+describe('createThingPage (stage)', () => {
+  let overlay, controls, labels, bubble, stagePage;
+  beforeEach(() => {
+    overlay = document.createElement('div');
+    document.body.append(overlay);
+    labels = createLabels(overlay);
+    bubble = { say: vi.fn(), hide: vi.fn() };
+    controls = createThingControls(overlay, {
+      onSpin: () => stagePage.spin(),
+      onToy: () => stagePage.press(),
+      onInside: () => stagePage.toggleInside(),
+    });
+    stagePage = createThingPage({ progress, controls, labels, bubble });
+  });
+  const button = (name) => [...overlay.querySelectorAll('button')].find((b) => b.textContent.includes(name));
+
+  it('shows the toy from the page and step labels from the steps', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    expect(controls.element.hidden).toBe(false);
+    expect(button('Erupt!')).toBeTruthy();
+    expect(overlay.querySelector('.meter-label').textContent).toBe('Pressure');
+    expect([...overlay.querySelectorAll('.tag.step')].map((t) => t.textContent)).toEqual(['1Magma', '2The pipe', '3Lava!']);
+  });
+
+  it('switches the page and the scene between play and Look inside', () => {
+    const view = fakeView();
+    stagePage.enter(VOLCANO, view);
+    button('Look inside').click();
+    expect(document.body.dataset.mode).toBe('inside');
+    expect(view.setMode).toHaveBeenLastCalledWith('inside');
+    expect(panel().querySelector('.inside').open).toBe(true);
+    expect(bubble.say).toHaveBeenCalledWith('Let’s peek inside! 👀', { seconds: 3 });
+    button('Look inside').click();
+    expect(document.body.dataset.mode).toBe('play');
+    expect(view.setMode).toHaveBeenLastCalledWith('play');
+  });
+
+  it('spins and plays the toy, and keeps the meter in step', () => {
+    const view = fakeView();
+    stagePage.enter(VOLCANO, view);
+    button('Spin').click();
+    button('Erupt!').click();
+    expect(view.spin).toHaveBeenCalled();
+    expect(view.press).toHaveBeenCalled();
+    stagePage.frame();
+    expect(overlay.querySelector('.meter').getAttribute('aria-valuenow')).toBe('30');
+  });
+
+  it('earns the sticker once when the toy is done, and Ola cheers each time', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.toyDone('volcano');
+    expect(progress.hasSticker('volcano')).toBe(true);
+    expect(panel().querySelector('[data-sticker]').textContent).toContain('New sticker! You made it erupt.');
+    expect(bubble.say).toHaveBeenLastCalledWith('Whoa! Hot lava! 🔥', { seconds: 3 });
+    stagePage.toyDone('volcano');
+    expect(panel().querySelector('[data-sticker]').textContent).toContain('Sticker earned!');
+    expect(bubble.say).toHaveBeenCalledTimes(2);
+    stagePage.toyDone('mountain');                   // a late call from an old page changes nothing
+    expect(progress.hasSticker('mountain')).toBe(false);
+  });
+
+  it('hides the stage buttons and forgets the mode when the page leaves', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    button('Look inside').click();
+    stagePage.leave();
+    expect(controls.element.hidden).toBe(true);
+    expect(document.body.dataset.mode).toBeUndefined();
+  });
+
+  it('without a 3D view, leaves the stage buttons hidden', () => {
+    stagePage.enter(VOLCANO, null);
+    expect(controls.element.hidden).toBe(true);
   });
 });

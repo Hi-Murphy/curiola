@@ -24,7 +24,10 @@ export function islandGreeting(progress, section) {
   return { text: ISLAND_GREETINGS.first, glow: section.things[0] ?? null };
 }
 
-/** What Ola says while she travels to a thing. */
+/** What Ola says when Look inside opens. */
+export const PEEK_INSIDE = 'Let’s peek inside! 👀';
+
+/** What Ola says while travelling to a thing. */
 export const travelText = (thing) => `Wheee! To the ${thing.name}!`;
 
 export const QUEST_DONE = 'Quest done! You earned a golden feather 🪶';

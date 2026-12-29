@@ -12,7 +12,7 @@ const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getIte
 test('without WebGL the quiz still works and earns a feather', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('things/volcano/?nowebgl');
-  await page.getByText('🔍 Look inside').click();
+  await page.locator('#panel').getByText('🔍 Look inside').click();
   await page.getByRole('button', { name: 'Lava' }).click();
   await expect(page.locator('.quiz-note')).toHaveText('Not quite, Lava isn’t it. It starts with the letter M.');
   await page.getByRole('button', { name: 'Magma' }).click();

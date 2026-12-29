@@ -19,6 +19,7 @@ import { createRotateControl } from './ui/rotate-control.js';
 import { createSkyControl } from './ui/sky-control.js';
 import { createQuestCard } from './ui/quest-card.js';
 import { createThingPage } from './app/thing-page.js';
+import { createThingControls } from './ui/thing-controls.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -50,7 +51,13 @@ async function boot() {
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
   const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
   const questCard = createQuestCard(overlay);
-  const thingPage = createThingPage({ progress });
+  let thingPage = null;
+  const thingControls = createThingControls(overlay, {
+    onSpin: () => thingPage.spin(),
+    onToy: () => thingPage.press(),
+    onInside: () => thingPage.toggleInside(),
+  });
+  thingPage = createThingPage({ progress, controls: thingControls, labels, bubble });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -60,6 +67,7 @@ async function boot() {
   const fallBack = () => {
     root.classList.replace('webgl', 'no-webgl');
     director?.stop();
+    thingControls.hide();
     stage?.destroy();
     stage = null;
     root.dataset.scene = 'none';
@@ -155,6 +163,7 @@ async function boot() {
       sceneOptions: (route) => ({
         base,
         onPick: pick,
+        onToyDone: (slug) => thingPage.toyDone(slug),
         reduceMotion,
         at: route.level === 'section' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,
@@ -175,6 +184,7 @@ async function boot() {
       onFail: fallBack,
     });
     stage.onFrame((view) => {
+      thingPage.frame();
       if (!view.anchors || !stage) return;
       const points = view.anchors(stage.size());
       labels.place(points);
