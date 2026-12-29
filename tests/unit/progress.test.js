@@ -13,7 +13,34 @@ function fakeStorage(initial = {}) {
 
 describe('createProgress', () => {
   it('starts empty', () => {
-    expect(createProgress({ storage: fakeStorage() }).get()).toEqual({ v: 1, stamps: [], seen: [], things: [], lastThing: {}, last: null });
+    expect(createProgress({ storage: fakeStorage() }).get()).toEqual({
+      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], sky: { weather: 'sun', time: 'day' }, last: null,
+    });
+  });
+
+  it('remembers the sky, starting with a sunny day', () => {
+    const storage = fakeStorage();
+    const progress = createProgress({ storage });
+    expect(progress.sky()).toEqual({ weather: 'sun', time: 'day' });
+    progress.setSky({ weather: 'rain', time: 'night' });
+    expect(createProgress({ storage }).sky()).toEqual({ weather: 'rain', time: 'night' });
+  });
+
+  it('ignores a saved sky it does not know', () => {
+    const bad = JSON.stringify({ v: 1, stamps: [], seen: [], sky: { weather: 'fog', time: 'day' } });
+    expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: bad }) }).sky()).toEqual({ weather: 'sun', time: 'day' });
+  });
+
+  it('counts quest steps once each and keeps found feathers', () => {
+    const progress = createProgress({ storage: fakeStorage() });
+    expect(progress.questStep('rocky', 'volcano')).toBe(true);
+    expect(progress.questStep('rocky', 'volcano')).toBe(false);
+    expect(progress.questSteps('rocky')).toEqual(['volcano']);
+    expect(progress.questSteps('toString')).toEqual([]);
+    expect(progress.addFeather('island:snowman')).toBe(true);
+    expect(progress.addFeather('island:snowman')).toBe(false);
+    expect(progress.hasFeather('island:snowman')).toBe(true);
+    expect(progress.get().feathers).toEqual(['island:snowman']);
   });
 
   it('remembers discovered things and the last thing per section', () => {
