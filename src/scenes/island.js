@@ -145,9 +145,10 @@ export function createScene({
   }
   const olas = [guide, flyer, resting];
   const olaMotions = olas.map((ola, i) => createOlaMotion(ola, { rand: seeded(21 + i) }));
+  const [guideMotion, , restingMotion] = olaMotions;
   let quietLanding = false;                          // a skipped trip lands without a bounce
   const bounce = () => {
-    if (!reduceMotion() && !quietLanding) olaMotions[resting.visible ? 2 : 0].squash();
+    if (!reduceMotion() && !quietLanding) (resting.visible ? restingMotion : guideMotion).squash();
   };
 
   let olaAt = { dock: waterways.home.id, thing: null };
@@ -463,23 +464,27 @@ export function createScene({
       world.rotation.y = angles.yaw;
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       resting.rotation.y = FACE_CAMERA - angles.yaw;
-      let repaint;
-      if (reduceMotion() && blend.blending) {          // reduced motion came on mid-blend: land now
-        blend.set(sky, { instant: true });
-        repaint = true;
-      } else repaint = blend.step(dt);
-      if (repaint) {
+      const still = reduceMotion();
+      const landNow = still && blend.blending;         // reduced motion came on mid-blend: land now
+      if (landNow) blend.set(sky, { instant: true });
+      if (landNow || blend.step(dt)) {
         paintLook(blend.state);
         if (!blend.blending && leaving) {
           dropWeather(leaving.effect);
           leaving = null;
         }
       }
-      const still = reduceMotion();
       if (still && !wasStill) {                        // motion just went off: everything back to rest once
         idle.reset();
         for (const m of olaMotions) m.rest();
-        boat.rotation.z = 0;
+        lantern?.setLit(blend.state.night);
+        night.rest();
+        if (fluff) fluff.position.x = 0;
+        for (const model of featherModels.values()) {
+          if (!model.visible) continue;
+          model.userData.grow = 1;
+          model.scale.setScalar(1);
+        }
       }
       wasStill = still;
       if (!still) {
@@ -503,7 +508,7 @@ export function createScene({
         model.userData.grow = Math.min(1, (model.userData.grow ?? 1) + dt / 0.4);
         sizeFeather(model);
       }
-      if (!reduceMotion() && !trip) {
+      if (!still && !trip) {
         boat.position.y = boatY + Math.sin(time * 1.6) * 0.02;
         boat.rotation.z = Math.sin(time * 1.3) * 0.04;     // a gentle roll at the dock
       } else boat.rotation.z = 0;

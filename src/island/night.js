@@ -111,6 +111,10 @@ export function createNight({ rand, crystalAt = null }) {
       flies.points.visible = fireflies > 0;
       if (crystalGlow) crystalGlow.material.opacity = glow;
     },
+    /** Back to the resting glow size (motion went off). */
+    rest() {
+      crystalGlow?.scale.setScalar(2.2);
+    },
     update(dt, time) {
       flies.base.forEach((p, i) => {
         pos.setXYZ(i, p.x + Math.sin(time * 0.7 + i) * 0.25, p.y + Math.sin(time * 1.3 + i * 2) * 0.12, p.z + Math.cos(time * 0.6 + i) * 0.25);

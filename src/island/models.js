@@ -64,11 +64,11 @@ function mountain() {
   const bird = new THREE.Group();
   const feathers = mat('#5b4a44');
   for (const side of [-1, 1]) {
-    const wing = put(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, 0.06), feathers), side * 0.075, 0, 0);
+    const wing = put(new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.022, 0.09), feathers), side * 0.12, 0, 0);
     wing.rotation.z = side * 0.35;
     bird.add(wing);
   }
-  g.add(part({ motion: 'circle', at: [0.75, 2.1, 0.05], center: [0.15, 2.1, 0.05], radius: 0.6, speed: 0.6 }, bird));
+  g.add(part({ motion: 'circle', at: [0.75, 2.05, 0.05], center: [0.15, 2.05, 0.05], radius: 0.6, speed: 0.6 }, bird));
   return g;
 }
 
@@ -127,11 +127,11 @@ function rock() {
   const butterfly = new THREE.Group();
   const wings = mat('#f6a5c0', { side: THREE.DoubleSide });
   for (const side of [-1, 1]) {
-    const wing = put(new THREE.Mesh(new THREE.CircleGeometry(0.07, 8), wings), side * 0.06, 0, 0);
+    const wing = put(new THREE.Mesh(new THREE.CircleGeometry(0.1, 8), wings), side * 0.085, 0, 0);
     wing.rotation.x = -Math.PI / 2;
     butterfly.add(wing);
   }
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.08, 2, 6), mat('#5b4a44'));
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.11, 2, 6), mat('#5b4a44'));
   body.rotation.x = Math.PI / 2;
   butterfly.add(body);
   g.add(part({ motion: 'flutter', at: [0.25, 0.75, -0.05], center: [0.25, 0.75, -0.05], radius: 0.45, speed: 0.8 }, butterfly));

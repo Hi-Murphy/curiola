@@ -10,7 +10,7 @@ const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0
  * @param river the river curve (waterways.river)
  * @param speed share of the river's length a fleck travels per second
  */
-export function createRiverFlow(river, { rand, count = 22, speed = 0.035 }) {
+export function createRiverFlow(river, { rand = Math.random, count = 22, speed = 0.035 } = {}) {
   const mesh = new THREE.InstancedMesh(
     new THREE.CircleGeometry(0.05, 10),
     new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.7, depthWrite: false }),
@@ -36,9 +36,11 @@ export function createRiverFlow(river, { rand, count = 22, speed = 0.035 }) {
     for (let i = 0; i < count; i++) {
       const f = flecks[i];
       const t = (((f.t + toSea * speed * time) % 1) + 1) % 1;
-      const sample = table[Math.round(t * (SAMPLES - 1))];
-      const tangent = sample.tangent;
-      p.copy(sample.point);
+      const at = t * (SAMPLES - 1);
+      const i0 = Math.floor(at);
+      const i1 = Math.min(i0 + 1, SAMPLES - 1);
+      const tangent = table[Math.round(at)].tangent;
+      p.lerpVectors(table[i0].point, table[i1].point, at - i0);
       p.x -= tangent.z * f.side;
       p.z += tangent.x * f.side;
       p.y = THREE.MathUtils.clamp(p.y, SEA_Y + 0.01, RIVER_Y) + 0.012;
