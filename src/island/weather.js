@@ -1,0 +1,159 @@
+// Rain and snow on the island (spec §7), from the approved prototype.
+import * as THREE from 'three';
+import { coastRing, islandRadius, GRASS_R } from './shape.js';
+import { mergeByMaterial } from '../core/merge.js';
+
+const AREA = 12;      // particles fall over a 12 × 12 square
+const TOP = 4.4;      // and from up to this height
+const LUMPS = [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3]];
+
+/** Instanced particles that fall and start again at the top. */
+function fallers({ name, count, geometry, material, speed, sway, tilt, rand }) {
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) positions.set([(rand() - 0.5) * AREA, 0.2 + rand() * TOP, (rand() - 0.5) * AREA], i * 3);
+  const matrix = new THREE.Matrix4();
+  const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt));
+  const scale = new THREE.Vector3(1, 1, 1);
+  const p = new THREE.Vector3();
+  const write = () => {
+    for (let i = 0; i < count; i++) mesh.setMatrixAt(i, matrix.compose(p.fromArray(positions, i * 3), rotation, scale));
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  write();
+  return {
+    mesh,
+    update(dt, time) {
+      for (let i = 0; i < count; i++) {
+        let y = positions[i * 3 + 1] - speed * dt;
+        if (y < 0.1) y += TOP;
+        positions[i * 3 + 1] = y;
+        if (sway) positions[i * 3] += Math.sin(time * 0.8 + i) * sway * dt;
+      }
+      write();
+    },
+  };
+}
+
+function cloudCluster(material, spots) {
+  const group = new THREE.Group();
+  for (const [cx, cy, cz, s] of spots) {
+    for (const [x, y, z, r] of LUMPS) {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r * s, 1), material);
+      puff.position.set(cx + x * s, cy + y * s, cz + z * s);
+      group.add(puff);
+    }
+  }
+  return mergeByMaterial(group, { shadows: false });
+}
+
+/**
+ * @param keepOut circles ({ x, z, r }) puddles must avoid (things, the river, piers)
+ */
+export function createRain({ rand, waterways, keepOut = [] }) {
+  const group = new THREE.Group();
+  group.name = 'Rain';
+
+  const drops = fallers({
+    name: 'Drops', count: 600, rand, speed: 6, tilt: 0.15,
+    geometry: new THREE.BoxGeometry(0.02, 0.34, 0.02),
+    material: new THREE.MeshBasicMaterial({ color: '#e6f2fb', transparent: true, opacity: 0.7 }),
+  });
+  group.add(drops.mesh);
+
+  const clouds = cloudCluster(
+    new THREE.MeshStandardMaterial({ color: '#9aa6b6', roughness: 1, flatShading: true }),
+    [[-1.2, 4.4, -0.6, 1.4], [1.9, 4.6, 0.8, 1.2], [-0.2, 4.9, 2.4, 1.0], [3.2, 4.3, -2.6, 1.1]],
+  );
+  clouds.name = 'RainClouds';
+  group.add(clouds);
+
+  const ripples = new THREE.Group();
+  ripples.name = 'Ripples';
+  const rings = [];
+  for (let i = 0; i < 14; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.013, 6, 32),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }),
+    );
+    ring.rotation.x = Math.PI / 2;
+    const p = i < 6 ? waterways.river.getPointAt(rand()) : coastRing(rand() * Math.PI * 2);
+    ring.position.set(p.x, p.y + 0.02, p.z);
+    ring.userData.phase = rand();
+    ripples.add(ring);
+    rings.push(ring);
+  }
+  group.add(ripples);
+
+  const puddles = new THREE.Group();
+  puddles.name = 'Puddles';
+  const water = new THREE.MeshStandardMaterial({ color: '#8fc8de', roughness: 0.1 });
+  for (let made = 0, tries = 0; made < 3 && tries < 200; tries++) {
+    const a = rand() * Math.PI * 2;
+    const r = 1 + rand() * 3.5;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    if (Math.hypot(x, z) > islandRadius(a, GRASS_R) - 0.7) continue;
+    if (keepOut.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.5)) continue;
+    const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), water);
+    puddle.rotation.x = -Math.PI / 2;
+    puddle.scale.set(1.4, 0.8, 1);
+    puddle.position.set(x, 0.012, z);
+    puddles.add(puddle);
+    made++;
+  }
+  group.add(puddles);
+
+  return {
+    group,
+    update(dt, time) {
+      drops.update(dt, time);
+      for (const ring of rings) {
+        const k = (time * 0.6 + ring.userData.phase) % 1;
+        ring.scale.setScalar(0.4 + k * 1.2);
+        ring.material.opacity = 0.75 * (1 - k);
+      }
+    },
+  };
+}
+
+function snowman() {
+  const g = new THREE.Group();
+  g.name = 'Snowman';
+  const snow = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
+  for (const [y, r] of [[0.18, 0.2], [0.46, 0.14], [0.66, 0.1]]) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), snow);
+    ball.position.y = y;
+    ball.castShadow = true;
+    g.add(ball);
+  }
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), new THREE.MeshStandardMaterial({ color: '#ee8a5e' }));
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 0.66, 0.12);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: '#6fa8dc' }));
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.56;
+  g.add(nose, scarf);
+  return g;
+}
+
+/** @param props the island's props ({ snowman: { x, z } } puts a snowman there) */
+export function createSnow({ rand, props }) {
+  const group = new THREE.Group();
+  group.name = 'Snow';
+  const flakes = fallers({
+    name: 'Flakes', count: 500, rand, speed: 0.7, sway: 0.3, tilt: 0,
+    geometry: new THREE.IcosahedronGeometry(0.045, 0),
+    material: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+  });
+  group.add(flakes.mesh);
+  if (props?.snowman) {
+    const man = snowman();
+    man.position.set(props.snowman.x, 0, props.snowman.z);
+    man.rotation.y = Math.PI / 4;           // faces the camera
+    group.add(man);
+  }
+  return { group, update: (dt, time) => flakes.update(dt, time) };
+}
