@@ -7,7 +7,7 @@ import { buildDiorama } from '../island/diorama.js';
 import { thingModel } from '../island/models.js';
 import { standSpot, dockFor, planTravel, pointOnPath, flyArc } from '../island/travel.js';
 import { createTrip, easeInOut, easeOut } from '../core/trip.js';
-import { zoomFrame, ZOOM_SECONDS } from '../transitions/zoom-to-thing.js';
+import { zoomFrame, ZOOM_IN, ZOOM_SECONDS } from '../transitions/zoom-to-thing.js';
 import { createTurntable } from '../earth/controls.js';
 import { createLeafBoat } from '../actors/leaf-boat.js';
 import { createOla } from '../actors/ola.js';
@@ -189,8 +189,10 @@ export function createScene({
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 200);
   const CAMERA_OFFSET = new THREE.Vector3(20, 20, 20).sub(LOOK);   // the camera stays this far from what it looks at
+  const lookNow = LOOK.clone();                      // the point the camera looks at now
   /** Point the camera: `look` in world space, `zoom` 1 for the whole island. */
   function aim({ zoom, look }) {
+    lookNow.copy(look);
     camera.position.copy(look).add(CAMERA_OFFSET);
     camera.lookAt(look);
     camera.zoom = zoom;
@@ -213,17 +215,24 @@ export function createScene({
     return restingBox(models.get(slug)).getCenter(new THREE.Vector3());
   }
 
-  /** A zoom trip between the whole island (k = 0) and close on `slug` (k = 1). */
+  /** A zoom trip from wherever the camera is now to close on `slug` ('in') or the whole island ('out'). */
   function zoomTrip(slug, toward) {
+    const fromZoom = camera.zoom;                    // taken before the skip, so a cut-short zoom does not jump
+    const fromLook = lookNow.clone();
     quietLanding = true;
     trip?.skip();
     quietLanding = false;
-    const to = focusPoint(slug);
+    if (turnTarget !== null) {                       // a button turn still easing lands first
+      angles.yaw = turnTarget;
+      turnTarget = null;
+    }
+    const goal = toward === 'in' ? { zoom: ZOOM_IN, look: focusPoint(slug) } : { zoom: 1, look: LOOK };
     if (controls) controls.enabled = false;
     const next = createTrip({
       duration: ZOOM_SECONDS,
       onUpdate: (t) => {
-        aim(zoomFrame(toward === 'in' ? t : 1 - t, { from: LOOK, to }));
+        const e = easeInOut(t);
+        aim({ zoom: THREE.MathUtils.lerp(fromZoom, goal.zoom, e), look: fromLook.clone().lerp(goal.look, e) });
         if (t < 1) return;
         trip = null;
         if (toward === 'out' && controls) controls.enabled = true;
@@ -444,8 +453,13 @@ export function createScene({
       quietLanding = true;
       trip?.skip();                                  // an unfinished trip lands first, so olaAt is current
       quietLanding = false;
+      const wasZoomed = camera.zoom !== 1;
+      if (wasZoomed) aim({ zoom: 1, look: LOOK });   // a zoom cut short does not stay
       const plan = planTravel({ olaAt, target, things, waterways });
-      if (!plan) return null;
+      if (!plan) {
+        if (wasZoomed && controls) controls.enabled = true;
+        return null;
+      }
       const startDock = olaAt.dock;
       if (controls) controls.enabled = false;
       const next = createTrip({
@@ -476,7 +490,9 @@ export function createScene({
 
     /** The whole island in view again, with controls (a zoom was cut short). */
     reset() {
+      quietLanding = true;
       trip?.skip();
+      quietLanding = false;
       trip = null;
       aim({ zoom: 1, look: LOOK });
       if (controls) controls.enabled = true;

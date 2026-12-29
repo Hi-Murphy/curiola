@@ -18,5 +18,5 @@ test('without WebGL the quiz still works and earns a feather', async ({ page }) 
   await page.getByRole('button', { name: 'Magma' }).click();
   await expect(page.locator('.quiz-note')).toHaveText('Yes! You earned a golden feather 🪶');
   await expect.poll(() => saved(page, 'feathers')).toContain('quiz:volcano');
-  await expect(page.locator('.sticker')).toContainText('Play with the Volcano to earn its sticker.');
+  await expect(page.locator('.sticker')).toBeHidden();
 });

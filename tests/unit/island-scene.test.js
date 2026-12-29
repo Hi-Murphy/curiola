@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { createScene, viewHeight } from '../../src/scenes/island.js';
 import { buildWaterways } from '../../src/island/waterways.js';
-import { standSpot, dockFor, planTravel, MAX_TRIP_SECONDS } from '../../src/island/travel.js';
+import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
 import { skyLook } from '../../src/island/sky.js';
 import { BLEND_SECONDS } from '../../src/island/sky-blend.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
@@ -363,7 +363,6 @@ describe('idle motion', () => {
 });
 
 describe('Ola landing bounce', () => {
-  const run = (view, seconds, step = 0.02) => { for (let t = 0; t < seconds; t += step) view.update(step); };
   const rigOf = (view, name) => view.scene.getObjectByName(name).getObjectByName('OlaRig');
   const worstSquash = (view, seconds) => {
     let worst = 0;
@@ -377,7 +376,7 @@ describe('Ola landing bounce', () => {
   it('squashes the Ola who landed', async () => {
     const view = make();
     const trip = view.travelTo('volcano');
-    run(view, MAX_TRIP_SECONDS + 0.02);   // just to the landing, so the squash is still fresh
+    while (!trip.finished) view.update(0.02);   // just to the landing, so the squash is still fresh
     await trip.done;
     expect(worstSquash(view, 0.4)).toBeGreaterThan(0.06);
   });

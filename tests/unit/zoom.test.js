@@ -68,6 +68,44 @@ describe('island zoom', () => {
     expect(view.camera.zoom).toBe(1);
   });
 
+  it('a new trip cuts a zoom-in short and the camera is back to the whole island', () => {
+    const view = make();
+    view.zoomTo('volcano');
+    run(view, 0.3);
+    expect(view.camera.zoom).toBeGreaterThan(1);
+    view.travelTo('crystal');
+    expect(view.camera.zoom).toBe(1);
+  });
+
+  it('a zoom-out started mid zoom-in starts where the camera is and ends at zoom 1', async () => {
+    const view = make();
+    view.zoomTo('volcano');
+    run(view, 0.3);
+    const before = view.camera.zoom;
+    const trip = view.zoomOut('volcano');
+    expect(Math.abs(view.camera.zoom - before)).toBeLessThan(1e-6);   // no jump at its first frame
+    run(view, ZOOM_SECONDS + 0.2);
+    await trip.done;
+    expect(view.camera.zoom).toBe(1);
+  });
+
+  it('lands a button turn that is still easing before it zooms', () => {
+    const view = make();
+    view.rotateBy(90);
+    view.update(0.016);
+    expect(view.turning).toBe(true);
+    view.zoomTo('volcano');
+    expect(view.turning).toBe(false);
+  });
+
+  it('reset() skips a trip without a landing bounce', () => {
+    const view = make();
+    view.travelTo('volcano');
+    view.update(0.3);
+    view.reset();
+    expect(view.camera.zoom).toBe(1);
+  });
+
   it('returns null for things the island does not have', () => {
     const view = make();
     expect(view.zoomTo('nowhere')).toBeNull();

@@ -57,7 +57,7 @@ async function boot() {
     onToy: () => thingPage.press(),
     onInside: () => thingPage.toggleInside(),
   });
-  thingPage = createThingPage({ progress, controls: thingControls, labels, bubble });
+  thingPage = createThingPage({ progress, controls: thingControls, labels, bubble, reduceMotion });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -67,7 +67,7 @@ async function boot() {
   const fallBack = () => {
     root.classList.replace('webgl', 'no-webgl');
     director?.stop();
-    thingControls.hide();
+    thingPage.dropStage();
     stage?.destroy();
     stage = null;
     root.dataset.scene = 'none';
@@ -171,6 +171,7 @@ async function boot() {
         feathersFound: progress.get().feathers,
       }),
       onScene: (route, view) => {
+        thingPage.dropStage();
         labels.set(view?.labelItems ?? []);
         bubble.place(null);
         altitude.set(altitudeFor(route.level));

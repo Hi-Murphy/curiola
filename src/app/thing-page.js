@@ -11,7 +11,7 @@ function stepItems(panel) {
   }));
 }
 
-export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null }) {
+export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null, reduceMotion = () => false }) {
   let quiz = null;
   let slug = null;
   let view = null;
@@ -38,27 +38,33 @@ export function createThingPage({ doc = document, progress, controls = null, lab
         solved: progress.hasFeather(quizFeather(slug)),
         onRight: () => progress.addFeather(quizFeather(slug)),
       });
-      showSticker(panel(), { earned: progress.hasSticker(slug) });
       view = nextView?.setMode ? nextView : null;
+      // The sticker line only asks for a toy the child can play.
+      if (progress.hasSticker(slug) || view?.hasToy) showSticker(panel(), { earned: progress.hasSticker(slug) });
       if (!view) return;
       const data = facts()?.dataset ?? {};
       controls?.show({
         toy: view.hasToy ? { label: data.toyLabel, icon: data.toyIcon } : null,
         meter: view.meter !== null ? data.toyMeter ?? null : null,
+        spin: !reduceMotion(),
       });
       labels?.set(stepItems(panel()));
       mode = 'play';
       doc.body.dataset.mode = 'play';
       view.setMode('play');
     },
+    /** The old stage is gone (a page change): drop the scene and its buttons, keep the quiz wired. */
+    dropStage() {
+      view = null;
+      controls?.hide();
+      delete doc.body.dataset.mode;
+    },
     /** The page is going away (or a new one arrives). */
     leave() {
       quiz?.destroy();
       quiz = null;
       slug = null;
-      view = null;
-      controls?.hide();
-      delete doc.body.dataset.mode;
+      this.dropStage();
     },
     toggleInside() {
       if (view) setMode(mode === 'inside' ? 'play' : 'inside');
@@ -75,7 +81,7 @@ export function createThingPage({ doc = document, progress, controls = null, lab
     },
     /** The scene says the toy is done: the sticker (once) and a cheer (each time). */
     toyDone(doneSlug) {
-      if (!slug || doneSlug !== slug) return;
+      if (!slug || doneSlug !== slug || doc.body.dataset.slug !== slug) return;
       const fresh = progress.addSticker(slug);
       showSticker(panel(), { earned: true, fresh });
       const cheer = facts()?.dataset.cheer;

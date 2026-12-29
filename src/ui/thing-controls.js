@@ -6,16 +6,17 @@ export function createThingControls(container, { onSpin = () => {}, onToy = () =
   const box = document.createElement('div');
   box.className = 'thing-controls';
   box.hidden = true;
-  box.innerHTML = `<button type="button" class="ctl" data-act="spin">↻ Spin</button>
+  box.innerHTML = `<button type="button" class="ctl" data-act="spin"><span aria-hidden="true">↻</span> Spin</button>
 <button type="button" class="ctl toy" data-act="toy" hidden><span class="toy-icon" aria-hidden="true"></span> <span class="toy-label"></span></button>
-<button type="button" class="ctl" data-act="inside" aria-pressed="false">🔍 Look inside</button>`;
+<button type="button" class="ctl" data-act="inside" aria-pressed="false"><span aria-hidden="true">🔍</span> Look inside</button>`;
   const meter = document.createElement('div');
   meter.className = 'meter';
   meter.hidden = true;
   meter.setAttribute('role', 'progressbar');
+  meter.setAttribute('aria-labelledby', 'thing-meter-label');
   meter.setAttribute('aria-valuemin', '0');
   meter.setAttribute('aria-valuemax', '100');
-  meter.innerHTML = '<span class="meter-label"></span><span class="meter-track"><i></i></span>';
+  meter.innerHTML = '<span class="meter-label" id="thing-meter-label"></span><span class="meter-track"><i></i></span>';
   const hint = document.createElement('p');
   hint.className = 'spin-hint';
   hint.hidden = true;
@@ -28,6 +29,8 @@ export function createThingControls(container, { onSpin = () => {}, onToy = () =
   const actions = { spin: onSpin, toy: onToy, inside: onInside };
   let hasToy = false;
   let hasMeter = false;
+  let lastPercent = null;
+  const spin = box.querySelector('[data-act="spin"]');
   box.addEventListener('click', (event) => {
     const button = event.target.closest('[data-act]');
     if (button) actions[button.dataset.act]();
@@ -35,8 +38,9 @@ export function createThingControls(container, { onSpin = () => {}, onToy = () =
 
   return {
     element: box,
-    /** toy: { label, icon } or null; meter: its name or null. */
-    show({ toy: toyText = null, meter: meterName = null } = {}) {
+    /** toy: { label, icon } or null; meter: its name or null; spin: false hides Spin (nothing to spin with reduced motion). */
+    show({ toy: toyText = null, meter: meterName = null, spin: canSpin = true } = {}) {
+      spin.hidden = !canSpin;
       hasToy = Boolean(toyText);
       hasMeter = Boolean(meterName);
       if (toyText) {
@@ -44,7 +48,6 @@ export function createThingControls(container, { onSpin = () => {}, onToy = () =
         toy.querySelector('.toy-label').textContent = toyText.label;
       }
       meter.querySelector('.meter-label').textContent = meterName ?? '';
-      meter.setAttribute('aria-label', meterName ?? '');
       box.hidden = false;
       hint.hidden = false;
       this.setMode('play');
@@ -64,6 +67,8 @@ export function createThingControls(container, { onSpin = () => {}, onToy = () =
     },
     setMeter(value) {
       const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
+      if (percent === lastPercent) return;
+      lastPercent = percent;
       meter.setAttribute('aria-valuenow', String(percent));
       fill.style.height = `${percent}%`;
     },

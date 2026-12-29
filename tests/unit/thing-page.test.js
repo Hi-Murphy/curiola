@@ -19,15 +19,17 @@ const VOLCANO = { level: 'thing', section: 'nature', slug: 'volcano' };
 let progress, page;
 beforeEach(() => {
   document.body.innerHTML = `<main id="panel">${FACTS}</main>`;
+  delete document.body.dataset.mode;
+  delete document.body.dataset.slug;
   progress = createProgress({ storage: null });
   page = createThingPage({ progress });
 });
 const panel = () => document.getElementById('panel');
 
 describe('createThingPage (facts)', () => {
-  it('wires the quiz to the quiz feather and shows the sticker line', () => {
+  it('wires the quiz to the quiz feather and keeps the sticker line hidden without a toy', () => {
     page.enter(VOLCANO, null);
-    expect(panel().querySelector('[data-sticker]').hidden).toBe(false);
+    expect(panel().querySelector('[data-sticker]').hidden).toBe(true);
     panel().querySelector('[data-option="0"]').click();
     expect(progress.hasFeather('quiz:volcano')).toBe(true);
   });
@@ -38,6 +40,19 @@ describe('createThingPage (facts)', () => {
     page.enter(VOLCANO, null);
     expect(panel().querySelector('[data-sticker]').classList.contains('earned')).toBe(true);
     expect(panel().querySelector('.quiz').classList.contains('solved')).toBe(true);
+  });
+
+  it('shows the sticker line when the scene has a toy', () => {
+    page.enter(VOLCANO, fakeView());
+    expect(panel().querySelector('[data-sticker]').hidden).toBe(false);
+  });
+
+  it('hides the sticker line for a thing without a toy, unless it is earned', () => {
+    page.enter(VOLCANO, fakeView({ toy: false }));
+    expect(panel().querySelector('[data-sticker]').hidden).toBe(true);
+    progress.addSticker('volcano');
+    page.enter(VOLCANO, fakeView({ toy: false }));
+    expect(panel().querySelector('[data-sticker]').hidden).toBe(false);
   });
 
   it('wires the quiz once when enter() runs twice', () => {
@@ -68,7 +83,7 @@ function fakeView({ toy = true } = {}) {
 }
 
 describe('createThingPage (stage)', () => {
-  let overlay, controls, labels, bubble, stagePage;
+  let overlay, controls, labels, bubble, stagePage, reduced;
   beforeEach(() => {
     overlay = document.createElement('div');
     document.body.append(overlay);
@@ -79,7 +94,9 @@ describe('createThingPage (stage)', () => {
       onToy: () => stagePage.press(),
       onInside: () => stagePage.toggleInside(),
     });
-    stagePage = createThingPage({ progress, controls, labels, bubble });
+    reduced = false;
+    document.body.dataset.slug = 'volcano';
+    stagePage = createThingPage({ progress, controls, labels, bubble, reduceMotion: () => reduced });
   });
   const button = (name) => [...overlay.querySelectorAll('button')].find((b) => b.textContent.includes(name));
 
@@ -126,6 +143,49 @@ describe('createThingPage (stage)', () => {
     expect(bubble.say).toHaveBeenCalledTimes(2);
     stagePage.toyDone('mountain');                   // a late call from an old page changes nothing
     expect(progress.hasSticker('mountain')).toBe(false);
+  });
+
+  it('ignores a toyDone when the page in the DOM is another thing', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    document.body.dataset.slug = 'mountain';
+    stagePage.toyDone('volcano');
+    expect(progress.hasSticker('volcano')).toBe(false);
+    expect(bubble.say).not.toHaveBeenCalledWith('Whoa! Hot lava! 🔥', { seconds: 3 });
+  });
+
+  it('dropStage() clears the scene and the buttons but keeps the quiz wired', () => {
+    const view = fakeView();
+    stagePage.enter(VOLCANO, view);
+    button('Look inside').click();
+    stagePage.dropStage();
+    expect(controls.element.hidden).toBe(true);
+    expect(document.body.dataset.mode).toBeUndefined();
+    stagePage.spin();
+    stagePage.press();
+    stagePage.frame();
+    expect(view.spin).not.toHaveBeenCalled();
+    expect(view.press).not.toHaveBeenCalled();
+    panel().querySelector('[data-option="0"]').click();
+    expect(progress.hasFeather('quiz:volcano')).toBe(true);
+  });
+
+  it('hides Spin with reduced motion', () => {
+    reduced = true;
+    stagePage.enter(VOLCANO, fakeView());
+    expect(button('Spin').hidden).toBe(true);
+    expect(button('Look inside').hidden).toBe(false);
+  });
+
+  it('for a thing without a toy shows Spin and Look inside only, and frame() does nothing', () => {
+    const setMeter = vi.spyOn(controls, 'setMeter');
+    stagePage.enter(VOLCANO, fakeView({ toy: false }));
+    expect(button('Spin').hidden).toBe(false);
+    expect(button('Look inside').hidden).toBe(false);
+    expect(overlay.querySelector('[data-act="toy"]').hidden).toBe(true);
+    expect(overlay.querySelector('.meter').hidden).toBe(true);
+    setMeter.mockClear();
+    stagePage.frame();
+    expect(setMeter).not.toHaveBeenCalled();
   });
 
   it('hides the stage buttons and forgets the mode when the page leaves', () => {

@@ -36,6 +36,27 @@ describe('createThingControls', () => {
     expect(container.querySelector('.meter').hidden).toBe(true);
   });
 
+  it('hides Spin when asked, names the meter by its label, and keeps glyphs out of the names', () => {
+    controls.show({ toy: null, meter: 'Pressure', spin: false });
+    expect(container.querySelector('[data-act="spin"]').hidden).toBe(true);
+    controls.show({ toy: null, meter: 'Pressure' });
+    expect(container.querySelector('[data-act="spin"]').hidden).toBe(false);
+    const meter = container.querySelector('.meter');
+    expect(meter.getAttribute('aria-labelledby')).toBe(meter.querySelector('.meter-label').id);
+    expect(container.querySelector('[data-act="inside"] [aria-hidden="true"]').textContent).toBe('🔍');
+  });
+
+  it('only touches the bar when the percent changes', () => {
+    controls.show({ toy: { label: 'Erupt!', icon: '🌋' }, meter: 'Pressure' });
+    const bar = container.querySelector('.meter i');
+    controls.setMeter(0.5);
+    bar.style.height = '7%';
+    controls.setMeter(0.501);
+    expect(bar.style.height).toBe('7%');
+    controls.setMeter(0.6);
+    expect(bar.style.height).toBe('60%');
+  });
+
   it('fills the meter and marks Look inside as pressed in inside mode', () => {
     controls.show({ toy: { label: 'Erupt!', icon: '🌋' }, meter: 'Pressure' });
     controls.setMeter(0.42);
