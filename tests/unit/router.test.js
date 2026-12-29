@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { applyPage, isInternalLink, createRouter } from '../../src/router.js';
+import { applyPage, isInternalLink, createRouter, routeOf } from '../../src/router.js';
 
 const page = ({ title, level, slug = '', crumbs, actions = '', panel }) => `<!doctype html><html><head>
 <title>${title}</title><meta name="description" content="${title} description"></head>
@@ -132,6 +132,15 @@ describe('createRouter', () => {
     expect(fetchPage).not.toHaveBeenCalled();
   });
 
+  it('falls back to a full page load when the transition never swaps the page', async () => {
+    const assign = vi.fn();
+    const onRoute = vi.fn();
+    const r = makeRouter({ transition: async () => {}, assign, onRoute });
+    await r.navigate('/curiola/nature/');
+    expect(assign).toHaveBeenCalledWith('/curiola/nature/');
+    expect(onRoute).not.toHaveBeenCalled();
+  });
+
   it('falls back to a full page load when fetching fails', async () => {
     const assign = vi.fn();
     const r = makeRouter({ fetchPage: vi.fn(async () => { throw new Error('offline'); }), assign });
@@ -219,5 +228,50 @@ describe('createRouter', () => {
     const r = makeRouter({ assign, transition: () => { throw new Error('boom'); } });
     await r.navigate('/curiola/nature/');
     expect(assign).toHaveBeenCalledWith('/curiola/nature/');
+  });
+
+  it('tells the transition where the trip starts and ends', async () => {
+    const transition = vi.fn((swap) => swap());
+    const r = makeRouter({ transition });
+    await r.navigate('/curiola/nature/');
+    expect(transition).toHaveBeenCalledWith(expect.any(Function), {
+      from: { level: 'earth', section: undefined, slug: undefined },
+      to: { level: 'section', section: undefined, slug: undefined },
+    });
+  });
+
+  it('updates the URL as soon as the page is swapped, before the transition ends', async () => {
+    let seen;
+    const transition = async (swap) => {
+      swap();
+      seen = window.location.pathname;
+      await Promise.resolve();
+    };
+    const onRoute = vi.fn();
+    const r = makeRouter({ transition, onRoute });
+    await r.navigate('/curiola/nature/');
+    expect(seen).toBe('/curiola/nature/');
+    expect(onRoute).toHaveBeenCalledOnce();
+  });
+
+  it('scrolls to the top for new pages but not on Back', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const onRoute = vi.fn();
+    const r = makeRouter({ onRoute, fetchPage: ok(NATURE) });
+    r.start();
+    await r.navigate('/curiola/nature/');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    window.history.replaceState({}, '', '/curiola/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await vi.waitFor(() => expect(onRoute).toHaveBeenCalledTimes(2));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    scrollTo.mockRestore();
+  });
+});
+
+describe('routeOf', () => {
+  it('reads the route from a body element', () => {
+    show(VOLCANO);
+    expect(routeOf(document.body)).toEqual({ level: 'thing', section: undefined, slug: 'volcano' });
   });
 });

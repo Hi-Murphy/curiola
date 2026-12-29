@@ -1,0 +1,192 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createDirector, tripKind, sceneKey } from '../../src/app/director.js';
+
+const EARTH = { level: 'earth' };
+const NATURE = { level: 'section', section: 'nature' };
+const VOLCANO = { level: 'thing', section: 'nature', slug: 'volcano' };
+const LIST = { level: 'list' };
+
+function fakeTrip() {
+  let finish;
+  const done = new Promise((r) => { finish = r; });
+  return { done, skip: vi.fn(() => finish()), finish };
+}
+
+let stage, built, loadScene, world;
+function makeView(level, opts) {
+  const view = { level, opts, dispose: vi.fn() };
+  if (level === 'earth') {
+    view.dive = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+    view.rise = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+    view.intro = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+  }
+  built.push(view);
+  return view;
+}
+
+beforeEach(() => {
+  document.body.innerHTML = '<div class="world"></div><main id="panel"></main>';
+  delete document.documentElement.dataset.scene;
+  delete document.documentElement.dataset.lastTrip;
+  world = document.querySelector('.world');
+  built = [];
+  stage = { size: () => ({ width: 800, height: 600 }), setScene: vi.fn() };
+  loadScene = vi.fn(async (level) => (level === 'list' ? null : (opts) => makeView(level, opts)));
+});
+
+const make = (overrides = {}) => createDirector({
+  stage, loadScene, world, wait: () => Promise.resolve(), reduceMotion: () => false, ...overrides,
+});
+const root = () => document.documentElement;
+
+describe('tripKind', () => {
+  it('dives from Earth into a section, rises back, and fades otherwise', () => {
+    expect(tripKind(EARTH, NATURE, { reduce: false, canDive: true })).toBe('dive');
+    expect(tripKind(NATURE, EARTH, { reduce: false, canDive: false })).toBe('rise');
+    expect(tripKind(NATURE, VOLCANO, { reduce: false, canDive: false })).toBe('fade');
+    expect(tripKind(EARTH, NATURE, { reduce: true, canDive: true })).toBe('fade');
+    expect(tripKind(EARTH, NATURE, { reduce: false, canDive: false })).toBe('fade');
+  });
+
+  it('keys scenes by level, section and slug', () => {
+    expect(sceneKey(VOLCANO)).toBe('thing|nature|volcano');
+    expect(sceneKey(EARTH)).toBe('earth||');
+  });
+});
+
+describe('createDirector', () => {
+  it('show() mounts the scene for a page once', async () => {
+    const d = make({ sceneOptions: () => ({ base: '/curiola/' }) });
+    await d.show(EARTH);
+    await d.show(EARTH);
+    expect(loadScene).toHaveBeenCalledTimes(1);
+    expect(stage.setScene).toHaveBeenCalledWith(built[0]);
+    expect(built[0].opts).toMatchObject({ width: 800, height: 600, level: 'earth', base: '/curiola/' });
+    expect(root().dataset.scene).toBe('earth');
+    expect(d.view).toBe(built[0]);
+  });
+
+  it('dives from Earth into a section', async () => {
+    const swap = vi.fn();
+    const onScene = vi.fn();
+    const d = make({ onScene });
+    await d.show(EARTH);
+    await d.travel(EARTH, NATURE, swap);
+    expect(built[0].dive).toHaveBeenCalledWith('nature');
+    expect(swap).toHaveBeenCalledOnce();
+    expect(stage.setScene).toHaveBeenLastCalledWith(built[1]);
+    expect(onScene).toHaveBeenLastCalledWith(NATURE, built[1]);
+    expect(root().dataset.lastTrip).toBe('dive');
+    expect(root().dataset.scene).toBe('section');
+    expect(world.querySelector('.cover').classList.contains('on')).toBe(false);
+  });
+
+  it('rises from a section back to Earth', async () => {
+    const swap = vi.fn();
+    const d = make();
+    await d.show(NATURE);
+    await d.travel(NATURE, EARTH, swap);
+    const earth = built[1];
+    expect(earth.opts.start).toEqual({ from: 'nature' });
+    expect(earth.rise).toHaveBeenCalledWith('nature');
+    expect(swap).toHaveBeenCalledOnce();
+    expect(root().dataset.lastTrip).toBe('rise');
+  });
+
+  it('fades between other pages and when motion is reduced', async () => {
+    const d = make({ reduceMotion: () => true });
+    await d.show(EARTH);
+    const swap = vi.fn();
+    await d.travel(EARTH, NATURE, swap);
+    expect(built[0].dive).not.toHaveBeenCalled();
+    expect(swap).toHaveBeenCalledOnce();
+    expect(root().dataset.lastTrip).toBe('fade');
+    expect(root().dataset.scene).toBe('section');
+  });
+
+  it('resets the scene when a fade keeps the same scene', async () => {
+    const d = make();
+    await d.show(EARTH);
+    built[0].reset = vi.fn();
+    const swap = vi.fn();
+    await d.travel(EARTH, EARTH, swap);
+    expect(built[0].reset).toHaveBeenCalledOnce();
+    expect(swap).toHaveBeenCalledOnce();
+    expect(loadScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the stage for pages without 3D', async () => {
+    const d = make();
+    await d.show(NATURE);
+    await d.travel(NATURE, LIST, vi.fn());
+    expect(stage.setScene).toHaveBeenLastCalledWith(null);
+    expect(root().dataset.scene).toBe('none');
+  });
+
+  it('only swaps the panel when there is no stage', async () => {
+    const d = make({ stage: null });
+    const swap = vi.fn();
+    await d.travel(EARTH, NATURE, swap);
+    expect(swap).toHaveBeenCalledOnce();
+    expect(loadScene).not.toHaveBeenCalled();
+  });
+
+  it('reports a scene that fails to load', async () => {
+    const onFail = vi.fn();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loadScene = vi.fn(async () => { throw new Error('chunk failed'); });
+    const d = make({ onFail });
+    await d.show(EARTH);
+    expect(onFail).toHaveBeenCalledWith(expect.objectContaining({ message: 'chunk failed' }));
+  });
+
+  it('lets a newer navigation win and throws away the older scene', async () => {
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    const d = make();
+    await d.show(NATURE);
+    loadScene.mockImplementationOnce(async (level) => { await gate; return (opts) => makeView(level, opts); });
+    const older = d.travel(NATURE, VOLCANO, vi.fn());
+    const newer = d.travel(NATURE, LIST, vi.fn());
+    release();
+    await Promise.all([older, newer]);
+    const volcano = built.find((v) => v.level === 'thing');
+    expect(volcano.dispose).toHaveBeenCalled();
+    expect(stage.setScene).not.toHaveBeenCalledWith(volcano);
+    expect(root().dataset.scene).toBe('none');
+  });
+
+  it('skips a running trip on a key press', async () => {
+    const trip = fakeTrip();
+    const d = make();
+    await d.show(EARTH);
+    built[0].dive = vi.fn(() => trip);
+    const travel = d.travel(EARTH, NATURE, vi.fn());
+    await vi.waitFor(() => expect(root().dataset.trip).toBe('dive'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+    await travel;
+    expect(trip.skip).toHaveBeenCalled();
+    expect(root().dataset.trip).toBeUndefined();
+  });
+
+  it('plays the intro on Earth, but not with reduced motion', async () => {
+    const d = make();
+    await d.show(EARTH);
+    await d.intro();
+    expect(built[0].intro).toHaveBeenCalled();
+    const calm = make({ reduceMotion: () => true });
+    await calm.show(EARTH);
+    await calm.intro();
+    expect(built[1].intro).not.toHaveBeenCalled();
+  });
+
+  it('stop() lets go of the stage', async () => {
+    const d = make();
+    d.stop();
+    const swap = vi.fn();
+    await d.travel(EARTH, NATURE, swap);
+    expect(swap).toHaveBeenCalledOnce();
+    expect(loadScene).not.toHaveBeenCalled();
+  });
+});

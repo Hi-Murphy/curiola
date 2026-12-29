@@ -2,6 +2,12 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const SWAPPED = ['.crumbs', '.bar-actions', '#panel'];
 const ROUTE_KEYS = ['level', 'section', 'slug'];
 
+/** The route a page describes, from its <body data-level/section/slug>. */
+export function routeOf(body) {
+  const { level, section, slug } = body.dataset;
+  return { level, section, slug };
+}
+
 /** Should a click on this <a> be handled inside the app? */
 export function isInternalLink(a, base, loc) {
   if (!a || !a.href) return false;
@@ -32,8 +38,7 @@ export function applyPage(doc, next) {
     if (value) doc.body.dataset[key] = value;
     else delete doc.body.dataset[key];
   }
-  const { level, section, slug } = doc.body.dataset;
-  return { level, section, slug };
+  return routeOf(doc.body);
 }
 
 /** Short fade of the panel around the swap; instant with reduced motion. */
@@ -55,6 +60,7 @@ async function fetchHtml(href) {
 
 const pageKey = (loc) => loc.pathname + loc.search;
 
+/** transition(swap, { from, to }) must call swap() once; it decides how the change looks. */
 export function createRouter({
   base,
   onRoute = () => {},
@@ -75,13 +81,21 @@ export function createRouter({
       if (latest !== ticket) return;
       const next = new win.DOMParser().parseFromString(html, 'text/html');
       if (!next.querySelector('#panel')) throw new Error('Page has no #panel');
+      const trip = { from: routeOf(doc.body), to: routeOf(next.body) };
       let route;
-      await transition(() => { if (latest === ticket) route = applyPage(doc, next); });
+      // The URL changes with the page, so Back works even while the trip is still finishing.
+      await transition(() => {
+        if (latest !== ticket) return;
+        route = applyPage(doc, next);
+        if (push) {
+          win.history.pushState({ curiola: true }, '', url);
+          win.scrollTo?.(0, 0);
+        }
+        current = pageKey(win.location);
+      }, trip);
       if (latest !== ticket) return;
-      if (push) win.history.pushState({ curiola: true }, '', url);
-      current = pageKey(win.location);
+      if (!route) throw new Error('The page change never ran');
       doc.getElementById('panel')?.focus({ preventScroll: true });
-      win.scrollTo?.(0, 0);
       onRoute(route);
     } catch {
       if (latest === ticket) assign(href);

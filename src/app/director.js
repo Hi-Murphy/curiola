@@ -1,0 +1,182 @@
+// Owns the 3D stage and decides how each page change looks (spec §10).
+import { fadeSwap } from '../router.js';
+
+const COVER_MS = 250;
+const REDUCED_COVER_MS = 150;
+
+export const sceneKey = (route) => `${route.level}|${route.section ?? ''}|${route.slug ?? ''}`;
+
+/** Which trip a page change gets. */
+export function tripKind(from, to, { reduce, canDive }) {
+  if (reduce) return 'fade';
+  if (from.level === 'earth' && to.level === 'section' && canDive) return 'dive';
+  if (from.level === 'section' && to.level === 'earth') return 'rise';
+  return 'fade';
+}
+
+/**
+ * @param stage the WebGL stage, or null without WebGL
+ * @param loadScene level → scene factory (or null)
+ * @param world the .world element (the cover goes inside it)
+ * @param sceneOptions route → extra options for the scene factory
+ * @param onScene called after a scene is mounted: (route, view|null)
+ * @param onFail called when a scene cannot be built
+ */
+export function createDirector({
+  stage,
+  loadScene,
+  world,
+  doc = document,
+  root = doc.documentElement,
+  reduceMotion = () => doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  sceneOptions = () => ({}),
+  onScene = () => {},
+  onFail = () => {},
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}) {
+  let activeStage = stage;
+  let current = { key: null, view: null };
+  let request = 0;
+  let activeTrip = null;
+
+  const cover = doc.createElement('div');
+  cover.className = 'cover';
+  cover.setAttribute('aria-hidden', 'true');
+  world?.append(cover);
+
+  async function setCover(on) {
+    if (cover.classList.contains('on') === on) return;
+    cover.classList.toggle('on', on);
+    await wait(reduceMotion() ? REDUCED_COVER_MS : COVER_MS);
+  }
+
+  /** Build the scene for a route. Never throws: resolves to { view } or { error }. */
+  async function build(route, extra = {}) {
+    try {
+      const create = await loadScene(route.level);
+      if (!create) return { view: null };
+      const view = create({
+        ...activeStage.size(),
+        level: route.level,
+        section: route.section,
+        slug: route.slug,
+        ...sceneOptions(route),
+        ...extra,
+      });
+      return { view };
+    } catch (error) {
+      return { error };
+    }
+  }
+
+  const discard = (result) => result?.view?.dispose();
+
+  function mount(route, result) {
+    if (result.error) {
+      console.error(`Curiola: the ${route.level} scene failed to load`, result.error);
+      onFail(result.error);
+      return;
+    }
+    activeStage.setScene(result.view);
+    current = { key: sceneKey(route), view: result.view };
+    root.dataset.scene = result.view ? route.level : 'none';
+    onScene(route, result.view);
+  }
+
+  /** Run a trip; any tap or key press skips to its end. */
+  async function play(trip, kind) {
+    if (!trip) return;
+    activeTrip = trip;
+    root.dataset.trip = kind;
+    const skip = () => trip.skip();
+    doc.addEventListener('pointerdown', skip);
+    doc.addEventListener('keydown', skip);
+    try {
+      await trip.done;
+    } finally {
+      doc.removeEventListener('pointerdown', skip);
+      doc.removeEventListener('keydown', skip);
+      if (activeTrip === trip) {
+        activeTrip = null;
+        delete root.dataset.trip;
+      }
+    }
+  }
+
+  async function dive(to, swap, stale) {
+    const loading = build(to);
+    await play(current.view.dive(to.section), 'dive');
+    if (stale()) return discard(await loading);
+    await setCover(true);
+    const result = await loading;
+    if (stale()) return discard(result);
+    swap();
+    mount(to, result);
+  }
+
+  async function rise(from, to, swap, stale) {
+    await setCover(true);
+    if (stale()) return;
+    const result = await build(to, { start: { from: from.section } });
+    if (stale()) return discard(result);
+    swap();
+    mount(to, result);
+    if (result.error) return;
+    setCover(false);
+    await play(result.view?.rise?.(from.section), 'rise');
+  }
+
+  async function fade(to, swap, stale) {
+    if (sceneKey(to) === current.key) {
+      current.view?.reset?.();
+      return fadeSwap(doc, swap);
+    }
+    const loading = build(to);
+    await Promise.all([setCover(true), fadeSwap(doc, swap)]);
+    const result = await loading;
+    if (stale()) return discard(result);
+    mount(to, result);
+  }
+
+  return {
+    get view() { return current.view; },
+
+    /** Put the scene for `route` on stage with no trip (first load, or after a fade). */
+    async show(route) {
+      if (!activeStage || current.key === sceneKey(route)) return;
+      const mine = ++request;
+      const result = await build(route);
+      if (mine !== request || !activeStage) return discard(result);
+      mount(route, result);
+    },
+
+    /** Router transition: play the trip for from → to and call swap() once. */
+    async travel(from, to, swap) {
+      if (!activeStage) return fadeSwap(doc, swap);
+      activeTrip?.skip();
+      const mine = ++request;
+      const stale = () => mine !== request || !activeStage;
+      const kind = tripKind(from, to, { reduce: reduceMotion(), canDive: Boolean(current.view?.dive) });
+      if (kind === 'dive') await dive(to, swap, stale);
+      else if (kind === 'rise') await rise(from, to, swap, stale);
+      else await fade(to, swap, stale);
+      if (stale()) return;
+      await setCover(false);
+      root.dataset.lastTrip = kind;
+    },
+
+    /** First-visit glide in from space (Earth only; skipped with reduced motion). */
+    async intro() {
+      if (!activeStage || reduceMotion() || !current.view?.intro) return;
+      await play(current.view.intro(), 'intro');
+    },
+
+    /** Forget the stage (after a WebGL failure); later trips just swap the panel. */
+    stop() {
+      activeStage = null;
+      current = { key: null, view: null };
+      activeTrip?.skip();
+      cover.classList.remove('on');
+    },
+  };
+}

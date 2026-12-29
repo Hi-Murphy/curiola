@@ -21,12 +21,30 @@ describe('renderPage', () => {
     }
   });
 
-  it('renders Earth with open sections as links and soon sections as text', () => {
+  it('wraps the stage and the overlay in .world and adds the passport', () => {
+    const html = render(route('earth'));
+    expect(html).toContain('<div class="world">\n  <div id="stage" aria-hidden="true"></div>\n  <div id="overlay"></div>\n</div>');
+    expect(html).toContain('class="pill passport-btn" aria-expanded="false" aria-controls="passport" hidden>');
+    expect(html).toContain('<section id="passport" class="passport" aria-label="Explorer passport" hidden></section>');
+  });
+
+  it('marks the page as WebGL-capable before the stylesheet loads, so the layout does not jump', () => {
+    const html = render(route('thing'));
+    const script = html.indexOf("<script>if(!/[?&]nowebgl/.test(location.search))document.documentElement.classList.add('webgl')</script>");
+    expect(script).toBeGreaterThan(-1);
+    expect(script).toBeLessThan(html.indexOf('<link rel="stylesheet"'));
+  });
+
+  it('renders Earth with places on Earth and in space, in order', () => {
     const html = render(route('earth'));
     expect(html).toContain('<h1>Explore the world with Ola</h1>');
     expect(html).toContain('href="/curiola/nature/"');
     expect(html).toContain('Animals<small>soon</small>');
     expect(html).not.toContain('href="/curiola/animals/"');
+    expect(html.indexOf('Nature')).toBeLessThan(html.indexOf('Animals'));
+    expect(html).toContain('<h2 class="places-title">In space</h2>');
+    expect(html).toContain('Moon<small>soon</small>');
+    expect(html).toContain('role="img" aria-label="Earth"');
     expect(html).toContain('<span aria-current="page"><span aria-hidden="true">🌍</span> Earth</span>');
   });
 

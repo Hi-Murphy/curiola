@@ -1,0 +1,11 @@
+{
+  "id": "moon",
+  "name": "Moon",
+  "emoji": "🌙",
+  "status": "soon",
+  "intro": "Rockets, craters and moon dust are on their way.",
+  "order": 5,
+  "realm": "space",
+  "body": "moon",
+  "things": []
+}

@@ -1,0 +1,11 @@
+{
+  "id": "station",
+  "name": "Space station",
+  "emoji": "🛰️",
+  "status": "soon",
+  "intro": "Life in orbit, high above the clouds, is on its way.",
+  "order": 6,
+  "realm": "space",
+  "body": "station",
+  "things": []
+}

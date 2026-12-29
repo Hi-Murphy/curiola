@@ -1,4 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--paper); line-height: 1.5; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
@@ -14,17 +15,19 @@ a { color: inherit; }
 .crumbs a:hover { text-decoration: underline; }
 .crumbs [aria-current] { color: var(--ink); font-weight: 800; }
 .bar-actions { margin-left: auto; display: flex; gap: 10px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 16px; border-radius: 999px; font-weight: 800; text-decoration: none; background: var(--cream); box-shadow: var(--shadow-pill); }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 16px; border-radius: 999px; font-weight: 800; text-decoration: none; color: var(--ink); background: var(--cream); box-shadow: var(--shadow-pill); }
 .pill.back { background: var(--leaf-strong); color: #fff; box-shadow: 0 3px 0 #2c5f3f; }
 
-/* 3D stage + fallback */
-#stage { position: relative; overflow: hidden; background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
+/* 3D world: the canvas (#stage) with an HTML overlay on top */
+.world { position: relative; overflow: hidden; background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
+#stage { position: absolute; inset: 0; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-html:not(.webgl) #stage { display: none; }
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+html:not(.webgl) .world { display: none; }
 .webgl .fallback { display: none; }
-body[data-level="earth"] #stage, body[data-level="section"] #stage { height: 56vh; min-height: 320px; }
-body[data-level="thing"] #stage { height: 50vh; min-height: 300px; }
-body[data-level="list"] #stage, body[data-level="not-found"] #stage { display: none; }
+body[data-level="earth"] .world, body[data-level="section"] .world { height: 56vh; min-height: 320px; }
+body[data-level="thing"] .world { height: 50vh; min-height: 300px; }
+body[data-level="list"] .world, body[data-level="not-found"] .world { display: none; }
 
 /* panel */
 #panel { padding: 24px; max-width: 1100px; outline: none; transition: opacity 150ms ease; }
@@ -32,7 +35,7 @@ body[data-level="list"] #stage, body[data-level="not-found"] #stage { display: n
 @media (min-width: 900px) {
   .webgl body[data-level="thing"] { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
   .webgl body[data-level="thing"] .bar { grid-column: 1 / -1; }
-  .webgl body[data-level="thing"] #stage { height: auto; min-height: 0; margin: 24px 0 24px 32px; border-radius: var(--radius-lg); }
+  .webgl body[data-level="thing"] .world { height: auto; min-height: 0; margin: 24px 0 24px 32px; border-radius: var(--radius-lg); }
   .webgl body[data-level="thing"] #panel { overflow: auto; padding: 24px 32px; }
 }
 @media (prefers-reduced-motion: reduce) { #panel { transition: none; } }
@@ -57,11 +60,13 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .quiz-q { font-weight: 800; margin: 0 0 8px; }
 .quiz-options { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .quiz-options li { background: var(--cream); border-radius: 14px; padding: 8px 14px; font-weight: 700; }
+.quiz details > summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
 .places, .things, .next ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
 .place, .thing-link, .next a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; background: var(--cream); border: 2px solid var(--line); font-weight: 800; text-decoration: none; }
 .place small { font-size: 12px; font-weight: 700; color: var(--ink2); background: var(--paper); padding: 2px 8px; border-radius: 8px; }
 .place.soon { color: var(--ink2); border-style: dashed; }
+.places-title { font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--ink2); margin: 14px 0 6px; }
 .grown { border: 2px dashed #e2d6c2; border-radius: var(--radius); padding: 10px 14px; color: var(--ink2); margin: 0 0 16px; }
 .grown b { color: var(--ink); }
 .sources { font-size: 13px; color: var(--ink2); }
@@ -69,3 +74,107 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .fallback { margin: 0 0 16px; }
 .fallback-art { display: grid; place-items: center; height: 220px; border-radius: var(--radius-lg); background: linear-gradient(var(--sky-top), var(--sky-bottom)); font-size: 110px; }
 .list-section h2 { font-size: 24px; margin: 20px 0 8px; }
+
+/* ---------- Earth home, overlay, passport (Part 2) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Earth: the globe fills the screen and the panel floats on it */
+.webgl body[data-level="earth"] {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+  height: 100vh; height: 100dvh; overflow: hidden; color: var(--ink);
+  background:
+    radial-gradient(circle at 18% 28%, rgba(186, 150, 255, 0.22), transparent 38%),
+    radial-gradient(circle at 85% 75%, rgba(110, 205, 230, 0.16), transparent 42%),
+    linear-gradient(var(--space-top), var(--space-bottom));
+}
+.webgl body[data-level="earth"] .bar { background: transparent; border-color: rgba(255, 253, 248, 0.12); color: var(--cream); position: relative; z-index: 3; }
+.webgl body[data-level="earth"] .crumbs, .webgl body[data-level="earth"] .crumbs [aria-current] { color: var(--cream); }
+.webgl body[data-level="earth"] .world { grid-row: 2; grid-column: 1; height: auto; min-height: 0; background: transparent; }
+.webgl body[data-level="earth"] #panel {
+  grid-row: 2; grid-column: 1; align-self: end; justify-self: start; position: relative; z-index: 2;
+  width: min(360px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow: auto;
+  margin: 0 0 24px 24px; padding: 18px 20px; background: var(--cream);
+  border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(20, 24, 52, 0.35);
+}
+.webgl body[data-level="earth"] #panel h1 { font-size: 30px; letter-spacing: -0.5px; }
+.webgl body[data-level="earth"] #panel .lead { font-size: 17px; margin: 6px 0 4px; }
+body[data-level="earth"] #stage canvas { touch-action: none; cursor: grab; }
+@media (max-width: 899px) {
+  .webgl body[data-level="earth"] #panel { justify-self: stretch; width: auto; max-height: 40%; margin: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+}
+
+/* with WebGL the globe labels are the links; the panel is just a small title card */
+.webgl body[data-level="earth"] #panel .places-title, .webgl body[data-level="earth"] #panel .places { display: none; }
+
+/* place labels */
+.tags { position: absolute; inset: 0; transition: opacity 200ms ease; }
+html[data-trip] .tags { opacity: 0; }
+html[data-trip] .tag { pointer-events: none; }
+.tag {
+  --tag-bg: var(--cream);
+  position: absolute; left: 0; top: 0; pointer-events: auto;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px;
+  border: 0; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 800; white-space: nowrap;
+  text-decoration: none; color: var(--ink); background: var(--tag-bg);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18); cursor: pointer; will-change: transform;
+  transition: opacity 150ms ease;
+}
+.tag.away { opacity: 0; pointer-events: none; }
+.tag.away:focus-visible, .tag.away:focus { opacity: 1; }
+.tag::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -7px; border: 7px solid transparent; border-top-color: var(--tag-bg); border-bottom: 0; }
+.tag.open { --tag-bg: var(--leaf-strong); color: #fff; font-size: 17px; }
+.tag.soon { --tag-bg: rgba(255, 253, 248, 0.92); color: var(--ink2); }
+.tag.fog { --tag-bg: rgba(43, 58, 85, 0.82); color: #e6e9f5; cursor: default; pointer-events: none; }
+.tag small { font-size: 11px; font-weight: 800; background: #eef2f8; color: var(--ink2); padding: 2px 6px; border-radius: 6px; }
+.tag:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.tag.glow { animation: tag-glow 1.6s ease-in-out infinite; }
+@keyframes tag-glow { 50% { box-shadow: 0 0 0 8px rgba(244, 196, 85, 0.45), 0 3px 0 rgba(0, 0, 0, 0.18); } }
+
+/* Ola's bubble */
+.bubble {
+  position: absolute; left: 0; top: 0; z-index: 3; max-width: 240px; margin: 0; padding: 10px 14px;
+  border-radius: 16px; background: var(--cream); color: var(--ink); font-weight: 800; line-height: 1.35;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none; transition: opacity 200ms ease;
+}
+.bubble::before { content: ""; position: absolute; left: 22%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+.bubble.docked { left: 16px; top: 16px; }
+.bubble.docked::before { display: none; }
+.bubble.is-hidden { opacity: 0; visibility: hidden; }
+
+/* altitude bar */
+.alt {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 2; margin: 0; padding: 10px 8px;
+  list-style: none; display: flex; flex-direction: column; gap: 4px;
+  background: rgba(255, 253, 248, 0.92); border-radius: 20px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+.alt li { width: 72px; padding: 6px 0; border-radius: 12px; text-align: center; font-size: 12px; font-weight: 800; color: var(--ink2); }
+.alt li[aria-current] { background: var(--coral-strong); color: #fff; }
+@media (max-width: 899px) {
+  .bubble.docked { top: 64px; }
+  .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
+  .alt li { width: auto; padding: 4px 8px; }
+}
+
+/* passport */
+.passport-btn { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+.passport {
+  position: absolute; right: 24px; top: 76px; z-index: 5; width: 260px; padding: 14px 16px;
+  background: var(--cream); color: var(--ink); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(20, 24, 52, 0.25);
+}
+.passport h2 { font-size: 16px; margin: 0; }
+.stamps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 10px 0 6px; }
+.stamp { width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; border-radius: 50%; border: 2px dashed #d8cfbf; opacity: 0.55; }
+.stamp.done { opacity: 1; border: 2px solid var(--leaf); background: var(--leaf-bg); }
+.passport p { margin: 0; font-size: 13px; color: var(--ink2); }
+
+/* soft cloud cover used to hide the cut between scenes (and as the reduced-motion crossfade) */
+.cover {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 250ms ease;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef6f8 55%, #d7ebf2 100%);
+}
+.cover.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .cover { transition-duration: 150ms; }
+  .tag { transition: none; }
+  .tag.glow { animation: none; box-shadow: 0 0 0 4px rgba(244, 196, 85, 0.6); }
+}

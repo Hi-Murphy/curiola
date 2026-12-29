@@ -14,6 +14,7 @@ export function layout({ title, description, base, scripts, styles, data, crumbs
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="icon" href="${esc(base)}favicon.svg" type="image/svg+xml">
+<script>if(!/[?&]nowebgl/.test(location.search))document.documentElement.classList.add('webgl')</script>
 ${styles.map((href) => `<link rel="stylesheet" href="${esc(href)}">`).join('\n')}
 ${scripts.map((src) => `<script type="module" src="${esc(src)}"></script>`).join('\n')}
 </head>
@@ -23,8 +24,13 @@ ${scripts.map((src) => `<script type="module" src="${esc(src)}"></script>`).join
   <a class="logo" href="${esc(base)}"><span class="logo-mark" aria-hidden="true">C</span>Curiola</a>
   <nav class="crumbs" aria-label="Breadcrumb">${crumbs}</nav>
   <div class="bar-actions">${actions}</div>
+  <button type="button" class="pill passport-btn" aria-expanded="false" aria-controls="passport" hidden><span aria-hidden="true">🛂</span> Passport</button>
 </header>
-<div id="stage" aria-hidden="true"></div>
+<section id="passport" class="passport" aria-label="Explorer passport" hidden></section>
+<div class="world">
+  <div id="stage" aria-hidden="true"></div>
+  <div id="overlay"></div>
+</div>
 <main id="panel" tabindex="-1">${body}</main>
 </body>
 </html>

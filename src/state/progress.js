@@ -1,0 +1,69 @@
+// Explorer progress (spec §12), kept in localStorage. No accounts, no server.
+export const PROGRESS_KEY = 'curiola:progress';
+const VERSION = 1;
+
+const empty = () => ({ v: VERSION, stamps: [], seen: [], last: null });
+
+/** localStorage if it works (it can throw in private modes), else null. */
+export function browserStorage(win = globalThis) {
+  try {
+    const storage = win.localStorage;
+    storage.setItem('curiola:probe', '1');
+    storage.removeItem('curiola:probe');
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+function load(storage) {
+  try {
+    const data = JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null');
+    if (data?.v === VERSION && Array.isArray(data.stamps) && Array.isArray(data.seen)) return { ...empty(), ...data };
+  } catch {
+    // broken data: start fresh
+  }
+  return empty();
+}
+
+/**
+ * @param {{ storage?: Storage | null }} [options] storage to use; null keeps progress in memory.
+ */
+export function createProgress({ storage = browserStorage() } = {}) {
+  const state = load(storage);
+  const listeners = new Set();
+  const snapshot = () => structuredClone(state);
+
+  function save() {
+    try {
+      storage?.setItem(PROGRESS_KEY, JSON.stringify(state));
+    } catch {
+      // storage full or blocked: keep going in memory
+    }
+    for (const listener of listeners) listener(snapshot());
+  }
+
+  function addOnce(list, value) {
+    if (list.includes(value)) return false;
+    list.push(value);
+    save();
+    return true;
+  }
+
+  return {
+    get: snapshot,
+    /** Add a passport stamp. True when it is new. */
+    stamp: (placeId) => addOnce(state.stamps, placeId),
+    hasStamp: (placeId) => state.stamps.includes(placeId),
+    /** True the first time it is called for `key`, then false forever. */
+    firstTime: (key) => addOnce(state.seen, key),
+    setLast(place) {
+      state.last = place;
+      save();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

@@ -1,0 +1,12 @@
+{
+  "id": "home",
+  "name": "At home",
+  "emoji": "🏡",
+  "status": "soon",
+  "intro": "Kitchens, gardens and how things work at home are on their way.",
+  "order": 4,
+  "realm": "earth",
+  "globe": { "lat": -36, "lon": -36, "radius": 0.27, "color": "#f2cfa6" },
+  "landmarks": ["house"],
+  "things": []
+}

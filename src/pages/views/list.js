@@ -1,7 +1,8 @@
 import { esc, crumbTrail } from '../html.js';
+import { sectionsInOrder } from '../../content/order.js';
 
 export function listView(route, content, base) {
-  const groups = Object.values(content.sections)
+  const groups = sectionsInOrder(content.sections)
     .filter((s) => s.status === 'open')
     .map((s) => {
       const items = s.things
