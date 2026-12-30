@@ -84,7 +84,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   sun.name = 'Sun';
   model.add(cloud, pond, sun);
   const size = restingSize(model);                    // the cloud at its biggest: it starts small
-  const vapour = createBurst({ name: 'Vapour', count: 8, colors: ['#ffffff', '#eef6ff'], size: 0.06, rise: 1.7, spread: 0.25, gravity: 0, seconds: 1.2, rand });
+  const vapour = createBurst({ name: 'Vapour', count: 8, colors: ['#ffffff', '#eef6ff'], size: 0.06, rise: 2.2, spread: 0.25, gravity: 0, seconds: 1.4, rand });
   const splash = createBurst({ name: 'Splash', count: 14, colors: ['#ffffff', '#bfe6ff'], size: 0.035, rise: 0.8, spread: 0.6, gravity: 3, seconds: 0.9, rand });
   const rain = createRain({ count: 36, area: [-0.55, 0.55, -0.35, 0.35], top: CLOUD_Y - SINK - 0.25, rand });
   model.add(vapour.mesh, splash.mesh, rain.mesh);
@@ -115,7 +115,6 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     done = false;
     puffs = 0;
     level = 0;
-    pond.scale.set(1, 1, 1);
   }
   function pose(time, calm) {
     cloud.scale.setScalar(SMALL + (1 - SMALL) * shown);
@@ -128,7 +127,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     model,
     size,
     inside: { group: cut.group, steps: cut.steps, olaSpot: cut.olaSpot },
-    get meter() { return puffs / STEPS; },
+    get meter() { return done && raining === 0 ? 0 : puffs / STEPS; },   // full while it rains, empty after it
     /** Puff! False while the cloud is about to rain or raining (its done moment). */
     press() {
       if (rainIn !== null || raining > 0) return false;
@@ -155,7 +154,13 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
         level = RAINED_OUT + (1 - RAINED_OUT) * left;
         const fill = 1 + 0.35 * (1 - left);           // the rain fills the pond
         pond.scale.set(fill, 1, fill);
-        if (raining === 0) rain.mesh.visible = false;
+        if (raining === 0) {
+          rain.mesh.visible = false;
+          level = 0;                                  // after the rain the cloud drifts back to small and white
+        }
+      } else {
+        const fill = approach(pond.scale.x, 1, dt, 1.5);   // the pond drains back slowly
+        pond.scale.set(fill, 1, fill);
       }
       shown = calm ? level : approach(shown, level, dt, 3);
       pose(time, calm);

@@ -62,7 +62,40 @@ describe('cloud toy', () => {
     expect(greyness(cloud)).toBeLessThan(heavy);
     expect(cloud.press()).toBe(true);
     expect(cloud.meter).toBeCloseTo(1 / STEPS);
-    expect(part('Pond').scale.x).toBe(1);
+  });
+
+  it('the first Puff! after the rain does not shrink the cloud, and the pond eases back to size', () => {
+    const { cloud, part } = make();
+    puffAll(cloud);
+    run(cloud, RAIN_DELAY + RAIN_SECONDS + 0.5);
+    expect(part('Pond').scale.x).toBeGreaterThan(1.05);
+    run(cloud, 6);
+    expect(part('Pond').scale.x).toBeCloseTo(1, 1);
+    const before = part('Cloud').scale.x;
+    expect(cloud.press()).toBe(true);
+    expect(part('Pond').scale.x).toBeCloseTo(1, 1);   // no snap on the press
+    run(cloud, 2);
+    expect(part('Cloud').scale.x).toBeGreaterThanOrEqual(before);
+  });
+
+  it('the meter is full while it rains and empty after, until the next Puff!', () => {
+    const { cloud } = make();
+    puffAll(cloud);
+    expect(cloud.meter).toBe(1);
+    run(cloud, RAIN_DELAY + 0.2);
+    expect(cloud.meter).toBe(1);
+    run(cloud, RAIN_SECONDS + 0.1);
+    expect(cloud.meter).toBe(0);
+    cloud.press();
+    expect(cloud.meter).toBeCloseTo(1 / STEPS);
+  });
+
+  it('presses wait in the moment between the sixth puff and the rain', () => {
+    const { cloud } = make();
+    puffAll(cloud);
+    run(cloud, RAIN_DELAY / 3);
+    expect(cloud.press()).toBe(false);
+    expect(cloud.meter).toBe(1);
   });
 
   it('with reduced motion the cloud jumps to its size and the rain comes sooner', () => {
