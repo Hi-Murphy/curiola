@@ -33,6 +33,14 @@ function fakeThing() {
   return { thing, calls };
 }
 
+/** A one-box model for stand-in modules. */
+function boxModel(name) {
+  const model = new THREE.Group();
+  model.name = name;
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+  return model;
+}
+
 describe('buildPlinth', () => {
   it('is a small piece of island: sea, soil, sand, grass and a few trees', () => {
     const plinth = buildPlinth();
@@ -210,6 +218,43 @@ describe('thing scene', () => {
     expect(onToyDone).toHaveBeenCalledWith('volcano');
     view.update(0.05);
     expect(calls.update).toContain(0.05);
+  });
+
+  it('tells the kind of toy and passes presses, holds and slides to the module', () => {
+    const calls = [];
+    let hint;
+    const thing = {
+      createThing: ({ onHint }) => {
+        hint = onHint;
+        return {
+          model: boxModel('Thing:held'),
+          kind: 'hold',
+          press: (which) => { calls.push(['press', which]); return true; },
+          hold: (on) => calls.push(['hold', on]),
+          slide: (value) => calls.push(['slide', value]),
+        };
+      },
+    };
+    const onToyHint = vi.fn();
+    const view = make({ slug: 'mountain', thing, onToyHint });
+    expect(view.toyKind).toBe('hold');
+    view.press('second');
+    view.hold(true);
+    view.slide(0.4);
+    view.setMode('inside');                  // Look inside lets go of a hold
+    expect(calls).toEqual([['press', 'second'], ['hold', true], ['slide', 0.4], ['hold', false]]);
+    hint();
+    expect(onToyHint).toHaveBeenCalledWith('mountain');
+  });
+
+  it('a module without a kind is a tap toy; a press is the main button; no module, no kind', () => {
+    const { thing } = fakeThing();
+    const view = make({ slug: 'volcano', thing });
+    expect(view.toyKind).toBe('tap');
+    expect(view.press()).toBe(true);
+    expect(make().toyKind).toBeNull();
+    expect(() => make().hold(true)).not.toThrow();
+    expect(() => make().slide(1)).not.toThrow();
   });
 
   it('Look inside swaps the model and plinth for the cut-away, faces it to the camera and shows numbered points', () => {

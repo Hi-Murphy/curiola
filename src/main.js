@@ -54,7 +54,9 @@ async function boot() {
   let thingPage = null;
   const thingControls = createThingControls(overlay, {
     onSpin: () => thingPage.spin(),
-    onToy: () => thingPage.press(),
+    onToy: (which) => thingPage.press(which),
+    onHold: (on) => thingPage.hold(on),
+    onSlide: (value) => thingPage.slide(value),
     onInside: () => thingPage.toggleInside(),
   });
   thingPage = createThingPage({ progress, controls: thingControls, labels, bubble, reduceMotion });
@@ -164,6 +166,7 @@ async function boot() {
         base,
         onPick: pick,
         onToyDone: (slug) => thingPage.toyDone(slug),
+        onToyHint: (slug) => thingPage.toyHint(slug),
         reduceMotion,
         at: route.level === 'section' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,

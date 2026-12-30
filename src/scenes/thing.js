@@ -51,6 +51,7 @@ const prefersReducedMotion = () =>
  * @param slug the thing
  * @param thing its module ({ createThing }) from src/things/, or null
  * @param onToyDone called with the slug each time the toy is finished
+ * @param onToyHint called with the slug when the toy asks Ola for a hint
  */
 export function createScene({
   width,
@@ -59,6 +60,7 @@ export function createScene({
   thing = null,
   reduceMotion = prefersReducedMotion,
   onToyDone = () => {},
+  onToyHint = () => {},
 }) {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#ffffff', '#cfe0cf', 1.3));
@@ -75,7 +77,12 @@ export function createScene({
   stage.name = 'ThingStage';
   scene.add(stage);
 
-  const made = thing?.createThing?.({ rand: seeded(17), reduceMotion, onDone: () => onToyDone(slug) }) ?? null;
+  const made = thing?.createThing?.({
+    rand: seeded(17),
+    reduceMotion,
+    onDone: () => onToyDone(slug),
+    onHint: () => onToyHint(slug),
+  }) ?? null;
   const model = made?.model ?? thingModel(slug);
   const fit = fitModel(model, made?.size);
   // Ola stands in front of the thing, pushed out along the same line when the thing is wide
@@ -141,6 +148,7 @@ export function createScene({
   placeOla();
 
   function setMode(next) {
+    made?.hold?.(false);   // Look inside (or back) lets go of a held toy
     mode = next === 'inside' ? 'inside' : 'play';
     if (inside) {
       const cut = mode === 'inside';
@@ -186,6 +194,8 @@ export function createScene({
     thingScale: fit.scale,
     get mode() { return mode; },
     get hasToy() { return typeof made?.press === 'function'; },
+    /** How the toy is played: 'tap', 'hold', 'two' (two buttons) or 'slide' (with a slider); null without a toy. */
+    get toyKind() { return typeof made?.press === 'function' ? made.kind ?? 'tap' : null; },
     get hasInside() { return Boolean(inside); },
     /** The toy's meter 0..1, or null when it has none. */
     get meter() { return made && 'meter' in made ? made.meter : null; },
@@ -200,9 +210,19 @@ export function createScene({
       return true;
     },
 
-    /** Press the toy's button. False when the thing has no toy. */
-    press() {
-      return made?.press ? made.press() !== false : false;
+    /** Press a toy button: 'main', or 'second' for a toy with two. False when the thing has no toy. */
+    press(which = 'main') {
+      return made?.press ? made.press(which) !== false : false;
+    },
+
+    /** Hold the toy's button down (true) or let go (false), for a 'hold' toy. */
+    hold(on) {
+      made?.hold?.(on);
+    },
+
+    /** Move the toy's slider (0..1), for a 'slide' toy. */
+    slide(value) {
+      made?.slide?.(value);
     },
 
     attach(element) {

@@ -1,9 +1,16 @@
 // Things with their own toy and cut-away (Parts 4a–4c), one lazy chunk each.
 // Things not listed here get their island model and no toy.
-// A module may animate its model's children and the model itself; the scene scales a wrapper.
+//
+// A module's createThing({ rand, reduceMotion, onDone, onHint }) returns
+//   { model, inside: { group, steps, olaSpot }, press(which), update(dt, time), meter?, kind?, hold?(on), slide?(value), size? }
+// kind: 'tap' (default), 'hold' (the toy button is held: hold(on)), 'two' (a second button: press('second'))
+// or 'slide' (a slider: slide(0..1)). size: { height, radius, bottom } of the full-grown thing, for a toy
+// that starts small or adds pieces later. A module may animate its model; the scene scales a wrapper.
 const THING_MODULES = {
   volcano: () => import('./volcano.js'),
 };
+
+export const THING_SLUGS = Object.keys(THING_MODULES);
 
 /** The thing's module ({ createThing }), or null. */
 export async function loadThing(slug) {
