@@ -69,7 +69,7 @@ function cutAway() {
   return {
     group: g,
     arrows,
-    steps: [new THREE.Vector3(0, -0.85, 0.05), new THREE.Vector3(0, 0.5, 0.05), new THREE.Vector3(0, 1.85, 0.05)],
+    steps: [new THREE.Vector3(0, -0.85, 0.05), new THREE.Vector3(0, 0.5, 0.05), new THREE.Vector3(0, 1.98, 0.05)],   // Lava! a little above the crater, clear of Ola's bubble
     olaSpot: OLA_ON_BLOCK.clone(),
   };
 }

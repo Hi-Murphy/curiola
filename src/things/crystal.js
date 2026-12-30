@@ -48,6 +48,8 @@ const LATTICE = new THREE.Vector3(0.55, GROUND + 0.1, -0.55);     // the middle 
 /** Lattice spot (i, j, k): i and k go 0..2 across, j counts layers up from the bottom. */
 const spot = (i, j, k) => LATTICE.clone().add(new THREE.Vector3((i - 1) * SPACING, j * SPACING, (k - 1) * SPACING));
 
+const OLA_SPOT_Z = -0.9;                           // Ola stands a little further back here, so the bubble clears label 1
+const JOIN_FROM = [1.5, GROUND + 1.25, -0.4];     // the joining piece flies in from the right, in view all the way
 /** The cut-away: a small crystal under a magnifying glass, and what the glass shows, a lattice of tiny pieces. */
 function cutAway() {
   const g = new THREE.Group();
@@ -88,15 +90,16 @@ function cutAway() {
       }
     }
   }
-  const joining = flowDots([[1.3, GROUND + 1.7, -0.55], spot(1, 3, 1).toArray()], { count: 1, color: '#9b7bff', size: 0.09, speed: 0.4 });
+  const joining = flowDots([JOIN_FROM, spot(1, 3, 1).toArray()], { count: 1, color: '#9b7bff', size: 0.09, speed: 0.4 });
   joining.group.name = 'JoiningPiece';
   g.add(joining.group);
   soften(g);
   return {
     group: g,
     joining,
-    steps: [spot(0, 0, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 1, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 3, 1).add(new THREE.Vector3(-0.25, 0.1, 0))],   // beside the joining piece's landing spot, not on it
-    olaSpot: OLA_ON_BLOCK.clone(),
+    // 1 on the small crystal in the glass, 2 on the front of the lattice, 3 beside the spot where the new piece joins
+    steps: [new THREE.Vector3(-0.75, 0.47, -0.3), spot(2, 2, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 3, 1).add(new THREE.Vector3(-0.25, 0.08, 0))],
+    olaSpot: OLA_ON_BLOCK.clone().setZ(OLA_SPOT_Z),
   };
 }
 

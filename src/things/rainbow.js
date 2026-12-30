@@ -89,14 +89,15 @@ function rain(rand) {
 function cutAway() {
   const g = new THREE.Group();
   g.name = 'RainbowInside';
-  const R = 0.7;
+  const R = 0.6;
   g.add(cutBlock());
-  const middle = [0.2, GROUND + R];   // the drop sits on the grass
+  const middle = [-0.25, GROUND + R];   // the drop sits on the grass, left of the middle, so the colours have room on the right
   const at = (dx, dy) => [middle[0] + R * dx, middle[1] + R * dy];
-  const enter = at(-0.72, 0.55);
-  const back = at(0.78, 0.1);
-  const exit = at(-0.8, -0.6);
-  const Z = -0.75;                    // the drop and its light stand back from the cut face (it is R wide), on the block
+  // the light comes in from the upper right, bounces off the back on the left and comes out on the right, away from Ola
+  const enter = at(0.72, 0.55);
+  const back = at(-0.78, 0.1);
+  const exit = at(0.8, -0.6);
+  const Z = -1.0;                     // the drop and its light stand back from the cut face (it is R wide), over the block
   // a drop: round below, pointed on top, see-through
   const profile = [];
   for (let i = 0; i <= 8; i++) {
@@ -108,11 +109,17 @@ function cutAway() {
   drop.name = 'Raindrop';
   g.add(drop);
   const white = '#fffbe8';
-  const from = [-2.0, GROUND + 2.0];
+  const from = [2.1, GROUND + 1.45];
   g.add(strip(from, enter, 0.07, white, Z), strip(enter, back, 0.05, white, Z), strip(back, exit, 0.05, white, Z));
-  BANDS.forEach((color, i) => g.add(strip(exit, [-1.2, GROUND + 0.62 - i * 0.08], 0.05, color, Z + 0.001 * i)));
+  const fanEnd = (i) => [2.2, exit[1] + 0.62 - i * 0.16];     // a wide fan out past the block's right edge, red on top
+  BANDS.forEach((color, i) => {
+    const beam = strip(exit, fanEnd(i), 0.08, color, Z + 0.001 * i);
+    beam.material.emissive.set(color);                         // coloured light glows, so it shows against the grass
+    beam.material.emissiveIntensity = 0.35;
+    g.add(beam);
+  });
   const light = flowDots(
-    [[...from, Z + 0.02], [...enter, Z + 0.02], [...back, Z + 0.02], [...exit, Z + 0.02], [-1.2, GROUND + 0.42, Z + 0.02]],
+    [[...from, Z + 0.02], [...enter, Z + 0.02], [...back, Z + 0.02], [...exit, Z + 0.02], [...fanEnd(2.5), Z + 0.02]],
     { count: 4, color: white, size: 0.05, speed: 0.3 },
   );
   light.group.name = 'LightDots';
@@ -121,7 +128,7 @@ function cutAway() {
   return {
     group: g,
     light,
-    steps: [new THREE.Vector3(-1.4, GROUND + 1.85, Z + 0.05), new THREE.Vector3(enter[0], enter[1], Z + 0.05), new THREE.Vector3(-0.8, GROUND + 0.35, Z + 0.05)],
+    steps: [new THREE.Vector3(1.8, 1.47, Z + 0.05), new THREE.Vector3(0.35, 1.06, Z + 0.05), new THREE.Vector3(0.9, 0.58, Z + 0.05)],
     olaSpot: OLA_ON_BLOCK.clone(),
   };
 }

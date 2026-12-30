@@ -71,7 +71,7 @@ function cutAway() {
     .forEach(([a, b, color]) => g.add(slopeBand(a, b, color)));
   ['#a8755d', '#c9a58e', '#8f6a55', '#d4b48c'].forEach((color, j) => g.add(foldedLayer(j, color)));
   const arrows = [-1, 1].map((side) => {
-    const arrow = put(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 3), mat('#fff3cf')), side * 1.85, -0.55, 0.03);
+    const arrow = put(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 3), mat('#fff3cf')), side * 1.85, -0.32, 0.03);
     arrow.name = 'PushArrow';
     arrow.rotation.z = (side * Math.PI) / 2;     // its tip toward the middle
     g.add(arrow);
@@ -81,7 +81,7 @@ function cutAway() {
   return {
     group: g,
     arrows,
-    steps: [new THREE.Vector3(-1.5, -1.0, 0.05), new THREE.Vector3(0, -0.5, 0.05), new THREE.Vector3(0, GROUND + 1.0, 0.05)],
+    steps: [new THREE.Vector3(-1.3, -1.32, 0.05), new THREE.Vector3(0, -0.55, 0.05), new THREE.Vector3(0.4, GROUND + 0.6, 0.05)],   // Plates below the left arrow, Fold up on the right slope, clear of Ola's bubble
     olaSpot: OLA_ON_BLOCK.clone(),
   };
 }

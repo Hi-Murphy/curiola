@@ -165,7 +165,7 @@ describe('rainbow toy', () => {
     expect(group.name).toBe('RainbowInside');
     expect(group.getObjectByName('Raindrop')).toBeTruthy();
     const [white, into, out] = steps;
-    expect(white.x).toBeLessThan(into.x);
+    expect(white.x).toBeGreaterThan(into.x);         // the light comes in from the right, away from Ola
     expect(white.y).toBeGreaterThan(into.y);
     expect(out.y).toBeLessThan(into.y);
     expect(olaSpot.z).toBeLessThan(0);

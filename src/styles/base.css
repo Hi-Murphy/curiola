@@ -357,6 +357,11 @@ body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
   .toy-slider input { width: 120px; }
   .meter-track { height: 120px; }
   .spin-hint { display: none; }
+  /* on a thing page Ola's bubble docks in the top corner, beside the sky switcher, clear of the step labels */
+  body[data-level="thing"] .bubble.docked { top: 12px; max-width: calc(100% - 182px); }
+  /* step labels only point (nothing to tap), so on a phone they can be small and leave the cut-away in view */
+  .tag.step { font-size: 13px; min-height: 30px; padding: 3px 10px 3px 4px; gap: 5px; }
+  .tag.step i { width: 22px; height: 22px; font-size: 12px; }
 }
 @media (max-width: 379px) {
   .thing-controls { gap: 4px; }
