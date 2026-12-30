@@ -172,7 +172,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   const melt = meltBlob();
   const stone = pressStone();
   model.add(sand, layers.group, melt.mesh, stone);
-  const pebbles = createBurst({ name: 'Pebbles', count: 18, colors: ['#9a9590', '#b1aca6', '#d8c49a'], size: 0.07, rise: 1.2, spread: 0.9, gravity: 4, seconds: 1.1, rand });
+  const pebbles = createBurst({ name: 'Pebbles', count: 18, colors: [GREY, FIRE_ROCK, '#d8c49a'], size: 0.07, rise: 1.2, spread: 0.9, gravity: 4, seconds: 1.1, rand });
   const sparks = createBurst({ name: 'Sparks', count: 22, colors: ['#ffb35c', '#ffd27a', '#ff7a3d'], size: 0.04, rise: 1.6, spread: 0.8, gravity: 2, seconds: 1.4, glow: true, rand });
   model.add(pebbles.mesh, sparks.mesh);
   soften(model);
@@ -180,7 +180,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   const fireRock = softenColor(new THREE.Color(FIRE_ROCK));
   const cut = cutAway();
   let stage = 0;          // the next step: 0 Break, 1 Press, 2 Heat
-  let step = null;        // { name, t, seconds } while a step plays
+  let step = null;        // { name, t, calm, seconds } while a step plays
   let rest = 0;           // seconds left of the rest after the cycle came round
 
   function showRock() {
@@ -261,7 +261,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   const PLAY = { break: playBreak, press: playPress, heat: playHeat };
 
   function endStep() {
-    const { name } = step;
+    const { name, calm } = step;
     step = null;
     stone.visible = false;
     stone.position.y = STONE_UP;
@@ -272,7 +272,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     rock.group.scale.setScalar(1);
     stage = 0;
     rest = REST_SECONDS;
-    sparks.start(new THREE.Vector3(0, 0.6, 0), { calm: reduceMotion() });
+    sparks.start(new THREE.Vector3(0, 0.6, 0), { calm });
     onDone();
   }
 
@@ -286,14 +286,15 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     press() {
       if (step || rest > 0) return false;
       const name = STAGES[stage];
-      step = { name, t: 0, seconds: reduceMotion() ? CALM_SECONDS : STEP_SECONDS[name] };
+      const calm = reduceMotion();                    // read once: a step that starts one way must finish that way
+      step = { name, t: 0, calm, seconds: calm ? CALM_SECONDS : STEP_SECONDS[name] };
       return true;
     },
     update(dt, time) {
       rest = Math.max(0, rest - dt);
       if (step) {
         step.t = Math.min(step.seconds, step.t + dt);
-        PLAY[step.name](step.t / step.seconds, reduceMotion());
+        PLAY[step.name](step.t / step.seconds, step.calm);
         if (step.t >= step.seconds) endStep();
       }
       pebbles.update(dt);

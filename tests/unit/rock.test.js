@@ -104,6 +104,45 @@ describe('rock toy', () => {
     expect(part('Boulder').visible).toBe(true);
   });
 
+  it('keeps the way it started a step, even if reduced motion flips mid-step', () => {
+    let calm = false;
+    const { rock, part, onDone } = make({ reduceMotion: () => calm });
+    for (const name of ['break', 'press']) {
+      rock.press();
+      run(rock, STEP_SECONDS[name] + 0.1);
+    }
+    rock.press();
+    run(rock, 1.2);                                   // deep in Heat, melting
+    expect(part('Melt').visible).toBe(true);
+    calm = true;
+    run(rock, STEP_SECONDS.heat);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(part('Boulder').visible).toBe(true);
+    expect(part('Melt').visible).toBe(false);
+    expect(part('LayerRock').visible).toBe(false);
+  });
+
+  it('leaves each step clean even when one huge frame plays it all', () => {
+    const { rock, part, onDone } = make();
+    rock.press();
+    rock.update(5, 0);
+    expect(part('Sand').visible).toBe(true);
+    expect(part('Sand').scale.x).toBeCloseTo(1);
+    expect(part('Boulder').visible).toBe(false);
+    rock.press();
+    rock.update(5, 0);
+    expect(part('LayerRock').visible).toBe(true);
+    expect(part('Sand').visible).toBe(false);
+    expect(part('PressStone').visible).toBe(false);
+    rock.press();
+    rock.update(5, 0);
+    expect(part('Boulder').visible).toBe(true);
+    expect(part('Boulder').scale.x).toBeCloseTo(1);
+    expect(part('Melt').visible).toBe(false);
+    expect(part('LayerRock').visible).toBe(false);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('has a cut-away: layers and a fossil in the boulder, and a changing zone deep down', () => {
     const { rock } = make();
     const { group, steps, olaSpot } = rock.inside;
