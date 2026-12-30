@@ -12,7 +12,7 @@
     { "icon": "💧", "title": "Thirsty roots", "text": "Roots drink water from the soil" },
     { "icon": "🍂", "title": "Seasons", "text": "Many trees drop their leaves in autumn" }
   ],
-  "toy": { "label": "Grow!", "icon": "🌱", "meter": "Growing", "cheer": "Look how tall it grew! 🌳", "done": "You grew a tree." },
+  "toy": { "label": "Sun", "icon": "☀️", "second": { "label": "Water", "icon": "💧" }, "meter": "Growing", "hint": "Trees need sun and water! ☀️💧", "cheer": "Look how tall it grew! 🌳", "done": "You grew a tree." },
   "inside": [
     { "title": "Roots", "text": "Roots spread under the ground and drink water from the soil." },
     { "title": "Trunk", "text": "The trunk carries water up to the leaves, and it grows a new ring each year." },

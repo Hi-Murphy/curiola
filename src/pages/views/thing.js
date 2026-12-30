@@ -20,7 +20,13 @@ export function thingView(route, content, base) {
   const toyData = [
     ['toy-label', t.toy.label],
     ['toy-icon', t.toy.icon],
+    ['toy-second-label', t.toy.second?.label],
+    ['toy-second-icon', t.toy.second?.icon],
+    ['toy-slider-label', t.toy.slider?.label],
+    ['toy-slider-from', t.toy.slider?.from],
+    ['toy-slider-to', t.toy.slider?.to],
     ['toy-meter', t.toy.meter],
+    ['hint', t.toy.hint],
     ['cheer', t.toy.cheer],
     ['done', t.toy.done],
   ].filter(([, value]) => value).map(([key, value]) => ` data-${key}="${esc(value)}"`).join('');
