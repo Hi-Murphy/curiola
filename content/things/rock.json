@@ -2,6 +2,7 @@
   "slug": "rock",
   "name": "Rock",
   "emoji": "🪨",
+  "keywords": ["stone", "pebble", "fossil", "boulder"],
   "section": "nature",
   "sayIt": "ROK",
   "description": "How are rocks made? Heat, press and break them to travel the rock cycle, and find a fossil hiding inside. A 3D encyclopedia page for kids.",
