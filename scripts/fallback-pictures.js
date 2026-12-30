@@ -43,24 +43,37 @@ async function toWebp({ png, size }) {
 }
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore' });
-try {
+// If the server quits (say, the port is taken), stop: the pictures must not be taken from some other, older build.
+const serverQuit = new Promise((_, reject) => {
+  server.once('exit', (code) => reject(new Error(`the preview server quit (code ${code}): is port ${PORT} already in use?`)));
+  server.once('error', reject);
+});
+let browser;
+
+async function shoot() {
   await waitForServer(BASE);
   mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ args });
+  browser = await chromium.launch({ args });
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   await context.addInitScript(returning);
   const page = await context.newPage();
   for (const slug of slugs) {
     await page.goto(`${BASE}things/${slug}/?shot`);
     await page.waitForSelector('html[data-scene="thing"]');
-    await page.addStyleTag({ content: '#overlay { visibility: hidden !important; }' });   // no buttons, labels or bubble
-    await page.waitForTimeout(1500);                                                       // the stage settles
+    // no buttons, labels or bubble; and square corners, the page rounds the picture itself
+    await page.addStyleTag({ content: '#overlay { visibility: hidden !important; } .world { border-radius: 0 !important; }' });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));   // two frames drawn
+    await page.waitForTimeout(800);                                                                              // the stage settles
     const png = (await page.locator('.world').screenshot()).toString('base64');
     const webp = await page.evaluate(toWebp, { png, size: SIZE });
     writeFileSync(resolve(OUT, `${slug}.webp`), Buffer.from(webp, 'base64'));
     console.log(`public/fallback/${slug}.webp`);
   }
-  await browser.close();
+}
+
+try {
+  await Promise.race([shoot(), serverQuit]);
 } finally {
+  await browser?.close();
   server.kill();
 }
