@@ -71,8 +71,10 @@ async function boot() {
   let router = null;
 
   // Search (spec §10): each hop is a trip the app already plays, so Back walks the same path in reverse.
-  // A newer search ends the search trip before it; so does any other page change (router.navigate resolves false when overtaken).
+  // A newer search ends the search trip before it (a soon place only gets an answer); so does any other page change
+  // (router.navigate resolves false when overtaken).
   let searchRun = 0;
+  let searching = false;   // a search trip is on its way
   createSearch({
     link: document.querySelector('.search-link'),
     button: document.querySelector('.search-btn'),
@@ -95,11 +97,12 @@ async function boot() {
    * (a soon place, already there) and null when the panel can close.
    */
   function searchTo(item) {
-    const run = ++searchRun;
-    if (item.kind === 'place' && !item.open) {
-      director?.view?.focusPlace?.(item.id);
+    if (item.kind === 'place' && !item.open) {   // only Ola talks: a search trip on its way keeps going
+      if (!searching) director?.view?.focusPlace?.(item.id);
       return tell(soonText(SECTIONS[item.id]));
     }
+    const run = ++searchRun;
+    searching = false;                       // this search ends the one before it
     const target = item.kind === 'thing'
       ? { level: 'thing', section: item.section, slug: item.id }
       : { level: 'section', section: item.id };
@@ -117,11 +120,14 @@ async function boot() {
       location.assign(hrefFor(target, base));
       return;
     }
+    searching = true;
     for (const [i, hop] of hops.entries()) {
       const last = i === hops.length - 1;   // Ola keeps quiet at the stops, and says hello at the end
       const arrived = await router.navigate(hrefFor(hop, base), { quiet: !last, fallback: hrefFor(target, base) });
-      if (!arrived || run !== searchRun) return;   // something else took over
+      if (run !== searchRun) return;        // a newer search took over
+      if (!arrived) break;                  // something else took over
     }
+    searching = false;
   }
 
   const fallBack = () => {
