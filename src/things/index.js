@@ -17,6 +17,7 @@ const THING_MODULES = {
   rock: () => import('./rock.js'),
   river: () => import('./river.js'),
   cloud: () => import('./cloud.js'),
+  ocean: () => import('./ocean.js'),
 };
 
 export const THING_SLUGS = Object.keys(THING_MODULES);

@@ -148,6 +148,18 @@ test('puffing the Cloud makes it rain and earns its sticker', async ({ page }) =
   await expect(page.locator('.bubble')).toHaveText('Plip, plop! Rain! 🌧️');
 });
 
+test('holding Make waves makes the whale leap and earns the Ocean’s sticker', async ({ page }) => {
+  test.setTimeout(150_000);                      // the wind blows on frame time, slow in CI's software WebGL
+  await page.addInitScript(returning);
+  await page.goto('things/ocean/');
+  const blow = page.getByRole('button', { name: 'Make waves' });
+  await expect(blow).toBeVisible();
+  await blow.hover();
+  await page.mouse.down();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You made waves.', { timeout: 120_000 });
+  await page.mouse.up();
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {
