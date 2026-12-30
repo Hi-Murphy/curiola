@@ -15,10 +15,13 @@ const CLOUD_Y = 1.75;
 const RAIN_TOP = CLOUD_Y - 0.25;
 const BANDS = ['#e98a7e', '#f2b36b', '#f3d77a', '#8fcf8f', '#86b6e8', '#b39ce6'];
 
-/** Where the sun is for a slider value: 0 is in front of you (behind the rainbow), 1 is behind you (on your side of it). */
+// The sun's path runs to the right of the cloud and above Ola in the first view, so it never covers them or the rainbow.
+const SUN_FROM = new THREE.Vector3(3.3, 1.0, -1.2);   // in front of you: far off past the rain, low
+const SUN_TO = new THREE.Vector3(0, 2.0, 2.3);        // behind you: high up on your side, facing the middle of the rainbow
+
+/** Where the sun is for a slider value: 0 is in front of you (beyond the rainbow), 1 is behind you (on your side of it). */
 export function sunPosition(value, target = new THREE.Vector3()) {
-  const a = value * Math.PI;
-  return target.set(-0.95, 1.2 + 1.0 * Math.sin(a), -1.6 * Math.cos(a));
+  return target.lerpVectors(SUN_FROM, SUN_TO, value);
 }
 
 /** The island rainbow's six bands, see-through until it appears. */

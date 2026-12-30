@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createThing, sunPosition, RAIN_SECONDS, SHOW_SECONDS, CALM_SHOW_SECONDS, HINT_SECONDS } from '../../src/things/rainbow.js';
+import { createThing, sunPosition, BEHIND, RAIN_SECONDS, SHOW_SECONDS, CALM_SHOW_SECONDS, HINT_SECONDS } from '../../src/things/rainbow.js';
 import { loadThing } from '../../src/things/index.js';
 import { REST_SECONDS } from '../../src/things/parts.js';
 
@@ -28,11 +28,18 @@ describe('rainbow toy', () => {
     expect(rainbow.size.radius).toBeCloseTo(1.26, 1);    // the rainbow alone, for the stage
   });
 
-  it('moves the sun on an arc from in front of you, over the top, to behind you', () => {
-    expect(sunPosition(0).z).toBeCloseTo(-1.6);
-    expect(sunPosition(1).z).toBeCloseTo(1.6);
-    expect(sunPosition(0.5).y).toBeGreaterThan(sunPosition(0).y);
-    expect(sunPosition(0.5).y).toBeCloseTo(2.2);       // the top of the arc stays low enough to see
+  it('moves the sun from far past the rain, in front of you, to high up behind you', () => {
+    expect(sunPosition(0).z).toBeCloseTo(-1.2);        // past the rainbow
+    expect(sunPosition(0).x).toBeGreaterThan(1.26 + 0.39);   // off past the rainbow's end, so it never covers it
+    expect(sunPosition(1).z).toBeCloseTo(2.3);         // on your side of the rainbow
+    expect(sunPosition(1).x).toBeCloseTo(0);           // facing its middle
+    expect(sunPosition(1).y).toBeGreaterThan(1.26);    // higher than the top of the rainbow
+    expect(sunPosition(1).y).toBeCloseTo(2.0);         // but low enough to stay in view
+    expect(sunPosition(BEHIND).z).toBeGreaterThan(0);  // by the time it counts as behind you, it is on your side
+    for (let v = 0; v < 1; v += 0.1) {
+      expect(sunPosition(v + 0.1).y).toBeGreaterThan(sunPosition(v).y);   // it climbs all the way
+      expect(sunPosition(v + 0.1).z).toBeGreaterThan(sunPosition(v).z);   // and comes toward you all the way
+    }
   });
 
   it('makes no rainbow from rain alone, and Ola hints once', () => {
@@ -147,7 +154,7 @@ describe('rainbow toy', () => {
     rainbow.press();
     rainbow.slide(1);
     rainbow.update(0.016, 0);
-    expect(get('Sun').position.z).toBeCloseTo(1.6);
+    expect(get('Sun').position.z).toBeCloseTo(sunPosition(1).z);
     run(rainbow, CALM_SHOW_SECONDS + 0.1);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
