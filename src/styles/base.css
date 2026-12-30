@@ -317,7 +317,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 }
 
 /* thing stage: buttons under the thing, the toy's meter and the drag hint */
-.thing-controls { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2; display: flex; gap: 10px; align-items: center; pointer-events: auto; }
+.thing-controls { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 2; display: flex; gap: 10px; align-items: center; justify-content: center; width: max-content; max-width: calc(100% - 16px); pointer-events: auto; }
 .ctl {
   min-height: 48px; padding: 10px 18px; border: 0; border-radius: 999px; font: inherit; font-size: 16px; font-weight: 800; white-space: nowrap;
   color: var(--ink); background: var(--cream); box-shadow: 0 4px 0 rgba(43, 58, 85, 0.18); cursor: pointer;
@@ -326,6 +326,18 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .ctl:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .ctl.toy { font-size: 20px; padding: 12px 26px; color: #fff; background: var(--coral-strong); box-shadow: 0 5px 0 #7d3a21; }
 .ctl[aria-pressed="true"] { color: #fff; background: var(--ink); }
+.ctl.toy[data-act="second"] { background: #3672a8; box-shadow: 0 5px 0 #1f4a72; }
+.ctl.toy.hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ctl.toy.holding { transform: translateY(3px); box-shadow: 0 2px 0 #7d3a21; }
+.toy-slider { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); pointer-events: auto; color: var(--ink); font-weight: 800; white-space: nowrap; width: max-content; max-width: calc(100% - 24px); }
+.toy-slider input { width: 180px; min-height: 44px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+/* a fat thumb and a visible track, so small fingers can find and drag it */
+.toy-slider input::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--ink2); }
+.toy-slider input::-moz-range-track { height: 8px; border-radius: 999px; background: var(--ink2); }
+.toy-slider input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 32px; margin-top: -12px; border: 3px solid #fff; border-radius: 50%; background: var(--coral-strong); box-shadow: 0 2px 0 #7d3a21; }
+.toy-slider input::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: var(--coral-strong); box-shadow: 0 2px 0 #7d3a21; }
+.toy-slider input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.slider-end { font-size: 13px; font-weight: 700; }
 .meter { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; justify-items: center; gap: 6px; }
 .meter-label { font-size: 12px; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase; color: var(--ink); }
 .meter-track { position: relative; width: 26px; height: 180px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); overflow: hidden; }
@@ -335,9 +347,26 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .tag.step i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-weight: 900; }
 body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
 @media (max-width: 899px) {
-  .thing-controls { bottom: 10px; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
-  .ctl { font-size: 14px; padding: 8px 12px; min-height: 44px; }
-  .ctl.toy { font-size: 16px; padding: 10px 16px; }
+  .thing-controls { bottom: 10px; gap: 6px; flex-wrap: wrap; }
+  .ctl { font-size: 14px; padding: 8px 12px; min-height: 44px; min-width: 44px; }
+  .ctl.toy { font-size: 15px; padding: 8px 14px; }
+  /* Spin shows only its arrow on a phone; its word stays for screen readers */
+  .ctl[data-act="spin"] { padding: 8px; font-size: 20px; line-height: 1; }
+  .ctl[data-act="spin"] .ctl-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .toy-slider { bottom: 66px; gap: 6px; padding: 0 12px; }
+  .toy-slider input { width: 120px; }
   .meter-track { height: 120px; }
   .spin-hint { display: none; }
+  /* on a thing page Ola's bubble docks in the top corner, beside the sky switcher, clear of the step labels */
+  body[data-level="thing"] .bubble.docked { top: 12px; max-width: calc(100% - 182px); }
+  /* step labels only point (nothing to tap), so on a phone they can be small and leave the cut-away in view */
+  .tag.step { font-size: 13px; min-height: 30px; padding: 3px 10px 3px 4px; gap: 5px; }
+  .tag.step i { width: 22px; height: 22px; font-size: 12px; }
+}
+@media (max-width: 379px) {
+  /* the Tree's four buttons (Spin, Sun, Water, Look inside) must fit one row at 320px */
+  .thing-controls { gap: 3px; }
+  .ctl { padding: 8px 6px; font-size: 13px; }
+  .ctl.toy { padding: 8px 6px; font-size: 13px; }
+  .ctl[data-act="spin"] { padding: 8px; font-size: 20px; }
 }

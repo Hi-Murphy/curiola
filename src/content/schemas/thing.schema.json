@@ -41,6 +41,23 @@
         "label": { "$ref": "#/definitions/text" },
         "icon": { "$ref": "#/definitions/text" },
         "meter": { "$ref": "#/definitions/text" },
+        "second": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "icon"],
+          "properties": { "label": { "$ref": "#/definitions/text" }, "icon": { "$ref": "#/definitions/text" } }
+        },
+        "slider": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "from", "to"],
+          "properties": {
+            "label": { "$ref": "#/definitions/text" },
+            "from": { "$ref": "#/definitions/text" },
+            "to": { "$ref": "#/definitions/text" }
+          }
+        },
+        "hint": { "$ref": "#/definitions/text" },
         "cheer": { "$ref": "#/definitions/text" },
         "done": { "type": "string", "pattern": "^You " }
       }

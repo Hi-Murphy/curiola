@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { thingModel } from '../island/models.js';
 import { soften } from '../core/soften.js';
+import { mat, put, cutBlock, OLA_ON_BLOCK } from './parts.js';
 
 export const PRESS = 0.2;                 // pressure per tap
 export const LEAK = 0.12;                 // pressure lost per second: about 7 taps at 2 a second, never at one tap per 2 s
@@ -14,12 +15,7 @@ const CRATER_Y = 1.66;                    // top of the crater in the island mod
 const GRAVITY = 6;
 const FULL = 1 - 1e-9;
 
-const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });
 const lavaMat = () => mat('#f08a4b', { emissive: '#e8692e', emissiveIntensity: 0.55 });
-const put = (mesh, x, y, z) => {
-  mesh.position.set(x, y, z);
-  return mesh;
-};
 
 /** Lava rocks for the eruption: one instanced mesh, hidden until it blows. */
 function lavaRocks() {
@@ -50,11 +46,7 @@ function band(a, b, color) {
 function cutAway() {
   const g = new THREE.Group();
   g.name = 'VolcanoInside';
-  // soil block under the grass, cut at z = 0
-  ['#c9a58e', '#9c6f58', '#b8865f'].forEach((color, i) => {
-    g.add(put(new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 2.4), mat(color)), 0, -0.225 - i * 0.45, -1.2));
-  });
-  g.add(put(new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 2.4), mat('#9fd486')), 0, 0.04, -1.2));
+  g.add(cutBlock());
   // the back half of the volcano
   const half = new THREE.CylinderGeometry(0.5, 1.44, 1.62, 18, 1, false, Math.PI / 2, Math.PI);
   g.add(put(new THREE.Mesh(half, mat('#9c6f58')), 0, 0.81 + 0.08, 0));
@@ -77,8 +69,8 @@ function cutAway() {
   return {
     group: g,
     arrows,
-    steps: [new THREE.Vector3(0, -0.85, 0.05), new THREE.Vector3(0, 0.5, 0.05), new THREE.Vector3(0, 1.85, 0.05)],
-    olaSpot: new THREE.Vector3(-1.65, 0.08, -0.6),
+    steps: [new THREE.Vector3(0, -0.85, 0.05), new THREE.Vector3(0, 0.5, 0.05), new THREE.Vector3(0, 1.98, 0.05)],   // Lava! a little above the crater, clear of Ola's bubble
+    olaSpot: OLA_ON_BLOCK.clone(),
   };
 }
 

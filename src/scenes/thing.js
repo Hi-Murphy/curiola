@@ -1,6 +1,6 @@
 // A thing's page (spec §8): the thing on a small piece of island, Ola beside it, a toy and a cut-away.
 import * as THREE from 'three';
-import { thingModel, restingBox } from '../island/models.js';
+import { thingModel, restingSize } from '../island/models.js';
 import { SEA_Y } from '../island/shape.js';
 import { createIdle } from '../island/idle.js';
 import { buildPlinth } from '../things/plinth.js';
@@ -32,35 +32,15 @@ const SEA_BELOW = SEA_Y + 0.05;               // a resting box down at the sea i
 const STAGE_TURN = { rainbow: 90, river: 90, ocean: 90 };
 const OLA_HEAD = new THREE.Vector3(0, 1.0, 0);
 
-const isRoaming = (child) => child.userData.motion === 'circle' || child.userData.motion === 'flutter';
-
-/** How far the model's resting pieces reach from its middle (the spin axis), from their vertices. */
-function restingRadius(model) {
-  model.updateMatrixWorld(true);
-  const p = new THREE.Vector3();
-  let radius = 0;
-  for (const child of model.children) {
-    if (isRoaming(child)) continue;
-    child.traverse((o) => {
-      const pos = o.isMesh && !o.isInstancedMesh ? o.geometry.attributes.position : null;
-      for (let i = 0; i < (pos?.count ?? 0); i++) {
-        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        radius = Math.max(radius, Math.hypot(p.x, p.z));
-      }
-    });
-  }
-  return radius;
-}
-
-/** The scale that fits a model (standing at the origin, not scaled) to the stage, and whether it lives in the sea. */
-export function fitModel(model) {
-  const box = restingBox(model);
-  const radius = restingRadius(model);
-  const height = box.max.y - Math.min(0, box.min.y);
-  const sea = box.min.y < SEA_BELOW;
+/**
+ * The scale that fits a model (standing at the origin, not scaled) to the stage, and whether it lives in the sea.
+ * `size` is the module's full-grown size, for a toy that starts small or adds pieces later.
+ */
+export function fitModel(model, size = restingSize(model)) {
+  const sea = size.bottom < SEA_BELOW;
   const reach = sea ? SEA_MAX_RADIUS : MAX_RADIUS;
-  const scale = Math.min(MAX_SCALE, TARGET_HEIGHT / Math.max(height, 1e-3), reach / Math.max(radius, 1e-3));
-  return { scale, radius: radius * scale, sea };
+  const scale = Math.min(MAX_SCALE, TARGET_HEIGHT / Math.max(size.height, 1e-3), reach / Math.max(size.radius, 1e-3));
+  return { scale, radius: size.radius * scale, sea };
 }
 
 let motionQuery;
@@ -71,6 +51,7 @@ const prefersReducedMotion = () =>
  * @param slug the thing
  * @param thing its module ({ createThing }) from src/things/, or null
  * @param onToyDone called with the slug each time the toy is finished
+ * @param onToyHint called with the slug when the toy asks Ola for a hint
  */
 export function createScene({
   width,
@@ -79,6 +60,7 @@ export function createScene({
   thing = null,
   reduceMotion = prefersReducedMotion,
   onToyDone = () => {},
+  onToyHint = () => {},
 }) {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight('#ffffff', '#cfe0cf', 1.3));
@@ -95,9 +77,14 @@ export function createScene({
   stage.name = 'ThingStage';
   scene.add(stage);
 
-  const made = thing?.createThing?.({ rand: seeded(17), reduceMotion, onDone: () => onToyDone(slug) }) ?? null;
+  const made = thing?.createThing?.({
+    rand: seeded(17),
+    reduceMotion,
+    onDone: () => onToyDone(slug),
+    onHint: () => onToyHint(slug),
+  }) ?? null;
   const model = made?.model ?? thingModel(slug);
-  const fit = fitModel(model);
+  const fit = fitModel(model, made?.size);
   // Ola stands in front of the thing, pushed out along the same line when the thing is wide
   const olaSpot = OLA_SPOT.clone();
   if (fit.radius + OLA_CLEAR > olaSpot.length()) olaSpot.setLength(fit.radius + OLA_CLEAR);
@@ -161,6 +148,7 @@ export function createScene({
   placeOla();
 
   function setMode(next) {
+    made?.hold?.(false);   // Look inside (or back) lets go of a held toy
     mode = next === 'inside' ? 'inside' : 'play';
     if (inside) {
       const cut = mode === 'inside';
@@ -206,6 +194,8 @@ export function createScene({
     thingScale: fit.scale,
     get mode() { return mode; },
     get hasToy() { return typeof made?.press === 'function'; },
+    /** How the toy is played: 'tap', 'hold', 'two' (two buttons) or 'slide' (with a slider); null without a toy. */
+    get toyKind() { return typeof made?.press === 'function' ? made.kind ?? 'tap' : null; },
     get hasInside() { return Boolean(inside); },
     /** The toy's meter 0..1, or null when it has none. */
     get meter() { return made && 'meter' in made ? made.meter : null; },
@@ -220,9 +210,19 @@ export function createScene({
       return true;
     },
 
-    /** Press the toy's button. False when the thing has no toy. */
-    press() {
-      return made?.press ? made.press() !== false : false;
+    /** Press a toy button: 'main', or 'second' for a toy with two. False when the thing has no toy. */
+    press(which = 'main') {
+      return made?.press ? made.press(which) !== false : false;
+    },
+
+    /** Hold the toy's button down (true) or let go (false), for a 'hold' toy. */
+    hold(on) {
+      made?.hold?.(on);
+    },
+
+    /** Move the toy's slider (0..1), for a 'slide' toy. */
+    slide(value) {
+      made?.slide?.(value);
     },
 
     attach(element) {

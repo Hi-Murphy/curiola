@@ -93,6 +93,22 @@ describe('renderPage', () => {
     expect(html).toContain('<details class="quiz-answer">');
   });
 
+  it('gives a thing page its second toy button, slider and hint when the toy has them', () => {
+    const page = (slug) => render(routes.find((r) => r.kind === 'thing' && r.slug === slug));
+    const tree = page('tree');
+    expect(tree).toContain('data-toy-label="Sun"');
+    expect(tree).toContain('data-toy-second-label="Water"');
+    expect(tree).toContain('data-toy-second-icon="💧"');
+    expect(tree).toContain('data-toy-hint="Trees need sun and water! ☀️💧"');
+    const rainbow = page('rainbow');
+    expect(rainbow).toContain('data-toy-slider-label="Sun"');
+    expect(rainbow).toContain('data-toy-slider-from="In front"');
+    expect(rainbow).toContain('data-toy-slider-to="Behind you"');
+    const volcano = render(route('thing'));
+    expect(volcano).not.toContain('data-toy-second');
+    expect(volcano).not.toContain('data-toy-hint');
+  });
+
   it('keeps the thing page balanced: inside, sticker and next sit directly in the facts', () => {
     const html = render(route('thing'));
     const doc = new JSDOM(html).window.document;

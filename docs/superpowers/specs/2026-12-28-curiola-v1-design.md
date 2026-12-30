@@ -180,6 +180,8 @@ Each toy must: work with one finger or the keyboard, finish in under ~20 seconds
 have a clear "done" moment (sound-free in v1, visual burst + sticker), and respect
 reduced motion (shorter, calmer animation).
 
+Part 4b notes: the Rainbow's sun moves with a slider under the stage (dragging the stage spins it). Push! also gives a small push for each press, so it works without holding. When a toy is played the wrong way, Ola gives a short hint (at most every 8 s).
+
 ## 10. Navigation and trips
 
 Shots `32-earth-descend.jpg`, `35-nav-hop.jpg`, `36-nav-launch.jpg`.

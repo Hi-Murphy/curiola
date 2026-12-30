@@ -4,6 +4,8 @@ import { wireQuiz, quizFeather } from '../ui/quiz.js';
 import { showSticker } from '../ui/sticker.js';
 import { PEEK_INSIDE } from './greeting.js';
 
+const HINT_GAP_MS = 8000;      // Ola gives a hint at most this often
+
 /** Step labels for the scene, from the page's numbered steps. */
 function stepItems(panel) {
   return [...panel.querySelectorAll('.steps li')].map((li, i) => ({
@@ -11,11 +13,12 @@ function stepItems(panel) {
   }));
 }
 
-export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null, reduceMotion = () => false }) {
+export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null, reduceMotion = () => false, now = () => performance.now() }) {
   let quiz = null;
   let slug = null;
   let view = null;
   let mode = 'play';
+  let lastHint = -Infinity;
   const panel = () => doc.getElementById('panel');
   const facts = () => panel()?.querySelector('.facts');
 
@@ -43,8 +46,12 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       if (progress.hasSticker(slug) || view?.hasToy) showSticker(panel(), { earned: progress.hasSticker(slug) });
       if (!view) return;
       const data = facts()?.dataset ?? {};
+      const toy = view.hasToy;
       controls?.show({
-        toy: view.hasToy ? { label: data.toyLabel, icon: data.toyIcon } : null,
+        toy: toy ? { label: data.toyLabel, icon: data.toyIcon } : null,
+        second: toy && view.toyKind === 'two' && data.toySecondLabel ? { label: data.toySecondLabel, icon: data.toySecondIcon } : null,
+        hold: toy && view.toyKind === 'hold',
+        slider: toy && view.toyKind === 'slide' && data.toySliderLabel ? { label: data.toySliderLabel, from: data.toySliderFrom, to: data.toySliderTo } : null,
         meter: view.meter !== null ? data.toyMeter ?? null : null,
         spin: !reduceMotion(),
       });
@@ -58,12 +65,12 @@ export function createThingPage({ doc = document, progress, controls = null, lab
      * keep the quiz wired. After a loss the sticker line must not ask to play, unless it is earned.
      */
     dropStage({ lost = false } = {}) {
+      controls?.hide();                  // first, so a held toy's release still reaches the scene
       view = null;
       if (lost) {
         const box = panel()?.querySelector('[data-sticker]');
         if (box) box.hidden = !box.classList.contains('earned');
       }
-      controls?.hide();
       delete doc.body.dataset.mode;
     },
     /** The page is going away (or a new one arrives). */
@@ -79,18 +86,34 @@ export function createThingPage({ doc = document, progress, controls = null, lab
     spin() {
       view?.spin();
     },
-    press() {
-      view?.press();
+    /** A toy button: 'main', or 'second' for a toy with two. */
+    press(which = 'main') {
+      view?.press(which);
+    },
+    hold(on) {
+      view?.hold?.(on);
+    },
+    slide(value) {
+      view?.slide?.(value);
+    },
+    /** The toy asks for a hint: Ola says the page's hint, in play mode, at most once every 8 s. */
+    toyHint(hintSlug) {
+      if (!view || !slug || hintSlug !== slug || doc.body.dataset.slug !== slug || mode !== 'play') return;
+      const hint = facts()?.dataset.toyHint;
+      if (!hint || now() - lastHint < HINT_GAP_MS) return;
+      lastHint = now();
+      bubble?.say(hint, { seconds: 3 });
     },
     /** Every frame: keep the meter in step with the toy. */
     frame() {
       if (view && view.meter !== null) controls?.setMeter(view.meter);
     },
-    /** The scene says the toy is done: the sticker (once) and a cheer (each time). */
+    /** The scene says the toy is done: the sticker (once) and a cheer (each time, in play mode). */
     toyDone(doneSlug) {
       if (!slug || doneSlug !== slug || doc.body.dataset.slug !== slug) return;
       const fresh = progress.addSticker(slug);
       showSticker(panel(), { earned: true, fresh });
+      if (mode !== 'play') return;       // Look inside is open: keep Ola's "peek inside" bubble
       const cheer = facts()?.dataset.cheer;
       if (cheer) bubble?.say(cheer, { seconds: 3 });
     },

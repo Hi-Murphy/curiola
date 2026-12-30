@@ -157,6 +157,20 @@ describe('loadContent', () => {
     expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/toy must have required property 'done'/);
   });
 
+  it('checks the fields of a toy’s slider', () => {
+    const t = volcano();
+    t.toy.slider = { label: 'Sun', from: 'In front' };
+    write({ things: [t] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/toy\/slider must have required property 'to'/);
+  });
+
+  it('gives the Tree two buttons, the Rainbow a sun slider, and hints where a toy can be played wrong', () => {
+    const { things } = loadContent(REAL);
+    expect(things.tree.toy.second).toEqual({ label: 'Water', icon: '💧' });
+    expect(things.rainbow.toy.slider).toEqual({ label: 'Sun', from: 'In front', to: 'Behind you' });
+    for (const slug of ['mountain', 'tree', 'rainbow']) expect(things[slug].toy.hint, slug).toBeTruthy();
+  });
+
   it('rejects invalid JSON', () => {
     write({ things: [] });
     writeFileSync(join(dir, 'things', 'volcano.json'), '{ nope');

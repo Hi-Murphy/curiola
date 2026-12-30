@@ -71,14 +71,17 @@ describe('createThingPage (facts)', () => {
   });
 });
 
-function fakeView({ toy = true } = {}) {
+function fakeView({ toy = true, kind = 'tap' } = {}) {
   return {
     mode: 'play',
     hasToy: toy,
+    toyKind: toy ? kind : null,
     meter: toy ? 0.3 : null,
     setMode: vi.fn(function setMode(next) { this.mode = next; }),
     spin: vi.fn(() => true),
     press: vi.fn(() => true),
+    hold: vi.fn(),
+    slide: vi.fn(),
   };
 }
 
@@ -91,7 +94,9 @@ describe('createThingPage (stage)', () => {
     bubble = { say: vi.fn(), hide: vi.fn() };
     controls = createThingControls(overlay, {
       onSpin: () => stagePage.spin(),
-      onToy: () => stagePage.press(),
+      onToy: (which) => stagePage.press(which),
+      onHold: (on) => stagePage.hold(on),
+      onSlide: (value) => stagePage.slide(value),
       onInside: () => stagePage.toggleInside(),
     });
     reduced = false;
@@ -143,6 +148,16 @@ describe('createThingPage (stage)', () => {
     expect(bubble.say).toHaveBeenCalledTimes(2);
     stagePage.toyDone('mountain');                   // a late call from an old page changes nothing
     expect(progress.hasSticker('mountain')).toBe(false);
+  });
+
+  it('earns the sticker but keeps Ola\'s peek bubble when the toy is done during Look inside', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    button('Look inside').click();
+    bubble.say.mockClear();
+    stagePage.toyDone('volcano');
+    expect(progress.hasSticker('volcano')).toBe(true);
+    expect(panel().querySelector('[data-sticker]').textContent).toContain('New sticker!');
+    expect(bubble.say).not.toHaveBeenCalled();
   });
 
   it('ignores a toyDone when the page in the DOM is another thing', () => {
@@ -212,5 +227,78 @@ describe('createThingPage (stage)', () => {
   it('without a 3D view, leaves the stage buttons hidden', () => {
     stagePage.enter(VOLCANO, null);
     expect(controls.element.hidden).toBe(true);
+  });
+
+  it('shows a second button and a slider from the page, and passes presses and slides to the scene', () => {
+    Object.assign(panel().querySelector('.facts').dataset, {
+      toySecondLabel: 'Water', toySecondIcon: '💧', toySliderLabel: 'Sun', toySliderFrom: 'In front', toySliderTo: 'Behind you',
+    });
+    const two = fakeView({ kind: 'two' });
+    stagePage.enter(VOLCANO, two);
+    button('Water').click();
+    expect(two.press).toHaveBeenLastCalledWith('second');
+    button('Erupt!').click();
+    expect(two.press).toHaveBeenLastCalledWith('main');
+    expect(overlay.querySelector('.toy-slider').hidden).toBe(true);   // the scene's toy has no slider
+    const slide = fakeView({ kind: 'slide' });
+    stagePage.enter(VOLCANO, slide);
+    expect(overlay.querySelector('[data-act="second"]').hidden).toBe(true);
+    const range = overlay.querySelector('input[type="range"]');
+    range.value = '100';
+    range.dispatchEvent(new Event('input'));
+    expect(slide.slide).toHaveBeenCalledWith(1);
+  });
+
+  it('dropStage() lets the held toy go before the scene is dropped', () => {
+    const view = fakeView({ kind: 'hold' });
+    stagePage.enter(VOLCANO, view);
+    button('Erupt!').dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
+    stagePage.dropStage();
+    expect(view.hold).toHaveBeenLastCalledWith(false);
+  });
+
+  it('makes the toy button a hold button when the scene’s toy is held', () => {
+    const view = fakeView({ kind: 'hold' });
+    stagePage.enter(VOLCANO, view);
+    button('Erupt!').dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
+    expect(view.hold).toHaveBeenLastCalledWith(true);
+    button('Erupt!').dispatchEvent(new MouseEvent('pointerup'));
+    expect(view.hold).toHaveBeenLastCalledWith(false);
+  });
+
+  it('Ola gives the page’s hint, but not too often, and only for this thing in play', () => {
+    let time = 0;
+    stagePage = createThingPage({ progress, controls, labels, bubble, now: () => time });
+    panel().querySelector('.facts').dataset.toyHint = 'Hold it down!';
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.toyHint('volcano');
+    expect(bubble.say).toHaveBeenLastCalledWith('Hold it down!', { seconds: 3 });
+    bubble.say.mockClear();
+    time = 5000;
+    stagePage.toyHint('volcano');                 // too soon
+    time = 9000;
+    stagePage.toyHint('mountain');                // another thing
+    expect(bubble.say).not.toHaveBeenCalled();
+    stagePage.toggleInside();
+    bubble.say.mockClear();
+    stagePage.toyHint('volcano');                 // not in Look inside
+    expect(bubble.say).not.toHaveBeenCalled();
+    stagePage.toggleInside();
+    stagePage.toyHint('volcano');
+    expect(bubble.say).toHaveBeenLastCalledWith('Hold it down!', { seconds: 3 });
+  });
+
+  it('gives no hint once the scene is gone', () => {
+    panel().querySelector('.facts').dataset.toyHint = 'Hold it down!';
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.dropStage({ lost: true });
+    stagePage.toyHint('volcano');
+    expect(bubble.say).not.toHaveBeenCalled();
+  });
+
+  it('says nothing for a hint when the page has none', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.toyHint('volcano');
+    expect(bubble.say).not.toHaveBeenCalled();
   });
 });

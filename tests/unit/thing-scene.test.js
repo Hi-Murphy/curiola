@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createScene } from '../../src/scenes/thing.js';
 import { buildPlinth } from '../../src/things/plinth.js';
-import { restingBox } from '../../src/island/models.js';
+import { restingBox, restingSize } from '../../src/island/models.js';
 import { SEA_Y } from '../../src/island/shape.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -31,6 +31,14 @@ function fakeThing() {
     }),
   };
   return { thing, calls };
+}
+
+/** A one-box model for stand-in modules. */
+function boxModel(name) {
+  const model = new THREE.Group();
+  model.name = name;
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+  return model;
 }
 
 describe('buildPlinth', () => {
@@ -115,6 +123,30 @@ describe('thing scene', () => {
     expect(model.scale.x).toBe(0.5);
   });
 
+  it('measures a model’s resting size: height, reach from the middle and its lowest point', () => {
+    const model = new THREE.Group();
+    const block = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshStandardMaterial());
+    block.position.y = 1;
+    model.add(block);
+    const size = restingSize(model);
+    expect(size.height).toBeCloseTo(2);
+    expect(size.radius).toBeCloseTo(Math.SQRT1_2);
+    expect(size.bottom).toBeCloseTo(0);
+  });
+
+  it('fits a module’s model by the size the module gives (a toy that starts small)', () => {
+    const tinyModel = () => {
+      const model = new THREE.Group();
+      model.name = 'Thing:tiny';
+      model.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshStandardMaterial()));
+      return model;
+    };
+    const sized = { createThing: () => ({ model: tinyModel(), size: { height: 3, radius: 1, bottom: 0 } }) };
+    expect(make({ slug: 'tree', thing: sized }).thingScale).toBeCloseTo(1);
+    const plain = { createThing: () => ({ model: tinyModel() }) };
+    expect(make({ slug: 'tree', thing: plain }).thingScale).toBeCloseTo(1.9);
+  });
+
   it('shows a sea thing above the sea, on a plinth with no land', () => {
     const view = make({ slug: 'ocean' });
     run(view, 0.5);
@@ -186,6 +218,43 @@ describe('thing scene', () => {
     expect(onToyDone).toHaveBeenCalledWith('volcano');
     view.update(0.05);
     expect(calls.update).toContain(0.05);
+  });
+
+  it('tells the kind of toy and passes presses, holds and slides to the module', () => {
+    const calls = [];
+    let hint;
+    const thing = {
+      createThing: ({ onHint }) => {
+        hint = onHint;
+        return {
+          model: boxModel('Thing:held'),
+          kind: 'hold',
+          press: (which) => { calls.push(['press', which]); return true; },
+          hold: (on) => calls.push(['hold', on]),
+          slide: (value) => calls.push(['slide', value]),
+        };
+      },
+    };
+    const onToyHint = vi.fn();
+    const view = make({ slug: 'mountain', thing, onToyHint });
+    expect(view.toyKind).toBe('hold');
+    view.press('second');
+    view.hold(true);
+    view.slide(0.4);
+    view.setMode('inside');                  // Look inside lets go of a hold
+    expect(calls).toEqual([['press', 'second'], ['hold', true], ['slide', 0.4], ['hold', false]]);
+    hint();
+    expect(onToyHint).toHaveBeenCalledWith('mountain');
+  });
+
+  it('a module without a kind is a tap toy; a press is the main button; no module, no kind', () => {
+    const { thing } = fakeThing();
+    const view = make({ slug: 'volcano', thing });
+    expect(view.toyKind).toBe('tap');
+    expect(view.press()).toBe(true);
+    expect(make().toyKind).toBeNull();
+    expect(() => make().hold(true)).not.toThrow();
+    expect(() => make().slide(1)).not.toThrow();
   });
 
   it('Look inside swaps the model and plinth for the cut-away, faces it to the camera and shows numbered points', () => {
