@@ -8,7 +8,7 @@ import { SECTIONS, THINGS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
 import { createDirector, sceneKey } from './app/director.js';
-import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND } from './app/greeting.js';
+import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND, HERE_ALREADY } from './app/greeting.js';
 import { activeQuest, questProgress, recordVisit, islandFeather } from './app/quests.js';
 import { skyLine } from './island/sky.js';
 import { createLabels } from './ui/labels.js';
@@ -20,6 +20,8 @@ import { createSkyControl } from './ui/sky-control.js';
 import { createQuestCard } from './ui/quest-card.js';
 import { createThingPage } from './app/thing-page.js';
 import { createThingControls } from './ui/thing-controls.js';
+import { searchItems, tripHops, hrefFor } from './app/search.js';
+import { createSearch } from './ui/search.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -67,6 +69,43 @@ async function boot() {
   let stage = null;
   let director = null;
   let router = null;
+
+  // Search (spec §10): each hop is a trip the app already plays, so Back walks the same path in reverse.
+  let searchRun = 0;        // a newer search ends the search trip before it; so does any other page change (checked after each hop)
+  let stopOver = false;     // the page being arrived at is a stop on the way: Ola keeps quiet there
+  createSearch({
+    link: document.querySelector('.search-link'),
+    button: document.querySelector('.search-btn'),
+    panel: document.getElementById('search'),
+    items: searchItems(sections, THINGS, base),
+    onPick: (item) => searchTo(item),
+  });
+
+  async function searchTo(item) {
+    const run = ++searchRun;
+    if (item.kind === 'place' && !item.open) {
+      director?.view?.focusPlace?.(item.id);
+      bubble.say(soonText(SECTIONS[item.id]));
+      return;
+    }
+    const target = item.kind === 'thing'
+      ? { level: 'thing', section: item.section, slug: item.id }
+      : { level: 'section', section: item.id };
+    const from = routeOf(document.body);
+    // With the 3D stage the trips chain; with reduced motion or without it, one fade straight there.
+    const chain = Boolean(director?.view) && !reduceMotion();
+    const hops = chain ? tripHops(from, target) : sceneKey(from) === sceneKey(target) ? [] : [target];
+    if (!hops.length) {
+      bubble.say(HERE_ALREADY);
+      return;
+    }
+    for (const [i, hop] of hops.entries()) {
+      stopOver = i < hops.length - 1;
+      await router.navigate(hrefFor(hop, base));
+      stopOver = false;
+      if (run !== searchRun || sceneKey(routeOf(document.body)) !== sceneKey(hop)) return;   // something else took over
+    }
+  }
 
   const fallBack = () => {
     root.classList.replace('webgl', 'no-webgl');
@@ -213,7 +252,7 @@ async function boot() {
     return null;
   }
 
-  async function arrive(route, { firstLoad = false, visit = record(route) } = {}) {
+  async function arrive(route, { firstLoad = false, visit = record(route), quiet = false } = {}) {
     sayIt.reveal();
     if (route.level === 'thing') {
       thingPage.enter(route, director?.view ?? null);
@@ -222,6 +261,10 @@ async function boot() {
       return;
     }
     thingPage.leave();
+    if (quiet) {             // a stop on a search trip: no hello until the end
+      bubble.hide();
+      return;
+    }
     if (route.level === 'section') {
       const hello = islandGreeting(progress, SECTIONS[route.section]);
       if (hello.glow) labels.glow(hello.glow);
@@ -246,7 +289,7 @@ async function boot() {
       if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
-    onRoute: (route) => arrive(route),
+    onRoute: (route) => arrive(route, { quiet: stopOver }),
   });
   router.start();
 
