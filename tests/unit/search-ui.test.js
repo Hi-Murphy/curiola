@@ -18,7 +18,7 @@ const type = (text) => {
 beforeEach(() => {
   document.body.innerHTML = `<a class="search-link" href="/curiola/list/">Search</a>
 <button type="button" class="search-btn" aria-expanded="false" aria-controls="search" hidden>Search</button>
-<section id="search" hidden></section>`;
+<div id="search" hidden></div>`;
   onPick = vi.fn();
   search = createSearch({ link: $('.search-link'), button: $('.search-btn'), panel: $('#search'), items: ITEMS, onPick });
 });
@@ -41,6 +41,57 @@ describe('createSearch', () => {
     expect($('#search-count').textContent).toBe('1 found');
     type('zzz');
     expect($('.search-empty').textContent).toBe('No match. Try “volcano” or “rain”.');
+  });
+
+  it('lists every thing for an empty query, but caps what is typed', () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      kind: 'thing', id: `t${i}`, section: 'nature', name: `Thing ${i}`, emoji: '🌋', keywords: [], note: 'Nature', href: `/curiola/things/t${i}/`,
+    }));
+    document.body.innerHTML = `<button type="button" class="search-btn" hidden>Search</button><div id="search" hidden></div>`;
+    search = createSearch({ button: $('.search-btn'), panel: $('#search'), items: many, onPick });
+    search.open(true);
+    expect(document.querySelectorAll('.search-result')).toHaveLength(12);
+    type('thing');
+    expect(document.querySelectorAll('.search-result')).toHaveLength(8);
+  });
+
+  it('ignores Enter on an empty query', () => {
+    search.open(true);
+    $('.search-form').dispatchEvent(new Event('submit', { cancelable: true }));
+    type('  ');
+    $('.search-form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(onPick).not.toHaveBeenCalled();
+    expect($('#search').hidden).toBe(false);
+  });
+
+  it('gives the focus back to the button after a pick', () => {
+    search.open(true);
+    type('lav');
+    $('.search-form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(document.activeElement).toBe($('.search-btn'));
+  });
+
+  it('keeps the panel open and shows the message when onPick has something to say', () => {
+    onPick.mockReturnValue('Animals is still under the clouds. Coming soon!');
+    search.open(true);
+    type('anim');
+    $('.search-result').click();
+    expect($('#search').hidden).toBe(false);
+    expect($('.search-note').getAttribute('role')).toBe('status');
+    expect($('.search-note').textContent).toBe('Animals is still under the clouds. Coming soon!');
+    expect($('.search-input').value).toBe('anim');
+    type('anima');                                   // typing again clears it
+    expect($('.search-note').textContent).toBe('');
+    $('.search-btn').click();                        // closing and reopening too
+    $('.search-btn').click();
+    expect($('.search-note').textContent).toBe('');
+  });
+
+  it('sits the panel just under the button', () => {
+    $('.search-btn').getBoundingClientRect = () => ({ bottom: 170 });
+    window.scrollY = 0;
+    search.open(true);
+    expect($('#search').style.top).toBe('178px');
   });
 
   it('picks the first result on Enter and closes', () => {

@@ -15,26 +15,30 @@ function resultHtml(item, index) {
 /**
  * @param link the 🔍 link to /list/ (hidden once this runs)
  * @param button the 🔍 button that opens the panel
- * @param panel the empty #search section
+ * @param panel the empty #search panel
  * @param items from searchItems()
- * @param onPick called with the chosen item, after the panel has closed
+ * @param onPick called with the chosen item; may return a message (nothing happens: a soon place, already there),
+ *   which the panel then shows and stays open
  */
 export function createSearch({ link, button, panel, items, onPick, doc = document }) {
   if (!button || !panel) return null;
-  panel.innerHTML = `<form class="search-form" role="search">
+  panel.innerHTML = `<form class="search-form" role="search" aria-label="Search Curiola">
 <label class="sr-only" for="search-input">Search Curiola</label>
 <input id="search-input" class="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Volcano, whale, lava…" aria-describedby="search-count">
 </form>
+<p class="search-note" role="status"></p>
 <p id="search-count" class="sr-only" aria-live="polite"></p>
 <ul class="search-results"></ul>`;
   const input = panel.querySelector('.search-input');
   const count = panel.querySelector('#search-count');
+  const note = panel.querySelector('.search-note');
   const list = panel.querySelector('.search-results');
   let shown = [];
 
   function render() {
     const query = input.value.trim();
-    shown = findMatches(items, query).slice(0, MAX_RESULTS);
+    const found = findMatches(items, query);
+    shown = query ? found.slice(0, MAX_RESULTS) : found;   // typing is capped; the empty query lists every thing, to browse
     list.innerHTML = shown.length
       ? shown.map(resultHtml).join('')
       : '<li class="search-empty">No match. Try “volcano” or “rain”.</li>';
@@ -45,24 +49,35 @@ export function createSearch({ link, button, panel, items, onPick, doc = documen
     panel.hidden = !on;
     button.setAttribute('aria-expanded', String(on));
     if (!on) return;
+    // The header can be one row or three: sit just under the 🔍 button (the panel's containing block is the page).
+    panel.style.top = `${button.getBoundingClientRect().bottom + window.scrollY + 8}px`;
+    note.textContent = '';
     render();
     input.focus();
   }
 
   function pick(item) {
     if (!item) return;
+    const message = onPick(item);
+    if (message) {                      // nothing happens: say why, right here
+      note.textContent = message;
+      return;
+    }
     open(false);
     input.value = '';
-    onPick(item);
+    button.focus();                     // a trip moves the focus to the page later; otherwise it would be lost
   }
 
   if (link) link.hidden = true;
   button.hidden = false;
   button.addEventListener('click', () => open(panel.hidden));
-  input.addEventListener('input', render);
+  input.addEventListener('input', () => {
+    note.textContent = '';
+    render();
+  });
   panel.querySelector('.search-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    pick(shown[0]);
+    if (input.value.trim()) pick(shown[0]);
   });
   list.addEventListener('click', (e) => {
     const result = e.target.closest('.search-result');

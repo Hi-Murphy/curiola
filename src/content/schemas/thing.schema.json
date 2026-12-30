@@ -2,7 +2,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "slug", "name", "emoji", "section", "sayIt", "description", "lead", "didYouKnow",
+    "slug", "name", "emoji", "keywords", "section", "sayIt", "description", "lead", "didYouKnow",
     "cards", "toy", "inside", "quiz", "grownUps", "next", "island", "sources"
   ],
   "definitions": {
