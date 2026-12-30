@@ -109,6 +109,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
   let shown = 0;          // what the mountain shows; it follows push
   let holding = false;
   let heldFrom = 0;       // the clock when the current hold started
+  let waiting = false;    // a hold began during the rest: it starts when the rest is over, if still down
   let shortHolds = 0;
   let done = false;
   let rest = 0;           // seconds left of the rest after the snow came
@@ -127,6 +128,12 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
   function startOver() {            // after the snow, the next push starts from flat land
     done = false;
     push = 0;
+  }
+  function startHold() {
+    holding = true;
+    heldFrom = now();
+    if (done) startOver();
+    add(NUDGE);
   }
   function pose() {
     const k = shown;
@@ -147,12 +154,10 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
     inside: { group: cut.group, steps: cut.steps, olaSpot: cut.olaSpot },
     get meter() { return push; },
     hold(on) {
+      if (!on) waiting = false;
       if (on && !holding) {
-        if (rest > 0) return;       // a quick extra push right after the snow does not start over
-        holding = true;
-        heldFrom = now();
-        if (done) startOver();
-        add(NUDGE);
+        if (rest > 0) waiting = true;     // a quick extra push right after the snow does not start over, but a hold kept down does, once the rest is over
+        else startHold();
       } else if (!on && holding) {
         holding = false;
         shortHolds = now() - heldFrom < SHORT_HOLD * 1000 && !done ? shortHolds + 1 : 0;
@@ -170,6 +175,10 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
     },
     update(dt, time) {
       rest = Math.max(0, rest - dt);
+      if (waiting && rest <= 0) {
+        waiting = false;
+        startHold();
+      }
       if (holding) {
         add(HOLD_RATE * dt);
       }

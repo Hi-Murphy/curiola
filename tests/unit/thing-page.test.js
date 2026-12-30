@@ -150,6 +150,16 @@ describe('createThingPage (stage)', () => {
     expect(progress.hasSticker('mountain')).toBe(false);
   });
 
+  it('earns the sticker but keeps Ola\'s peek bubble when the toy is done during Look inside', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    button('Look inside').click();
+    bubble.say.mockClear();
+    stagePage.toyDone('volcano');
+    expect(progress.hasSticker('volcano')).toBe(true);
+    expect(panel().querySelector('[data-sticker]').textContent).toContain('New sticker!');
+    expect(bubble.say).not.toHaveBeenCalled();
+  });
+
   it('ignores a toyDone when the page in the DOM is another thing', () => {
     stagePage.enter(VOLCANO, fakeView());
     document.body.dataset.slug = 'mountain';

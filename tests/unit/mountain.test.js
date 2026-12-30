@@ -89,6 +89,58 @@ describe('mountain toy', () => {
     expect(mountain.meter).toBeCloseTo(TAP + NUDGE);
   });
 
+  it('a hold that starts in the rest and is still down when it ends starts over, as a normal hold would', () => {
+    const { mountain, onDone } = make();
+    for (let i = 0; i < Math.ceil(1 / TAP); i++) mountain.press();     // the snow comes, and the rest begins
+    expect(onDone).toHaveBeenCalledTimes(1);
+    mountain.hold(true);                         // pressed in the rest
+    run(mountain, REST_SECONDS / 2);
+    expect(mountain.meter).toBe(1);              // nothing yet
+    run(mountain, REST_SECONDS / 2 + 0.1);
+    expect(mountain.meter).toBeGreaterThan(NUDGE);
+    expect(mountain.meter).toBeLessThan(0.15);   // from flat land: the nudge plus a little hold
+    run(mountain, 0.5);
+    expect(mountain.meter).toBeGreaterThan(0.2);
+    mountain.hold(false);
+  });
+
+  it('times a hold that began in the rest from when it really starts, so it can count as a short hold', () => {
+    const { mountain, onHint } = make();
+    for (let i = 0; i < Math.ceil(1 / TAP); i++) mountain.press();
+    mountain.hold(true);
+    run(mountain, REST_SECONDS + 0.1);           // the hold starts over just after the rest
+    run(mountain, 0.1);
+    mountain.hold(false);
+    for (let i = 1; i < HINT_TAPS; i++) {
+      mountain.hold(true);
+      run(mountain, 0.1);
+      mountain.hold(false);
+    }
+    expect(onHint).toHaveBeenCalledTimes(1);
+  });
+
+  it('a hold released in the rest does not start later', () => {
+    const { mountain } = make();
+    for (let i = 0; i < Math.ceil(1 / TAP); i++) mountain.press();
+    mountain.hold(true);
+    run(mountain, 0.2);
+    mountain.hold(false);
+    run(mountain, REST_SECONDS + 0.5);
+    expect(mountain.meter).toBe(1);              // still full: nothing started
+    expect(mountain.press()).toBe(true);
+    expect(mountain.meter).toBeCloseTo(TAP);
+  });
+
+  it('a hold kept down through the snow does not start over when the rest ends', () => {
+    const { mountain, onDone } = make();
+    mountain.hold(true);
+    run(mountain, 3.2);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    run(mountain, REST_SECONDS + 1);
+    expect(mountain.meter).toBe(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('after the snow, the next push starts again from flat land', () => {
     const { mountain, peaks } = make();
     mountain.hold(true);

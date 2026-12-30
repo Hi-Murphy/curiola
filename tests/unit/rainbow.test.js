@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createThing, sunPosition, BEHIND, RAIN_SECONDS, SHOW_SECONDS, CALM_SHOW_SECONDS, HINT_SECONDS } from '../../src/things/rainbow.js';
 import { loadThing } from '../../src/things/index.js';
-import { REST_SECONDS } from '../../src/things/parts.js';
 
 const make = (opts = {}) => {
   const onDone = vi.fn();
@@ -123,7 +122,7 @@ describe('rainbow toy', () => {
     expect(opacity()).toBe(0);
   });
 
-  it('ignores a restarting press for a short rest after the rainbow comes out; rain still falling just gets longer', () => {
+  it('a press right after the rainbow comes out is never blocked; the rain just gets longer', () => {
     const { rainbow, onDone, opacity } = make();
     rainbow.press();
     run(rainbow, RAIN_SECONDS - 1.7, 1 / 60);           // nearly out of rain, the sun still in front
@@ -131,22 +130,25 @@ describe('rainbow toy', () => {
     let t = 0;
     while (!onDone.mock.calls.length && t++ < 600) rainbow.update(1 / 60, t / 60);
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(rainbow.press()).toBe(true);                 // rain is still falling: it is only extended
+    expect(rainbow.press()).toBe(true);
     run(rainbow, RAIN_SECONDS + SHOW_SECONDS + 0.5, 1 / 60);   // the longer rain stops and the rainbow goes
     expect(opacity()).toBe(0);
+    run(rainbow, 0.5, 1 / 60);                          // the rain has run out
+    expect(rainbow.press()).toBe(true);
   });
 
-  it('ignores a press in the rest after the rainbow, and starts over after it', () => {
-    const { rainbow, onDone } = make();
+  it('does not count the hint timer while Look inside hides the play model', () => {
+    const { rainbow, onHint } = make();
     rainbow.press();
-    run(rainbow, RAIN_SECONDS - 1.7, 1 / 60);
-    rainbow.slide(1);
-    let t = 0;
-    while (!onDone.mock.calls.length && t++ < 600) rainbow.update(1 / 60, t / 60);
-    run(rainbow, 0.5, 1 / 60);                          // the rain runs out, inside the rest
-    expect(rainbow.press()).toBe(false);
-    run(rainbow, REST_SECONDS, 1 / 60);
-    expect(rainbow.press()).toBe(true);
+    rainbow.model.visible = false;                      // Look inside is open
+    run(rainbow, HINT_SECONDS * 2);
+    expect(onHint).not.toHaveBeenCalled();
+    rainbow.model.visible = true;
+    rainbow.press();                                    // fresh rain, so it is still raining for the whole wait
+    run(rainbow, HINT_SECONDS - 0.5);
+    expect(onHint).not.toHaveBeenCalled();              // the wait starts again from nothing
+    run(rainbow, 1);
+    expect(onHint).toHaveBeenCalledTimes(1);
   });
 
   it('with reduced motion the sun jumps and the rainbow shows quickly', () => {

@@ -32,11 +32,11 @@ Each toy works with one finger or the keyboard, takes under 20 s, has a clear do
 
 ## Design choices
 
-- **Words stay in the HTML.** The new toy texts are `data-*` attributes on `.facts`: `data-toy-second-label`, `data-toy-second-icon`, `data-toy-slider-label`, `data-toy-slider-from`, `data-toy-slider-to` and `data-hint`. Content JSON gains optional `toy.second`, `toy.slider` and `toy.hint`.
+- **Words stay in the HTML.** The new toy texts are `data-*` attributes on `.facts`: `data-toy-second-label`, `data-toy-second-icon`, `data-toy-slider-label`, `data-toy-slider-from`, `data-toy-slider-to` and `data-toy-hint`. Content JSON gains optional `toy.second`, `toy.slider` and `toy.hint`.
 - **The module says how it is played.** `createThing()` may return `kind: 'tap' | 'hold' | 'two' | 'slide'` (default `tap`), plus `hold(on)` for `hold` and `slide(value)` for `slide`. `press(which)` gets `'main'` or `'second'`. A unit test checks each module against its content: `two` needs `toy.second`, `slide` needs `toy.slider`, and every kind except `tap` needs a hint.
 - **A slider, not a drag, for the sun.** Dragging the stage spins it, so dragging the sun in 3D would fight the turntable. A range input works with one finger and with the arrow keys, and screen readers name it.
 - **A toy that starts small says its full size.** The scene fits a thing to the stage by measuring its model. A growing toy (the Tree, the Crystal), or one that adds pieces later (the Mushroom's babies, the Rainbow's sun and cloud), returns `size` (measured with `restingSize()` before it shrinks or adds pieces), so the stage scale does not jump.
-- **Hints are rare.** The module decides when a hint is due; the page shows `data-hint` at most once every 8 s, only in play mode, and only for the thing on the page.
+- **Hints are rare.** The module decides when a hint is due; the page shows `data-toy-hint` at most once every 8 s, only in play mode, and only for the thing on the page.
 - **Plinth decor.** The plinth has trees at about 60°, 115°, 160° and 210°, and bushes at 255° and 285°, all at radius 2.15 (stage units, angle measured from +x toward +z). Ola stands near 11°. Toy pieces stay clear of all of these (the Mountain's plates, the Mushroom's babies); Task 10 checks this by eye.
 
 ## File map
@@ -513,14 +513,14 @@ In `tests/unit/render.test.js`, after `gives a thing page its toy, sticker line,
     expect(tree).toContain('data-toy-label="Sun"');
     expect(tree).toContain('data-toy-second-label="Water"');
     expect(tree).toContain('data-toy-second-icon="💧"');
-    expect(tree).toContain('data-hint="Trees need sun and water! ☀️💧"');
+    expect(tree).toContain('data-toy-hint="Trees need sun and water! ☀️💧"');
     const rainbow = page('rainbow');
     expect(rainbow).toContain('data-toy-slider-label="Sun"');
     expect(rainbow).toContain('data-toy-slider-from="In front"');
     expect(rainbow).toContain('data-toy-slider-to="Behind you"');
     const volcano = render(route('thing'));
     expect(volcano).not.toContain('data-toy-second');
-    expect(volcano).not.toContain('data-hint');
+    expect(volcano).not.toContain('data-toy-hint');
   });
 ```
 
@@ -900,7 +900,7 @@ ${toyButton('second')}
 In `src/styles/base.css`, after the `.ctl[aria-pressed="true"]` rule, add:
 
 ```css
-.ctl.toy[data-act="second"] { background: #3b7bb3; box-shadow: 0 5px 0 #214d75; }
+.ctl.toy[data-act="second"] { background: #3672a8; box-shadow: 0 5px 0 #1f4a72; }
 .ctl.toy.hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ctl.toy.holding { transform: translateY(3px); box-shadow: 0 2px 0 #7d3a21; }
 .toy-slider { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); pointer-events: auto; color: var(--ink); font-weight: 800; }
@@ -916,7 +916,7 @@ In the `@media (max-width: 899px)` block that holds `.thing-controls { bottom: 1
   .toy-slider input { width: 110px; }
 ```
 
-White on `#3b7bb3` is 4.6:1, enough for the button text.
+White on `#3672a8` is 5.1:1, enough for the button text.
 
 - [ ] **Step 5: Run the tests**
 
@@ -1057,7 +1057,7 @@ and add these tests to the `(stage)` describe:
   it('Ola gives the page’s hint, but not too often, and only for this thing in play', () => {
     let time = 0;
     stagePage = createThingPage({ progress, controls, labels, bubble, now: () => time });
-    panel().querySelector('.facts').dataset.hint = 'Hold it down!';
+    panel().querySelector('.facts').dataset.toyHint = 'Hold it down!';
     stagePage.enter(VOLCANO, fakeView());
     stagePage.toyHint('volcano');
     expect(bubble.say).toHaveBeenLastCalledWith('Hold it down!', { seconds: 3 });
@@ -1203,7 +1203,7 @@ In `src/app/thing-page.js`:
     /** The toy asks for a hint: Ola says the page's hint, in play mode, at most once every 8 s. */
     toyHint(hintSlug) {
       if (!slug || hintSlug !== slug || doc.body.dataset.slug !== slug || mode !== 'play') return;
-      const hint = facts()?.dataset.hint;
+      const hint = facts()?.dataset.toyHint;
       if (!hint || now() - lastHint < HINT_GAP_MS) return;
       lastHint = now();
       bubble?.say(hint, { seconds: 3 });
@@ -3230,5 +3230,5 @@ git commit -m "Check the five toys in the browser and document toy kinds"
 ## Self-review
 
 - **Spec coverage (§8, §9):** Mountain: hold Push!, plates squeeze, the mountain rises, snow appears; inside, the rock layers fold (Task 5) ✓. Tree: sun and water, grows through the seasons; inside, rings and roots drinking (Task 6) ✓. Mushroom: tap to puff spores, babies pop up; inside, the hidden web underground (Task 7) ✓. Crystal: add salty water, grows face by face; inside, tiny pieces line up in a pattern (Task 8) ✓. Rainbow: sun behind you while it rains; inside, light splits in a raindrop (Task 9) ✓. Toy rules: one finger or the keyboard (buttons; hold by pointer or Space/Enter, plus a press fallback; a native range slider), under 20 s (about 3 s of holding, 8 taps, 5 taps, 6 taps, 1 tap plus a slide), a clear done moment (a burst plus the sticker), calmer with reduced motion (each task) ✓. Three numbered labels match the three steps already in the content (each cut-away has 3 `steps`, in content order) ✓.
-- **Names used across tasks:** `parts.js`: `mat`, `put`, `GROUND`, `OLA_ON_BLOCK`, `cutBlock`, `flat`, `strip`, `createBurst({ name, count, colors, size, rise, spread, gravity, seconds, glow, rand })` with `mesh / start(at, { calm }) / update(dt) / running`, `flowDots(path, { count, color, size, speed })` with `group / update(time, still)`, `pop`, `approach`, `castShadows`. `restingSize(model)` → `{ height, radius, bottom }`; `fitModel(model, size)`; `softenColor(color)`. Module: `createThing({ rand, reduceMotion, onDone, onHint })` → `{ model, kind?, size?, inside, press(which), hold?, slide?, update(dt, time), meter? }`. Scene: `toyKind`, `press(which)`, `hold(on)`, `slide(value)`, `onToyHint`. Controls: `createThingControls(container, { onSpin, onToy(which), onHold(on), onSlide(value), onInside, now })` with `show({ toy, second, hold, slider, meter, spin })`. Page: `press(which)`, `hold`, `slide`, `toyHint(slug)`, option `now`. Data attributes: `toySecondLabel`, `toySecondIcon`, `toySliderLabel`, `toySliderFrom`, `toySliderTo`, `hint`. Consistent.
+- **Names used across tasks:** `parts.js`: `mat`, `put`, `GROUND`, `OLA_ON_BLOCK`, `cutBlock`, `flat`, `strip`, `createBurst({ name, count, colors, size, rise, spread, gravity, seconds, glow, rand })` with `mesh / start(at, { calm }) / update(dt) / running`, `flowDots(path, { count, color, size, speed })` with `group / update(time, still)`, `pop`, `approach`, `castShadows`. `restingSize(model)` → `{ height, radius, bottom }`; `fitModel(model, size)`; `softenColor(color)`. Module: `createThing({ rand, reduceMotion, onDone, onHint })` → `{ model, kind?, size?, inside, press(which), hold?, slide?, update(dt, time), meter? }`. Scene: `toyKind`, `press(which)`, `hold(on)`, `slide(value)`, `onToyHint`. Controls: `createThingControls(container, { onSpin, onToy(which), onHold(on), onSlide(value), onInside, now })` with `show({ toy, second, hold, slider, meter, spin })`. Page: `press(which)`, `hold`, `slide`, `toyHint(slug)`, option `now`. Data attributes: `toySecondLabel`, `toySecondIcon`, `toySliderLabel`, `toySliderFrom`, `toySliderTo`, `toyHint`. Consistent.
 - **Checked against the code while writing:** `soften` skips emissive materials (the crystal glass and the suns keep their colours) and each material once; `Box3.expandByObject` ignores `visible`, so `restingSize` runs before pieces are hidden or added; `ShapeGeometry` fixes winding, so flat shapes always face +z; half cylinders and cones with `thetaStart = π/2, thetaLength = π`, and half spheres with `phiStart = π, phiLength = π`, are the back halves (z ≤ 0); `CurvePath.getPointAt(u, target)` writes into the target; Playwright's `fill()` sets a range input's value and fires `input`. Still to watch: on a phone, two rows of stage buttons plus the slider (Task 10 screenshots).

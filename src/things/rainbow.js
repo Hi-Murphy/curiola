@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { restingSize } from '../island/models.js';
 import { soften, softenColor } from '../core/soften.js';
-import { mat, put, cutBlock, strip, flowDots, approach, castShadows, GROUND, OLA_ON_BLOCK, REST_SECONDS } from './parts.js';
+import { mat, put, cutBlock, strip, flowDots, approach, castShadows, GROUND, OLA_ON_BLOCK } from './parts.js';
 
 export const RAIN_SECONDS = 12;
 export const BEHIND = 0.75;           // the sun counts as behind you from here on the slider
@@ -161,7 +161,6 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   let gloom = 0;          // 0 → 1: the cloud greys while it rains
   let wrong = 0;          // seconds of rain with the sun in front, or the sun behind with no rain
   let hinted = false;     // one hint, then wait for the child to do something
-  let rest = 0;           // seconds left of the rest after the rainbow came out
   sunPosition(0, sunBall.position);
 
   return {
@@ -171,7 +170,6 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     inside: { group: cut.group, steps: cut.steps, olaSpot: cut.olaSpot },
     /** Make rain: it rains for RAIN_SECONDS. */
     press() {
-      if (rest > 0 && rainLeft <= 0) return false;   // a quick extra tap right after the rainbow: no restart (rain still falling just gets longer)
       rainLeft = RAIN_SECONDS;
       hinted = false;
       wrong = 0;
@@ -187,7 +185,6 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       const calm = reduceMotion();
       rainLeft = Math.max(0, rainLeft - dt);
       const raining = rainLeft > 0;
-      rest = Math.max(0, rest - dt);
       sunAt = calm || Math.abs(sunTarget - sunAt) < 1e-3 ? sunTarget : approach(sunAt, sunTarget, dt, 8);   // approach() never quite arrives
       sunPosition(sunAt, sunBall.position);
       const behind = sunAt >= BEHIND;
@@ -195,7 +192,6 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       show = raining && behind ? Math.min(1, show + step) : Math.max(0, show - step);
       if (show >= 1 && !shown) {
         shown = true;
-        rest = REST_SECONDS;
         hinted = true;       // no hint when the rain stops later; wait for a new press or slide
         onDone();
       }
@@ -207,7 +203,8 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       if (raining) shower.pose(time, calm ? 0.4 : 1.2);
       gloom = approach(gloom, raining ? 1 : 0, dt, 3);
       sky.puff.color.lerpColors(light, grey, gloom);
-      wrong = (raining && !behind) || (!raining && behind) ? wrong + dt : 0;
+      const wrongWay = (raining && !behind) || (!raining && behind);
+      wrong = wrongWay && model.visible ? wrong + dt : 0;      // not while Look inside is open: the hint would be used up unseen
       if (wrong >= HINT_SECONDS && !hinted) {
         hinted = true;
         onHint();

@@ -108,11 +108,12 @@ export function createThingPage({ doc = document, progress, controls = null, lab
     frame() {
       if (view && view.meter !== null) controls?.setMeter(view.meter);
     },
-    /** The scene says the toy is done: the sticker (once) and a cheer (each time). */
+    /** The scene says the toy is done: the sticker (once) and a cheer (each time, in play mode). */
     toyDone(doneSlug) {
       if (!slug || doneSlug !== slug || doc.body.dataset.slug !== slug) return;
       const fresh = progress.addSticker(slug);
       showSticker(panel(), { earned: true, fresh });
+      if (mode !== 'play') return;       // Look inside is open: keep Ola's "peek inside" bubble
       const cheer = facts()?.dataset.cheer;
       if (cheer) bubble?.say(cheer, { seconds: 3 });
     },
