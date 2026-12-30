@@ -17,8 +17,8 @@ describe('createOla', () => {
     expect(y).toBeLessThan(1.3);
   });
 
-  it.each(OLA_POSES)('draws the %s pose in 7 calls: body, two eyes, two wings, and the kit in two looks', (pose) => {
-    expect(drawCalls(createOla({ pose }))).toBe(7);
+  it.each(OLA_POSES)('draws the %s pose in 8 calls: body, two eyes, two wings, and the kit in three looks', (pose) => {
+    expect(drawCalls(createOla({ pose }))).toBe(8);
   });
 
   it('keeps the eyes and wings apart, so they can blink and flap', () => {

@@ -151,18 +151,22 @@ function placeWing(side, poseName) {
 }
 
 const MATTE = { roughness: 0.7, metalness: 0 };
-const SHINY = { roughness: 0.3, metalness: 0.5 };   // brass and glass
+const SHINY = { roughness: 0.3, metalness: 0.5 };    // brass
+const GLASS = { roughness: 0.05, metalness: 0.35 };  // the goggle lenses and their glints
+const GLINT = 3;   // a glint was lit from inside; a colour past white keeps it bright without that
 
 /**
- * The kit (beak, boots, goggles, belt, backpack) in two looks, matte and shiny, merged into two meshes.
+ * The kit (beak, boots, goggles, belt, backpack) in three looks, matte, shiny and glass, merged into three meshes.
  * Colours move into the vertices, softened first like the rest of the palette (spec §3).
  */
 function mergeKit(kit) {
   kit.traverse((o) => {
     if (!o.isMesh) return;
-    const glows = o.material.emissive.getHex() !== 0;
-    const shiny = glows || o.material.metalness > 0.2;
-    o.material = new THREE.MeshStandardMaterial({ color: glows ? o.material.emissive : o.material.color, ...(shiny ? SHINY : MATTE) });
+    const m = o.material;
+    const glows = m.emissive.getHex() !== 0;
+    const look = glows || m.roughness < 0.1 ? GLASS : m.metalness > 0.2 ? SHINY : MATTE;
+    const color = glows ? m.emissive.clone().multiplyScalar(1 + m.emissiveIntensity * GLINT) : m.color;
+    o.material = new THREE.MeshStandardMaterial({ color, ...look });
   });
   const merged = mergeByMaterial(soften(kit), { shadows: true, paint: true });
   kit.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });   // the merge made its own copy

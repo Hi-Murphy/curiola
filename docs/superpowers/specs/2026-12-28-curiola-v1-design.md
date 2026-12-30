@@ -312,7 +312,7 @@ chunks, prefetched when a trip toward them starts.
 **Performance budget.** ≤ 300 KB JS gzipped on first load of any route. ≤ 60 draw calls
 on the island (merge static meshes, instance trees and particles). Textures ≤ 1024 px.
 Target 60 fps on a mid-range tablet, never below 30.
-Part 4d: the island is held to 60 draw calls (camera pass) by a unit test in all 12 skies (50–58 after Part 4d, from 109–133); plain colours are painted into vertex colours when merging; Ola is 7 draw calls. The shadow pass is not counted.
+Part 4d: the island is held to 60 draw calls (camera pass) by a unit test in all 12 skies (50–58 after Part 4d, from 109–133; 51–59 once the goggle lenses got their own glass look); plain colours are painted into vertex colours when merging; Ola is 8 draw calls. The shadow pass is not counted.
 
 ## 15. Screens, accessibility and fallback
 
