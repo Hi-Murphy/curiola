@@ -143,6 +143,7 @@ ${toyButton('second')}
       hasMeter = Boolean(meterName);
       label(toy, toyText);
       label(second, secondText);
+      announce.textContent = '';          // nothing left over from the last page
       toy.classList.toggle('hold', holdMode);
       if (sliderText) {
         ends = { from: sliderText.from, to: sliderText.to };

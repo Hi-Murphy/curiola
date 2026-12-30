@@ -42,6 +42,10 @@ async function toWebp({ png, size }) {
   return canvas.toDataURL('image/webp', 0.82).split(',')[1];
 }
 
+// An older preview on this port would answer for the new one, which then fails on --strictPort.
+const taken = await fetch(BASE).then(() => true, () => false);
+if (taken) throw new Error(`port ${PORT} is already in use`);
+
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore' });
 // If the server quits (say, the port is taken), stop: the pictures must not be taken from some other, older build.
 const serverQuit = new Promise((_, reject) => {

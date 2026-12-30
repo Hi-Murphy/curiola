@@ -119,12 +119,27 @@ describe('ocean toy', () => {
     expect(onDone).toHaveBeenCalledTimes(2);
   });
 
-  it('the wind stops blowing during the rest after the leap', () => {
+  it('the wind stops blowing during the rest after the leap, and blows again after it while still held', () => {
     const { ocean, onDone, tick, part } = make();
     holdUntilDone(ocean, onDone, tick);
     expect(part('Wind').visible).toBe(true);
     tick(1);                                             // still held down, in the rest
     expect(part('Wind').visible).toBe(false);
+    tick(REST_SECONDS);                                  // the rest is over, the button is still down
+    expect(part('Wind').visible).toBe(true);
+  });
+
+  it('a hold kept down through the leap builds the waves up again after the rest, to a second leap', () => {
+    const { ocean, onDone, tick } = make();
+    holdUntilDone(ocean, onDone, tick);                  // never let go
+    tick(REST_SECONDS + 0.1);
+    const after = ocean.meter;
+    expect(after).toBeLessThan(0.8);                     // the waves start from small again
+    tick(1);
+    expect(ocean.meter).toBeGreaterThan(after);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    tick(4);
+    expect(onDone).toHaveBeenCalledTimes(2);
   });
 
   it('the whale leaps from where it rides, lands, and swims back, without a jump', () => {

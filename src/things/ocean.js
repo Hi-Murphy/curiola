@@ -307,6 +307,10 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
         waiting = false;
         startHold();
       }
+      if (holding && done && rest <= 0) {   // still held after the rest: the wind starts again, and the waves build up anew
+        startOver();
+        heldFrom = now();
+      }
       if (holding && !done) add(BLOW_RATE * dt);
       else strength = Math.max(0, strength - CALM_RATE * dt);
       const calm = reduceMotion();
