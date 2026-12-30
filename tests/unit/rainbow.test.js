@@ -1,0 +1,122 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createThing, sunPosition, RAIN_SECONDS, SHOW_SECONDS, CALM_SHOW_SECONDS, HINT_SECONDS } from '../../src/things/rainbow.js';
+import { loadThing } from '../../src/things/index.js';
+
+const make = (opts = {}) => {
+  const onDone = vi.fn();
+  const onHint = vi.fn();
+  const rainbow = createThing({ rand: () => 0.5, reduceMotion: () => false, onDone, onHint, ...opts });
+  const get = (name) => rainbow.model.getObjectByName(name);
+  const opacity = () => get('RainbowBands').children[0].material.opacity;
+  return { rainbow, onDone, onHint, get, opacity };
+};
+const run = (toy, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) toy.update(dt, t); };
+
+describe('rainbow toy', () => {
+  it('starts with a cloud, the sun in front of you, and no rain or rainbow', () => {
+    const { rainbow, get, opacity } = make();
+    rainbow.update(0.016, 0);
+    expect(rainbow.model.name).toBe('Thing:rainbow');
+    expect(rainbow.kind).toBe('slide');
+    expect('meter' in rainbow).toBe(false);
+    expect(get('RainCloud')).toBeTruthy();
+    expect(get('Rain').visible).toBe(false);
+    expect(get('RainbowBands').visible).toBe(false);
+    expect(opacity()).toBe(0);
+    expect(get('Sun').position.z).toBeLessThan(0);
+    expect(rainbow.size.radius).toBeCloseTo(1.26, 1);    // the rainbow alone, for the stage
+  });
+
+  it('moves the sun on an arc from in front of you, over the top, to behind you', () => {
+    expect(sunPosition(0).z).toBeCloseTo(-1.6);
+    expect(sunPosition(1).z).toBeCloseTo(1.6);
+    expect(sunPosition(0.5).y).toBeGreaterThan(sunPosition(0).y);
+  });
+
+  it('makes no rainbow from rain alone, and Ola hints once', () => {
+    const { rainbow, get, onHint, opacity } = make();
+    rainbow.press();
+    run(rainbow, HINT_SECONDS + 0.5);
+    expect(get('Rain').visible).toBe(true);
+    expect(opacity()).toBe(0);
+    expect(onHint).toHaveBeenCalledTimes(1);
+    run(rainbow, HINT_SECONDS + 0.5);
+    expect(onHint).toHaveBeenCalledTimes(1);           // not again until the child does something
+  });
+
+  it('makes no rainbow from the sun behind you with no rain, and Ola hints', () => {
+    const { rainbow, onHint, opacity } = make();
+    rainbow.slide(1);
+    run(rainbow, HINT_SECONDS + 0.5);
+    expect(opacity()).toBe(0);
+    expect(onHint).toHaveBeenCalledTimes(1);
+  });
+
+  it('fades the rainbow in with rain and the sun behind you, then it is done, once', () => {
+    const { rainbow, onDone, opacity, get } = make();
+    rainbow.press();
+    rainbow.slide(1);
+    run(rainbow, SHOW_SECONDS / 2);
+    expect(opacity()).toBeGreaterThan(0);
+    expect(opacity()).toBeLessThan(1);
+    expect(onDone).not.toHaveBeenCalled();
+    run(rainbow, SHOW_SECONDS);
+    expect(opacity()).toBe(1);
+    expect(get('RainbowBands').visible).toBe(true);
+    run(rainbow, 2);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('fades when the sun goes back in front or the rain stops; it can come back', () => {
+    const { rainbow, onDone, opacity } = make();
+    rainbow.press();
+    rainbow.slide(1);
+    run(rainbow, 2);
+    rainbow.slide(0);
+    run(rainbow, 2);
+    expect(opacity()).toBe(0);
+    rainbow.slide(1);
+    run(rainbow, 2);
+    expect(onDone).toHaveBeenCalledTimes(2);
+    run(rainbow, RAIN_SECONDS);
+    expect(opacity()).toBe(0);
+  });
+
+  it('with reduced motion the sun jumps and the rainbow shows quickly', () => {
+    const { rainbow, onDone, get } = make({ reduceMotion: () => true });
+    rainbow.press();
+    rainbow.slide(1);
+    rainbow.update(0.016, 0);
+    expect(get('Sun').position.z).toBeCloseTo(1.6);
+    run(rainbow, CALM_SHOW_SECONDS + 0.1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('has a cut-away: white light into a raindrop, and colours out, from high to low', () => {
+    const { rainbow } = make();
+    const { group, steps, olaSpot } = rainbow.inside;
+    expect(group.name).toBe('RainbowInside');
+    expect(group.getObjectByName('Raindrop')).toBeTruthy();
+    const [white, into, out] = steps;
+    expect(white.x).toBeLessThan(into.x);
+    expect(white.y).toBeGreaterThan(into.y);
+    expect(out.y).toBeLessThan(into.y);
+    expect(olaSpot.z).toBeLessThan(0);
+  });
+
+  it('runs light dots through the drop, and holds them still with reduced motion', () => {
+    for (const [reduce, moves] of [[false, true], [true, false]]) {
+      const { rainbow } = make({ reduceMotion: () => reduce });
+      rainbow.inside.group.visible = true;
+      const dot = rainbow.inside.group.getObjectByName('LightDots').children[0];
+      rainbow.update(0.016, 0);
+      const x = dot.position.x;
+      rainbow.update(0.016, 1);
+      expect(dot.position.x !== x).toBe(moves);
+    }
+  });
+
+  it('is loaded as its own module', async () => {
+    expect(typeof (await loadThing('rainbow')).createThing).toBe('function');
+  });
+});

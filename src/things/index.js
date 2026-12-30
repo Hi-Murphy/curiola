@@ -12,6 +12,7 @@ const THING_MODULES = {
   tree: () => import('./tree.js'),
   mushroom: () => import('./mushroom.js'),
   crystal: () => import('./crystal.js'),
+  rainbow: () => import('./rainbow.js'),
 };
 
 export const THING_SLUGS = Object.keys(THING_MODULES);

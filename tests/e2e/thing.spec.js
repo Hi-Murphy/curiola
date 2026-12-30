@@ -113,6 +113,17 @@ test('adding water grows the Crystal and earns its sticker', async ({ page }) =>
   await expect(page.locator('.sticker')).toContainText('New sticker! You grew a crystal.', { timeout: 45_000 });
 });
 
+test('rain with the sun behind you makes the Rainbow and earns its sticker', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/rainbow/');
+  const rain = page.getByRole('button', { name: 'Make rain' });
+  await expect(rain).toBeVisible();
+  await rain.click();
+  await page.getByRole('slider', { name: 'Sun' }).fill('100');
+  await expect(page.locator('.sticker')).toContainText('New sticker! You made a rainbow.', { timeout: 45_000 });
+  await expect(page.locator('.bubble')).toHaveText('Look! A rainbow! 🌈');
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {
