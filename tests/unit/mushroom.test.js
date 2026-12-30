@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createThing, BABIES, POP_DELAY, CALM_POP_DELAY, BABY_SPOTS } from '../../src/things/mushroom.js';
 import { loadThing } from '../../src/things/index.js';
+import { REST_SECONDS } from '../../src/things/parts.js';
 
 const make = (opts = {}) => {
   const onDone = vi.fn();
@@ -63,11 +64,36 @@ describe('mushroom toy', () => {
     run(mushroom, 2);
     expect(shown(babies)).toBe(BABIES);
     expect(onDone).toHaveBeenCalledTimes(1);
+    run(mushroom, REST_SECONDS);
     mushroom.press();
     expect(shown(babies)).toBe(0);
     run(mushroom, 1);
     expect(shown(babies)).toBe(1);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a puff in the short rest after the last baby, and starts over after it', () => {
+    const { mushroom, babies, onDone } = make();
+    for (let i = 0; i < BABIES; i++) mushroom.press();
+    run(mushroom, 2);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(mushroom.press()).toBe(false);
+    expect(shown(babies)).toBe(BABIES);                 // the patch is still there
+    run(mushroom, REST_SECONDS);
+    expect(mushroom.press()).toBe(true);
+    expect(shown(babies)).toBe(0);
+  });
+
+  it('a calm puff in the middle of a squash puts the cap back', () => {
+    let calm = false;
+    const { mushroom, cap } = make({ reduceMotion: () => calm });
+    mushroom.press();
+    mushroom.update(0.1, 0);
+    expect(cap.scale.y).toBeLessThan(1);
+    calm = true;
+    mushroom.press();
+    mushroom.update(0.05, 0.1);
+    expect(cap.scale.y).toBe(1);
   });
 
   it('with reduced motion pops babies sooner at full size, and keeps the cap still', () => {

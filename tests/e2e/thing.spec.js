@@ -96,6 +96,7 @@ test('holding Push! raises the Mountain and earns its sticker', async ({ page })
 });
 
 test('puffing the Mushroom pops up babies and earns its sticker', async ({ page }) => {
+  test.setTimeout(90_000);                       // its 45 s wait for the sticker needs room in CI's software WebGL
   await page.addInitScript(returning);
   await page.goto('things/mushroom/');
   const puff = page.getByRole('button', { name: 'Puff!' });

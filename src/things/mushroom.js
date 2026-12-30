@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { restingSize } from '../island/models.js';
 import { soften } from '../core/soften.js';
-import { mat, put, cutBlock, flat, strip, flowDots, createBurst, pop, castShadows, GROUND, OLA_ON_BLOCK } from './parts.js';
+import { mat, put, cutBlock, flat, strip, flowDots, createBurst, pop, castShadows, GROUND, OLA_ON_BLOCK, REST_SECONDS } from './parts.js';
 
 export const BABIES = 5;
 export const POP_DELAY = 0.8;        // seconds from a puff until its baby pops up
@@ -57,7 +57,7 @@ function cutAway() {
   // two babies where the threads reach the grass
   for (const [x, s] of [[-1.0, 0.35], [1.3, 0.45]]) {
     const baby = buildMushroom().group;
-    baby.position.set(x, GROUND, -0.15);
+    baby.position.set(x, GROUND, -0.2);          // far enough back that its cap stays behind the cut face
     baby.scale.setScalar(s);
     g.add(baby);
   }
@@ -110,6 +110,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   let popped = 0;
   let squash = null;       // seconds into the cap's squash
   let done = false;
+  let rest = 0;            // seconds left of the rest after the last baby popped
 
   function popNext() {
     const baby = babies[popped];
@@ -118,6 +119,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     baby.userData.t = 0;
     if (popped === BABIES) {
       done = true;
+      rest = REST_SECONDS;
       spores.start(SPORES_FROM, { calm: reduceMotion() });
       onDone();
     }
@@ -138,15 +140,20 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     inside: { group: cut.group, steps: cut.steps, olaSpot: cut.olaSpot },
     /** Puff! False while five babies are already on their way. */
     press() {
+      if (rest > 0) return false;                  // a quick extra tap right after the cheer does not wipe the patch
       if (done) startOver();
       if (popped + queue.length >= BABIES) return false;
       const calm = reduceMotion();
       queue.push(Math.max(calm ? CALM_POP_DELAY : POP_DELAY, (queue.at(-1) ?? 0) + POP_GAP));
       spores.start(SPORES_FROM, { calm });
-      squash = calm ? null : 0;
+      if (calm) {
+        squash = null;                             // a squash already running stops, so the cap is not left squashed
+        main.cap.scale.set(1, 1, 1);
+      } else squash = 0;
       return true;
     },
     update(dt, time) {
+      rest = Math.max(0, rest - dt);
       for (let i = 0; i < queue.length; i++) queue[i] -= dt;
       while (queue.length && queue[0] <= 0) {
         queue.shift();
