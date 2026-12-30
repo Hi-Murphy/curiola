@@ -55,6 +55,29 @@ function land() {
   };
 }
 
+/**
+ * The soil under the tipped land: a wedge from the low edge, by the sea, to under the raised end, so the land never
+ * floats. A unit right triangle stretched each frame to the tilt (hidden while the land is flat).
+ */
+function wedge() {
+  const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1, 0), new THREE.Vector2(1, 1)]);
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: LAND_D, bevelEnabled: false });
+  geometry.translate(0, 0, -LAND_D / 2);
+  const mesh = new THREE.Mesh(geometry, mat('#b8865f'));   // the land's soil sides
+  mesh.name = 'Wedge';
+  const soil = {
+    mesh,
+    set(angle) {
+      mesh.visible = angle > 1e-4;
+      // its slope is the land's bottom, from the pivot to the raised end, a hair lower so it never shows through;
+      // flat land: flattened too, so it adds nothing to the toy's size
+      mesh.scale.set(LAND_W * Math.cos(angle), Math.max(1e-6, 0.995 * LAND_W * Math.sin(angle)), 1);
+    },
+  };
+  soil.set(0);
+  return soil;
+}
+
 /** The water: a ribbon on the valley floor from the spring down to the sea, shown as far as the water has run. */
 function water() {
   const xs = Array.from({ length: RIBBON + 1 }, (_, i) => SPRING_X - ((SPRING_X + LAND_W / 2) * i) / RIBBON);
@@ -176,6 +199,9 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   onLand.position.x = LAND_W / 2;
   tilt.add(onLand);
   const ground = land();
+  const soil = wedge();
+  soil.mesh.position.x = -LAND_W / 2;                // under the tilt's pivot, not tipped itself
+  body.add(soil.mesh);
   const river = water();
   const dots = flowDots([0.38, 0.1, -0.2, -0.5, -0.8, -1.0].map((x) => [x, TOP + WATER_UP + 0.01, riverZ(x)]), { count: 6, color: '#e6f6ff', size: 0.028, speed: 0.5 });
   dots.group.name = 'FlowDots';
@@ -231,6 +257,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       const target = (notch / TILTS) * MAX_TILT;
       angle = calm ? target : approach(angle, target, dt, 4);
       tilt.rotation.z = angle;
+      soil.set(angle);
       const steep = angle / MAX_TILT;                // 0 flat … 1 the steepest
       if (steep > 0.01) front = calm ? 1 : Math.min(1, front + FLOW_RATE * steep * dt);
       if (front >= 1 && !done && steep > 0.01) {

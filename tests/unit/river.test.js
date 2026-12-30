@@ -225,6 +225,23 @@ describe('river toy', () => {
     }
   });
 
+  it('fills the gap under the tipped land with a soil wedge, and has none while the land is flat', () => {
+    const { river, part } = make({ reduceMotion: () => true });
+    river.update(0.016, 0);
+    expect(part('Wedge').visible).toBe(false);
+    for (let i = 0; i < TILTS; i++) river.press();
+    river.update(0.016, 0.016);
+    const wedge = part('Wedge');
+    expect(wedge.visible).toBe(true);
+    river.model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(wedge);
+    const land = new THREE.Box3().setFromObject(part('Land'));
+    expect(box.min.y).toBeCloseTo(0, 5);
+    expect(box.max.y).toBeGreaterThan(0.95 * 2.2 * Math.sin(MAX_TILT));   // up under the raised end
+    expect(box.max.y).toBeLessThan(land.max.y);
+    expect(box.max.x).toBeLessThanOrEqual(land.max.x + 1e-6);
+  });
+
   it('is loaded as its own module', async () => {
     expect(typeof (await loadThing('river')).createThing).toBe('function');
   });
