@@ -30,6 +30,16 @@ describe('createOla', () => {
     expect(ola.getObjectByName('WingR')).toBeTruthy();
   });
 
+  it('keeps the beak and goggles in front of the face', () => {
+    const ola = createOla();
+    ola.updateMatrixWorld(true);
+    const rig = ola.getObjectByName('OlaRig');
+    const body = rig.children[0].children[0];            // the core's first child is the feather body
+    const bodyFront = new THREE.Box3().setFromObject(body).max.z;
+    const kitFront = new THREE.Box3().setFromObject(rig.getObjectByName('Kit')).max.z;
+    expect(kitFront).toBeGreaterThan(bodyFront);
+  });
+
   it('has the four approved poses', () => {
     expect(OLA_POSES).toEqual(['idle', 'wave', 'fly', 'rest']);
   });

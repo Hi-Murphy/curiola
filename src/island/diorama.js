@@ -170,7 +170,7 @@ export function buildDiorama(layout, waterways, { rand, avoid = [] }) {
     slab('Rock', TILE, 1.3, 0.35, '#9c8a78', -1.6),
     slab('Soil', TILE + 0.02, 0.55, 0.3, '#b89574', -0.95),
   )), { paint: true }), 'Ground');
-  ground.children[0].receiveShadow = true;
+  ground.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   group.add(
     ground,
     slab('Sea', TILE + 0.04, 0.42, 0.2, '#7ccbe2', SEA_Y - 0.21, { roughness: 0.25, transparent: true, opacity: 0.94 }),

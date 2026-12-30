@@ -165,6 +165,7 @@ function mergeKit(kit) {
     o.material = new THREE.MeshStandardMaterial({ color: glows ? o.material.emissive : o.material.color, ...(shiny ? SHINY : MATTE) });
   });
   const merged = mergeByMaterial(soften(kit), { shadows: true, paint: true });
+  kit.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });   // the merge made its own copy
   merged.name = 'Kit';
   return merged;
 }
