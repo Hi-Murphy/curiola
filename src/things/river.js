@@ -16,8 +16,10 @@ const TOP = 0.2;                                     // the land's top above the
 const DEPTH = 0.16;                                  // the valley's depth once it is carved
 const HALF_W = 0.26;                                 // half the valley's width
 const SPRING_X = 0.85;
+const POOL_R = 0.16;                                 // the spring pool's radius
 const SEA_W = 0.45;
-const WATER_UP = 0.025;                              // the water sits a little above the valley floor
+const SEA_H = 0.05;                                  // the sea's top: below the carved river's mouth, so the river runs down into it
+const WATER_UP = 0.04;                               // the water sits above the valley floor, by more than the grid's triangles stray from it
 const FULL = 1 - 1e-9;
 
 /** Where the river runs across the land (its z for an x), winding a little. Land coordinates. */
@@ -27,7 +29,7 @@ export const riverZ = (x) => 0.2 * Math.sin(2.4 * x + 0.6);
 function valley(x, z) {
   const d = Math.abs(z - riverZ(x));
   const across = d < HALF_W ? 0.5 * (1 + Math.cos((Math.PI * d) / HALF_W)) : 0;
-  const along = Math.min(1, Math.max(0, (SPRING_X - x) / 0.3));
+  const along = Math.min(1, Math.max(0, (SPRING_X - POOL_R - x) / 0.3));   // the valley starts below the spring pool, not under it
   return across * along;
 }
 
@@ -91,8 +93,8 @@ function spring() {
   const g = new THREE.Group();
   g.name = 'Spring';
   const z = riverZ(SPRING_X);
-  const pool = put(new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), mat('#7ec8f0', { roughness: 0.3 })), SPRING_X, TOP + 0.012, z);
-  pool.rotation.x = -Math.PI / 2;
+  const rim = WATER_UP + 0.01;                       // the pool's top is level with the water that runs from it
+  const pool = put(new THREE.Mesh(new THREE.CylinderGeometry(POOL_R, POOL_R, rim, 16), mat('#7ec8f0', { roughness: 0.3 })), SPRING_X, TOP + WATER_UP - rim / 2, z);
   g.add(pool);
   const stone = mat('#a7a29c');
   for (const [dx, dz] of [[0.18, -0.08], [0.1, 0.16], [0.2, 0.08]]) {
@@ -134,13 +136,16 @@ function cutAway() {
   hill.name = 'Hill';
   hill.position.z = -2.4;                            // its front is the cut face, at z = 0
   g.add(hill);
+  const end = put(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.8, 2.4), mat('#c9a58e')), 2.11, GROUND + 0.4, -1.2);   // the hill's far end is soil too: extruded sides are all grass
+  end.name = 'HillEnd';
+  g.add(end);
   g.add(put(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 2.4), mat('#7ccbe2', { roughness: 0.3 })), -1.025, GROUND + 0.025, -1.2));   // the sea
   g.add(put(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.03, 2.4), mat('#f1dcae')), -1.75, GROUND + 0.015, -1.2));                          // a beach for Ola
   for (let i = 1; i < RIVER_LINE.length; i++) {
     const [a, b] = [RIVER_LINE[i - 1], RIVER_LINE[i]];
     g.add(strip([a[0], GROUND + a[1]], [b[0], GROUND + b[1]], 0.07, '#6fb8e8'));
   }
-  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), mat('#7ec8f0')), 1.55, GROUND + 0.94, -0.12));   // the spring on the hilltop
+  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.1, 12), mat('#7ec8f0')), 1.6, GROUND + 0.91, -0.12));    // the spring on the hilltop, sunk into the slope
   const flow = flowDots(RIVER_LINE.map(([x, h]) => [x, GROUND + h, 0.02]), { count: 6, color: '#e6f6ff', size: 0.035, speed: 0.35 });
   flow.group.name = 'WaterDots';
   g.add(flow.group);
@@ -148,7 +153,7 @@ function cutAway() {
   return {
     group: g,
     flow,
-    steps: [new THREE.Vector3(1.55, GROUND + 1.15, 0.05), new THREE.Vector3(0.55, GROUND + 0.5, 0.05), new THREE.Vector3(-1.0, GROUND + 0.15, 0.05)],
+    steps: [new THREE.Vector3(1.6, GROUND + 1.15, 0.05), new THREE.Vector3(0.55, GROUND + 0.5, 0.05), new THREE.Vector3(-1.0, GROUND + 0.15, 0.05)],
     olaSpot: new THREE.Vector3(-1.75, GROUND + 0.03, -0.6),     // on the beach, past the sea
   };
 }
@@ -172,23 +177,24 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   tilt.add(onLand);
   const ground = land();
   const river = water();
-  const dots = flowDots([0.5, 0.2, -0.1, -0.4, -0.7, -1.0].map((x) => [x, TOP + WATER_UP + 0.01, riverZ(x)]), { count: 6, color: '#e6f6ff', size: 0.028, speed: 0.5 });
+  const dots = flowDots([0.38, 0.1, -0.2, -0.5, -0.8, -1.0].map((x) => [x, TOP + WATER_UP + 0.01, riverZ(x)]), { count: 6, color: '#e6f6ff', size: 0.028, speed: 0.5 });
   dots.group.name = 'FlowDots';
   dots.group.visible = false;
   onLand.add(ground.mesh, river.mesh, dots.group, spring(), put(bridge(), 0, TOP - 0.06, riverZ(0)));
-  const sea = put(new THREE.Mesh(new THREE.BoxGeometry(SEA_W, 0.1, LAND_D), mat('#7ccbe2', { roughness: 0.3 })), -LAND_W / 2 - SEA_W / 2, 0.05, 0);
+  const sea = put(new THREE.Mesh(new THREE.BoxGeometry(SEA_W, SEA_H, LAND_D), mat('#7ccbe2', { roughness: 0.3 })), -LAND_W / 2 - SEA_W / 2, SEA_H / 2, 0);
   sea.name = 'Sea';
   const splash = createBurst({ name: 'Splash', count: 20, colors: ['#ffffff', '#bfe6ff', '#7ec8f0'], size: 0.035, rise: 1.2, spread: 0.5, gravity: 4, seconds: 1, rand });
   body.add(sea, splash.mesh);
   soften(model);
   castShadows(model);
   const cut = cutAway();
-  const SPLASH_AT = new THREE.Vector3(-LAND_W / 2 - SEA_W / 2, 0.12, riverZ(-LAND_W / 2));
+  const SPLASH_AT = new THREE.Vector3(-LAND_W / 2 - SEA_W / 2, SEA_H + 0.02, riverZ(-LAND_W / 2));
   let notch = 0;          // Tilt! presses so far, up to TILTS
   let angle = 0;          // how far the land is tipped now; it eases toward the notch
   let front = 0;          // 0..1: how far the water has run from the spring toward the sea
   let carve = 0;          // 0..1: how deep the valley is
   let carved = -1;        // the depth the land's grid shows
+  let shownFront = -1;    // how far the water ribbon shows
   let flowTime = 0;       // the water dots' clock: faster when steeper
   let done = false;
   let rest = 0;           // seconds left of the rest after the valley was carved
@@ -204,6 +210,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     notch = 0;
     front = 0;
     carve = 0;
+    angle = 0;                                       // flat land, so the valley does not snap flat while the land is still tipped
   }
 
   return {
@@ -233,11 +240,10 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
           finish();
         }
       }
-      if (carve !== carved) {
-        ground.carve(carve);
-        carved = carve;
-      }
-      river.set(front, carve);
+      if (carve !== carved) ground.carve(carve);
+      if (carve !== carved || front !== shownFront) river.set(front, carve);   // the ribbon is only rebuilt when it changed
+      carved = carve;
+      shownFront = front;
       flowTime += dt * steep;
       dots.group.visible = front >= 1;
       dots.group.position.y = -DEPTH * carve;        // the dots ride on the water as the valley deepens

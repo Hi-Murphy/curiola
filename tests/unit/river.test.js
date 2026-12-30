@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
+import * as THREE from 'three';
 import { createThing, TILTS, MAX_TILT, RIBBON, riverZ } from '../../src/things/river.js';
 import { loadThing } from '../../src/things/index.js';
-import { REST_SECONDS } from '../../src/things/parts.js';
+import { REST_SECONDS, GROUND } from '../../src/things/parts.js';
 
 const make = (opts = {}) => {
   const onDone = vi.fn();
@@ -24,6 +25,41 @@ function riverFloor(river) {
   }
   return y;
 }
+
+/** The land's surface height at (x, z), read off the grid's triangles on top, as the eye sees it. */
+function surfaceAt(river, x, z) {
+  const geometry = river.model.getObjectByName('Land').geometry;
+  const position = geometry.attributes.position;
+  const { start, count } = geometry.groups[2];       // the top face
+  const index = geometry.index;
+  const at = (n) => new THREE.Vector3(position.getX(index.getX(n)), position.getY(index.getX(n)), position.getZ(index.getX(n)));
+  for (let n = start; n < start + count; n += 3) {
+    const [a, b, c] = [at(n), at(n + 1), at(n + 2)];
+    const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+    const u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / det;
+    const v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / det;
+    const w = 1 - u - v;
+    if (u >= -1e-9 && v >= -1e-9 && w >= -1e-9) return u * a.y + v * b.y + w * c.y;
+  }
+  return NaN;
+}
+/** The water ribbon's height along the river at x (its pieces are straight between its points). */
+function waterAt(river, x) {
+  const position = river.model.getObjectByName('Water').geometry.attributes.position;
+  for (let i = 0; i < RIBBON; i++) {
+    const [x0, x1] = [position.getX(i * 2), position.getX(i * 2 + 2)];
+    if (x <= x0 + 1e-9 && x >= x1 - 1e-9) return position.getY(i * 2) + ((position.getY(i * 2 + 2) - position.getY(i * 2)) * (x0 - x)) / (x0 - x1);
+  }
+  return NaN;
+}
+const carvedRiver = (opts = { reduceMotion: () => true }) => {
+  const { river, ...rest } = make(opts);
+  river.press();
+  river.press();
+  river.press();
+  for (let t = 0; t < 10 && !rest.onDone.mock.calls.length; t += 0.05) river.update(0.05, t);
+  return { river, ...rest };
+};
 
 describe('river toy', () => {
   it('is flat land with a spring, a bridge and the sea; no water runs yet', () => {
@@ -94,6 +130,57 @@ describe('river toy', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the water clear above the carved land along the river bed, where the grid’s triangles stray from the true valley', () => {
+    const { river } = carvedRiver();
+    let checked = 0;
+    for (let x = 0.84; x > -1.09; x -= 0.011) {
+      for (const dz of [-0.03, 0, 0.03]) {                // the bed; further out the banks rise above the flat ribbon
+        const land = surfaceAt(river, x, riverZ(x) + dz);
+        expect(land, `land at ${x}`).not.toBeNaN();
+        expect(waterAt(river, x) - land, `clearance at ${x}, ${dz}`).toBeGreaterThanOrEqual(0.01);   // not touching, or it flickers
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(450);
+  });
+
+  it('starts the valley below the spring pool, so the pool sits on level land', () => {
+    const { river, part } = carvedRiver();
+    const x = 0.85;                                  // the pool's middle
+    expect(surfaceAt(river, x, riverZ(x))).toBeCloseTo(0.2);
+    expect(waterAt(river, x)).toBeCloseTo(0.2 + 0.04);
+    const pool = new THREE.Box3().setFromObject(part('Spring').children[0]);
+    expect(pool.max.y).toBeCloseTo(waterAt(river, x));   // the water runs on from the pool without a step
+  });
+
+  it('keeps the sea below the water at the river’s mouth', () => {
+    const { river, part } = carvedRiver();
+    expect(new THREE.Box3().setFromObject(part('Sea')).max.y).toBeLessThan(waterAt(river, -1.1));
+  });
+
+  it('starts over on flat land: the next Tilt! does not begin from the old steepness', () => {
+    const { river, part } = carvedRiver({ reduceMotion: () => false });
+    run(river, REST_SECONDS + 0.1);
+    expect(part('Tilt').rotation.z).toBeCloseTo(MAX_TILT, 1);   // still tipped when the next Tilt! comes
+    river.press();
+    river.update(0.016, 0);
+    expect(part('Tilt').rotation.z).toBeLessThanOrEqual(MAX_TILT / TILTS + 1e-9);
+  });
+
+  it('only rebuilds the water ribbon when the water or the valley changed', () => {
+    const { river, part } = make();
+    const position = part('Water').geometry.attributes.position;
+    river.press();
+    river.update(0.1, 0);
+    const running = position.version;
+    river.update(0.1, 0.1);
+    expect(position.version).toBeGreaterThan(running);   // the water is still running
+    const done = carvedRiver();
+    const settled = done.part('Water').geometry.attributes.position.version;
+    run(done.river, 1);
+    expect(done.part('Water').geometry.attributes.position.version).toBe(settled);   // nothing moves any more
+  });
+
   it('with reduced motion tips at once and the water is there at once', () => {
     const { river, part } = make({ reduceMotion: () => true });
     river.press();
@@ -112,6 +199,18 @@ describe('river toy', () => {
     expect(flow.x).toBeGreaterThan(sea.x);
     expect(olaSpot.x).toBeLessThan(sea.x);           // on the beach past the sea
     expect(olaSpot.z).toBeLessThan(0);
+  });
+
+  it('has a soil end wall on the hill, and a spring pool sunk into the hilltop', () => {
+    const { group, steps } = make().river.inside;
+    const end = new THREE.Box3().setFromObject(group.getObjectByName('HillEnd'));
+    const hill = new THREE.Box3().setFromObject(group.getObjectByName('Hill'));
+    expect(end.min.x).toBeGreaterThanOrEqual(hill.max.x - 1e-6);   // covers the hill's right wall
+    expect(end.max.y).toBeGreaterThanOrEqual(hill.max.y - 0.15);
+    const pool = group.children.find((o) => o.geometry?.type === 'CylinderGeometry' && Math.abs(o.position.x - 1.6) < 1e-6);
+    expect(pool.position.y + 0.05).toBeGreaterThan(GROUND + 0.95);   // its top is above the hilltop (x 1.6, 0.95)
+    expect(pool.position.y - 0.05).toBeLessThan(GROUND + 0.9);       // its foot is under the slope on both sides
+    expect(Math.abs(steps[0].x - pool.position.x)).toBeLessThan(0.1);
   });
 
   it('runs water dots down the river in the cut-away, and holds them still with reduced motion', () => {
