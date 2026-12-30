@@ -70,7 +70,7 @@ describe('renderPage', () => {
     expect(html).toContain('Super hot');
     for (const step of ['Magma', 'The pipe', 'Lava!']) expect(html).toContain(`<b>${step}</b>`);
     expect(html).toContain('Under the ground, melted rock is called…');
-    expect(html).toContain('role="img" aria-label="Volcano"');
+    expect(html).toContain('<img class="fallback-pic" src="/curiola/fallback/volcano.webp" width="800" height="800" loading="lazy" alt="Volcano on its little island, with Ola the owl">');
     expect(html).toContain('href="https://www.usgs.gov/programs/VHP"');
     expect(html).toContain('Next to explore');
     expect(html).toContain('href="/curiola/things/mountain/"');

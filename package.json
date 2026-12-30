@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
-    "check:budget": "node scripts/check-budget.js"
+    "check:budget": "node scripts/check-budget.js",
+    "pictures": "npm run build && node scripts/fallback-pictures.js"
   },
   "dependencies": {
     "three": "^0.188.0"
