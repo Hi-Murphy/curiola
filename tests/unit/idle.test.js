@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import { thingModel } from '../../src/island/models.js';
 import { createIdle } from '../../src/island/idle.js';
@@ -151,5 +152,11 @@ describe('createIdle', () => {
 
   it('leaves things without moving parts alone', () => {
     expect(() => createIdle([thingModel('castle'), thingModel('river')]).update(1)).not.toThrow();
+  });
+
+  it('copes with a mesh that has one material per face group', () => {
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial()]));
+    expect(() => createIdle([group]).update(1)).not.toThrow();
   });
 });

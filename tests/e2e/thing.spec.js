@@ -128,6 +128,16 @@ test('taking the Rock round the cycle earns its sticker', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Break', exact: true })).toBeVisible({ timeout: 60_000 });
 });
 
+test('tilting the River carves a valley and earns its sticker', async ({ page }) => {
+  test.setTimeout(150_000);                      // the water runs on frame time, slow in CI's software WebGL
+  await page.addInitScript(returning);
+  await page.goto('things/river/');
+  const tilt = page.getByRole('button', { name: 'Tilt!' });
+  await expect(tilt).toBeVisible();
+  for (let i = 0; i < 3; i++) await tilt.click();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You carved a valley.', { timeout: 120_000 });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {

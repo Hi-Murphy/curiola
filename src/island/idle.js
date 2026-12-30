@@ -81,16 +81,19 @@ export function createIdle(roots, { rand = Math.random } = {}) {
         parts.push(o);
         built.set(o, { position: o.position.clone(), quaternion: o.quaternion.clone(), scale: o.scale.clone() });
       }
-      if (!o.isMesh || seen.has(o.material)) return;
-      seen.add(o.material);
-      if (o.material.userData.pulse) {
-        pulses.push(o.material);
-        glow.set(o.material, o.material.emissiveIntensity);
-      }
-      if (o.material.userData.shimmer !== undefined) {
-        o.material.emissive.copy(o.material.color);
-        o.material.emissiveIntensity = 0;
-        shimmers.push(o.material);
+      if (!o.isMesh) return;
+      for (const material of [o.material].flat()) {   // a mesh may have one material per face group
+        if (seen.has(material)) continue;
+        seen.add(material);
+        if (material.userData.pulse) {
+          pulses.push(material);
+          glow.set(material, material.emissiveIntensity);
+        }
+        if (material.userData.shimmer !== undefined) {
+          material.emissive.copy(material.color);
+          material.emissiveIntensity = 0;
+          shimmers.push(material);
+        }
       }
     });
   }
