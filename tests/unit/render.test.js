@@ -29,7 +29,7 @@ describe('renderPage', () => {
     expect(html).toContain('<section id="passport" class="passport" aria-label="Explorer passport" hidden></section>');
     expect(html).toContain('<a class="pill search-link" href="/curiola/list/"><span aria-hidden="true">🔍</span> <span class="pill-text">Search</span></a>');
     expect(html).toContain('<button type="button" class="pill search-btn" aria-expanded="false" aria-controls="search" hidden>');
-    expect(html).toContain('<section id="search" class="search-panel" aria-label="Search" hidden></section>');
+    expect(html).toContain('<div id="search" class="search-panel" hidden></div>');
   });
 
   it('marks the page as WebGL-capable before the stylesheet loads, so the layout does not jump', () => {
