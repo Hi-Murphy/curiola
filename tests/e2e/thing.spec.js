@@ -138,6 +138,16 @@ test('tilting the River carves a valley and earns its sticker', async ({ page })
   await expect(page.locator('.sticker')).toContainText('New sticker! You carved a valley.', { timeout: 120_000 });
 });
 
+test('puffing the Cloud makes it rain and earns its sticker', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/cloud/');
+  const puff = page.getByRole('button', { name: 'Puff!' });
+  await expect(puff).toBeVisible();
+  for (let i = 0; i < 6; i++) await puff.click();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You made it rain.', { timeout: 45_000 });
+  await expect(page.locator('.bubble')).toHaveText('Plip, plop! Rain! 🌧️');
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {
