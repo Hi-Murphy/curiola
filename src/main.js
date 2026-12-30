@@ -232,8 +232,9 @@ async function boot() {
       thingPage.frame();
       if (!view.anchors || !stage) return;
       const points = view.anchors(stage.size());
-      labels.place(points);
       bubble.place(points.find((p) => p.id === 'ola'));
+      const bubbleBox = bubble.rect();
+      labels.place(points, { avoid: bubbleBox ? [bubbleBox] : [] });
       if (view.altitude) altitude.set(view.altitude);
       if (view.heading !== undefined) rotate.setHeading(view.heading);
     });

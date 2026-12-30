@@ -6,6 +6,16 @@ import { createPassport, passportSummary } from '../../src/ui/passport.js';
 import { createProgress } from '../../src/state/progress.js';
 
 describe('createBubble', () => {
+  it('tells where it is above Ola, and nothing when hidden or docked', () => {
+    const bubble = createBubble(document.createElement('div'));
+    bubble.place({ x: 120, y: 80, visible: true });
+    expect(bubble.rect()).toBeNull();                      // hidden
+    bubble.say('Hi!');
+    expect(bubble.rect()).toEqual({ left: 120, top: 70, right: 120, bottom: 70 });   // jsdom has no sizes
+    bubble.place(null);
+    expect(bubble.rect()).toBeNull();                      // docked
+  });
+
   it('says something politely, then hides after a while', () => {
     vi.useFakeTimers();
     const container = document.createElement('div');

@@ -19,6 +19,12 @@ describe('deoverlap', () => {
     const sorted = [...tops].sort((a, b) => a - b);
     for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(44);
   });
+
+  it('pushes labels up out of fixed boxes (Ola’s bubble)', () => {
+    const bubble = { left: 60, top: 60, right: 140, bottom: 100 };
+    expect(deoverlap([{ x: 100, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([-44]);
+    expect(deoverlap([{ x: 300, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([0]);
+  });
 });
 
 describe('createLabels', () => {
