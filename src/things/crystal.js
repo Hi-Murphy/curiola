@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { restingSize } from '../island/models.js';
 import { soften } from '../core/soften.js';
-import { mat, put, cutBlock, flowDots, createBurst, approach, pop, castShadows, GROUND, OLA_ON_BLOCK } from './parts.js';
+import { mat, put, cutBlock, flowDots, createBurst, approach, pop, castShadows, GROUND, OLA_ON_BLOCK, REST_SECONDS } from './parts.js';
 
 export const STEPS = 6;
 export const DROP_SECONDS = 0.45;
 export const SEED = 0.3;            // the main point's height before any water, as a share of its full height
 const DISH_TOP = 0.1;
-const DROP_FROM = 2.0;
+const DROP_FROM = 1.6;               // high enough to fall from, still inside the view
 const DROP_AT = new THREE.Vector3(0.38, 0, 0.25);    // where drops fall into the dish, clear of the points
 const POP_SECONDS = 0.4;
 const GLOW = 0.35;                  // the glass's usual glow; it flares when the crystal is done
@@ -60,16 +60,17 @@ function cutAway() {
   small.scale.setScalar(0.45);
   g.add(small);
   const wood = mat('#5b4a44');
-  g.add(put(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 8, 28), wood), -0.75, GROUND + 0.35, -0.05));
-  const handle = put(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 8), wood), -0.42, GROUND + 0.02, -0.05);
+  g.add(put(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 8, 28), wood), -0.75, GROUND + 0.45, -0.05));
+  const handle = put(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 8), wood), -0.42, GROUND + 0.12, -0.05);   // its low end just touches the grass
   handle.rotation.z = Math.PI / 4;
   g.add(handle);
   // the lattice: two kinds of piece, side by side in every direction, joined by sticks
   const ball = new THREE.SphereGeometry(0.09, 10, 8);
   const kinds = [mat('#9b7bff'), mat('#f4f0ff')];
   const stick = mat('#d8d2ee');
+  const sticks = new THREE.CylinderGeometry(0.02, 0.02, SPACING, 6);   // every stick joins neighbours one SPACING apart
   const rod = (from, to) => {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, SPACING, 6), stick);
+    const mesh = new THREE.Mesh(sticks, stick);
     mesh.position.copy(from).add(to).multiplyScalar(0.5);
     mesh.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize());
     return mesh;
@@ -94,7 +95,7 @@ function cutAway() {
   return {
     group: g,
     joining,
-    steps: [spot(0, 0, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 1, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 3, 1)],
+    steps: [spot(0, 0, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 1, 2).add(new THREE.Vector3(0, 0, 0.1)), spot(1, 3, 1).add(new THREE.Vector3(-0.25, 0.1, 0))],   // beside the joining piece's landing spot, not on it
     olaSpot: OLA_ON_BLOCK.clone(),
   };
 }
@@ -119,8 +120,12 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   const size = restingSize(model);                  // fully grown, every point out
   main.scale.set(0.7 + 0.3 * SEED, SEED, 0.7 + 0.3 * SEED);
   for (const side of sides) side.visible = false;
+  const dropShape = new THREE.SphereGeometry(0.06, 10, 8);      // the six drops share one shape and one material
+  const dropWater = mat('#9fd3f0', { roughness: 0.2 });
   const drops = Array.from({ length: STEPS }, () => {
-    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mat('#9fd3f0', { roughness: 0.2 }));
+    const drop = new THREE.Mesh(dropShape, dropWater);
+    soften(drop);                                   // the same colour pass and shadows as the rest of the model
+    castShadows(drop);
     drop.name = 'Drop';
     drop.scale.set(1, 1.4, 1);
     drop.visible = false;
@@ -133,6 +138,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   const cut = cutAway();
   let grown = 0;
   let shownMain = SEED;
+  let rest = 0;                                     // seconds left of the rest after the crystal was done
   let flare = 0;                                    // 1 → 0 after the crystal is done
   const sideT = sides.map(() => null);              // seconds since each side point joined
 
@@ -142,6 +148,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     if (grown >= 2) sideT[grown - 2] = 0;           // from the second drop on, a new face joins
     if (grown === STEPS) {
       flare = 1;
+      rest = REST_SECONDS;
       sparkle.start(new THREE.Vector3(0, 1.1, 0), { calm: reduceMotion() });
       onDone();
     }
@@ -159,6 +166,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     get meter() { return grown / STEPS; },
     /** Add a drop. False while the last drops it needs are still falling. */
     press() {
+      if (rest > 0) return false;                   // a quick extra drop right after the cheer does not wipe the crystal
       if (grown >= STEPS) startOver();
       if (grown + falling() >= STEPS) return false;
       if (reduceMotion()) {
@@ -172,6 +180,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       return true;
     },
     update(dt, time) {
+      rest = Math.max(0, rest - dt);
       for (const drop of drops) {
         if (drop.userData.t === null) continue;
         drop.userData.t += dt;

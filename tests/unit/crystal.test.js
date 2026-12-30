@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createThing, STEPS, DROP_SECONDS, SIDES, SEED } from '../../src/things/crystal.js';
 import { loadThing } from '../../src/things/index.js';
+import { REST_SECONDS } from '../../src/things/parts.js';
 
 const make = (opts = {}) => {
   const onDone = vi.fn();
@@ -62,11 +63,40 @@ describe('crystal toy', () => {
     const { crystal, get } = make();
     for (let i = 0; i < STEPS; i++) crystal.press();
     land(crystal);
+    run(crystal, REST_SECONDS);
     crystal.press();
     expect(crystal.meter).toBe(0);
     expect(get('Point:1').visible).toBe(false);
     land(crystal);
     expect(crystal.meter).toBeCloseTo(1 / STEPS);
+  });
+
+  it('ignores a drop in the short rest after it is grown, and starts over after it', () => {
+    const { crystal } = make();
+    for (let i = 0; i < STEPS; i++) crystal.press();
+    land(crystal);
+    expect(crystal.press()).toBe(false);
+    expect(crystal.meter).toBe(1);
+    run(crystal, REST_SECONDS);
+    expect(crystal.press()).toBe(true);
+    expect(crystal.meter).toBe(0);
+  });
+
+  it('gives all six drops one shared shape and one softened material that casts shadows', () => {
+    const { crystal } = make();
+    const drops = crystal.model.children.filter((c) => c.name === 'Drop');
+    expect(drops).toHaveLength(STEPS);
+    expect(new Set(drops.map((d) => d.geometry)).size).toBe(1);
+    expect(new Set(drops.map((d) => d.material)).size).toBe(1);
+    expect(drops.every((d) => d.castShadow)).toBe(true);
+    expect(drops[0].material.color.getHexString()).not.toBe('9fd3f0');   // the palette pass ran
+  });
+
+  it('shares one stick shape across the whole lattice', () => {
+    const { crystal } = make();
+    const shapes = new Set();
+    crystal.inside.group.traverse((o) => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.02) shapes.add(o.geometry); });
+    expect(shapes.size).toBe(1);
   });
 
   it('with reduced motion grows at once, without a falling drop', () => {
