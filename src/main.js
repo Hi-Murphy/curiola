@@ -113,6 +113,10 @@ async function boot() {
   }
 
   async function travelHops(hops, target, run) {
+    if (!router) {                           // still starting up (the 3D code is loading): just open the page
+      location.assign(hrefFor(target, base));
+      return;
+    }
     for (const [i, hop] of hops.entries()) {
       const last = i === hops.length - 1;   // Ola keeps quiet at the stops, and says hello at the end
       const arrived = await router.navigate(hrefFor(hop, base), { quiet: !last, fallback: hrefFor(target, base) });

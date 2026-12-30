@@ -24,7 +24,7 @@ export function createBubble(container, { setTimer = setTimeout, clearTimer = cl
     rect() {
       if (!spot || el.classList.contains('is-hidden') || el.classList.contains('docked')) return null;
       const left = spot.x - el.offsetWidth * 0.22;
-      const bottom = spot.y - 2;   // 10px above her head, less the 7px tail (and a pixel of air)
+      const bottom = spot.y - 2;   // 10px above Ola's head, less the 7px tail (and a pixel of air)
       return { left, top: bottom - el.offsetHeight, right: left + el.offsetWidth, bottom };
     },
     /** Sit above a screen point (Ola's head), or dock in the corner without one. */
