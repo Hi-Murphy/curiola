@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { restingSize } from '../island/models.js';
 import { soften } from '../core/soften.js';
-import { mat, put, cutBlock, flat, createBurst, approach, castShadows, GROUND, OLA_ON_BLOCK } from './parts.js';
+import { mat, put, cutBlock, flat, createBurst, approach, castShadows, GROUND, OLA_ON_BLOCK, REST_SECONDS } from './parts.js';
 
 export const HOLD_RATE = 0.36;      // push per second while held: about 3 s from a hill to a snowy peak
 export const NUDGE = 0.04;          // push from each new hold
@@ -65,7 +65,7 @@ function cutAway() {
   const g = new THREE.Group();
   g.name = 'MountainInside';
   g.add(cutBlock());
-  const back = (r, h, color, y) => put(new THREE.Mesh(new THREE.ConeGeometry(r, h, 6, 1, false, Math.PI / 2, Math.PI), mat(color)), 0, GROUND + y, 0);
+  const back = (r, h, color, y) => put(new THREE.Mesh(new THREE.ConeGeometry(r, h, 3, 1, false, Math.PI / 2, Math.PI), mat(color)), 0, GROUND + y, 0);
   g.add(back(0.99, PEAK_Y, '#8593a3', PEAK_Y / 2), back(0.38, 0.68, '#f6f3ee', 1.48));
   [[0, 0.45, '#a8755d'], [0.45, 0.9, '#c9a58e'], [0.9, 1.25, '#8f6a55'], [1.25, PEAK_Y - 0.01, '#f6f3ee']]
     .forEach(([a, b, color]) => g.add(slopeBand(a, b, color)));
@@ -89,9 +89,10 @@ function cutAway() {
 /**
  * @param onDone called each time the mountain reaches the top (the page awards the sticker the first time)
  * @param onHint called when the child taps Push! instead of holding it
+ * @param now a clock in milliseconds: a hold is timed with it, not with frame time, so slow frames can't turn a hold into a tap
  * @param reduceMotion the mountain follows the push at once, and fewer flakes fall, when true
  */
-export function createThing({ rand = Math.random, reduceMotion = () => false, onDone = () => {}, onHint = () => {} } = {}) {
+export function createThing({ rand = Math.random, reduceMotion = () => false, now = () => performance.now(), onDone = () => {}, onHint = () => {} } = {}) {
   const model = new THREE.Group();
   model.name = 'Thing:mountain';
   const mountain = peaks();
@@ -99,7 +100,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   const size = restingSize(model);              // its full height, before the plates and the squeeze
   const plates = [plate(1), plate(-1)];
   model.add(...plates);
-  const snowfall = createBurst({ name: 'Snowfall', count: 30, colors: ['#ffffff', '#eef4ff'], size: 0.04, rise: 0.9, spread: 0.7, gravity: 0.9, seconds: 2, rand });
+  const snowfall = createBurst({ name: 'Snowfall', count: 30, colors: ['#ffffff', '#eef4ff'], size: 0.04, rise: 0.25, spread: 0.7, gravity: 0.5, seconds: 2, rand });
   model.add(snowfall.mesh);
   soften(model);
   castShadows(model);
@@ -107,12 +108,14 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   let push = 0;           // 0..1: how far the child has pushed
   let shown = 0;          // what the mountain shows; it follows push
   let holding = false;
-  let held = 0;           // seconds of the current hold
+  let heldFrom = 0;       // the clock when the current hold started
   let shortHolds = 0;
   let done = false;
+  let rest = 0;           // seconds left of the rest after the snow came
 
   function finish() {
     done = true;
+    rest = REST_SECONDS;
     snowfall.start(new THREE.Vector3(0, PEAK_Y + 0.1, 0), { calm: reduceMotion() });
     onDone();
   }
@@ -145,13 +148,14 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     get meter() { return push; },
     hold(on) {
       if (on && !holding) {
+        if (rest > 0) return;       // a quick extra push right after the snow does not start over
         holding = true;
-        held = 0;
+        heldFrom = now();
         if (done) startOver();
         add(NUDGE);
       } else if (!on && holding) {
         holding = false;
-        shortHolds = held < SHORT_HOLD && !done ? shortHolds + 1 : 0;
+        shortHolds = now() - heldFrom < SHORT_HOLD * 1000 && !done ? shortHolds + 1 : 0;
         if (shortHolds >= HINT_TAPS) {
           shortHolds = 0;
           onHint();
@@ -159,13 +163,14 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       }
     },
     press() {
+      if (rest > 0) return false;
       if (done) startOver();
       add(TAP);
       return true;
     },
     update(dt, time) {
+      rest = Math.max(0, rest - dt);
       if (holding) {
-        held += dt;
         add(HOLD_RATE * dt);
       }
       shown = reduceMotion() ? push : approach(shown, push, dt, 10);

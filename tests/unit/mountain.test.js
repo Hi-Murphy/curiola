@@ -1,11 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createThing, HOLD_RATE, NUDGE, TAP, LOW, HINT_TAPS } from '../../src/things/mountain.js';
 import { loadThing } from '../../src/things/index.js';
+import { REST_SECONDS } from '../../src/things/parts.js';
+
+let clock = 0;                      // milliseconds, moved by run() and by hand: a hold is timed with it
 
 const make = (opts = {}) => {
+  clock = 0;
   const onDone = vi.fn();
   const onHint = vi.fn();
-  const mountain = createThing({ rand: () => 0.5, reduceMotion: () => false, onDone, onHint, ...opts });
+  const mountain = createThing({ rand: () => 0.5, reduceMotion: () => false, now: () => clock, onDone, onHint, ...opts });
   const { model } = mountain;
   return {
     mountain, onDone, onHint,
@@ -15,7 +19,7 @@ const make = (opts = {}) => {
     flakes: model.getObjectByName('Snowfall'),
   };
 };
-const run = (toy, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) toy.update(dt, t); };
+const run = (toy, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) { clock += dt * 1000; toy.update(dt, t); } };
 
 describe('mountain toy', () => {
   it('starts as a low hill between two plates of land, with no snow', () => {
@@ -61,8 +65,28 @@ describe('mountain toy', () => {
     const { mountain, onDone } = make();
     mountain.press();
     expect(mountain.meter).toBeCloseTo(TAP);
+    for (let i = 1; i < Math.ceil(1 / TAP) - 1; i++) mountain.press();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(mountain.meter).toBeLessThan(1);
+    mountain.press();                           // the last one that is needed
+    expect(mountain.meter).toBe(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a push in the short rest after the snow, and starts over after it', () => {
+    const { mountain, onDone } = make();
     for (let i = 0; i < Math.ceil(1 / TAP); i++) mountain.press();
     expect(onDone).toHaveBeenCalledTimes(1);
+    expect(mountain.press()).toBe(false);
+    mountain.hold(true);
+    run(mountain, 0.2);
+    mountain.hold(false);
+    expect(mountain.meter).toBe(1);             // still full: nothing started over
+    run(mountain, REST_SECONDS);
+    expect(mountain.press()).toBe(true);
+    expect(mountain.meter).toBeCloseTo(TAP);
+    mountain.hold(true);
+    expect(mountain.meter).toBeCloseTo(TAP + NUDGE);
   });
 
   it('after the snow, the next push starts again from flat land', () => {
@@ -70,6 +94,7 @@ describe('mountain toy', () => {
     mountain.hold(true);
     run(mountain, 3.2);
     mountain.hold(false);
+    run(mountain, REST_SECONDS);
     mountain.hold(true);
     expect(mountain.meter).toBeCloseTo(NUDGE);
     mountain.hold(false);
@@ -92,6 +117,17 @@ describe('mountain toy', () => {
     expect(onHint).not.toHaveBeenCalled();     // the long hold started the count again
     for (let i = 0; i < HINT_TAPS - 1; i++) tap();
     expect(onHint).toHaveBeenCalledTimes(1);
+  });
+
+  it('times a hold with the clock, so slow frames do not turn a real hold into a tap', () => {
+    const { mountain, onHint } = make();
+    for (let i = 0; i < HINT_TAPS + 1; i++) {
+      mountain.hold(true);
+      clock += 1000;                           // a whole second goes by, but the page only drew one tiny frame
+      mountain.update(0.016, 0);
+      mountain.hold(false);
+    }
+    expect(onHint).not.toHaveBeenCalled();
   });
 
   it('with reduced motion the mountain follows the push at once, and fewer flakes fall', () => {

@@ -83,14 +83,14 @@ test('Back to Nature zooms out to the island', async ({ page }) => {
 });
 
 test('holding Push! raises the Mountain and earns its sticker', async ({ page }) => {
-  test.setTimeout(90_000);                       // the hold runs on frame time, slow in CI's software WebGL
+  test.setTimeout(150_000);                      // the hold runs on frame time, slow in CI's software WebGL
   await page.addInitScript(returning);
   await page.goto('things/mountain/');
   const push = page.getByRole('button', { name: 'Push!' });
   await expect(push).toBeVisible();
   await push.hover();
   await page.mouse.down();
-  await expect(page.locator('.sticker')).toContainText('New sticker! You pushed up a mountain.', { timeout: 60_000 });
+  await expect(page.locator('.sticker')).toContainText('New sticker! You pushed up a mountain.', { timeout: 120_000 });
   await page.mouse.up();
   await expect.poll(() => saved(page, 'stickers')).toContain('mountain');
 });
