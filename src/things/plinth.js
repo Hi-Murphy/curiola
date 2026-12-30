@@ -32,7 +32,7 @@ function layer(name, base, depth, top, side, y) {
   });
   geo.rotateX(-Math.PI / 2);
   geo.scale(SHRINK, 1, SHRINK);
-  const mesh = new THREE.Mesh(geo, [top, side]);
+  const mesh = new THREE.Mesh(geo, top === side ? top : [top, side]);
   mesh.position.y = y;
   mesh.name = name;
   return mesh;
@@ -92,4 +92,23 @@ export function buildPlinth({ land = true, bank = null } = {}) {
     o.receiveShadow = true;
   });
   return plinth;
+}
+
+// Water a thing needs but only its toy brings: a stream under the River's bridge, a pond under the Cloud.
+// Sizes are [across, along] in world units; the stream is as wide as the bridge (which is scaled to fit).
+const PONDS = { river: (scale) => [0.42 * scale, 1.4], cloud: (scale) => [Math.min(0.6 * scale, 1.4), Math.min(0.6 * scale, 1.4)] };
+
+/** Water for a thing with no toy (the fallback pictures), or null. `scale` is the model's fit scale. */
+export function scenery(slug, scale) {
+  const size = PONDS[slug]?.(scale);
+  if (!size) return null;
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), mat('#6cc0e4', { roughness: 0.2 }));   // the island river's blue
+  pond.rotation.x = -Math.PI / 2;
+  pond.scale.set(size[0], size[1], 1);
+  pond.position.y = 0.012;
+  pond.receiveShadow = true;
+  const group = new THREE.Group();
+  group.name = 'Scenery';
+  group.add(pond);
+  return soften(group);
 }

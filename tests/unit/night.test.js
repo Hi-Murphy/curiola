@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { glowTexture, glowSprite, createLantern, createNight } from '../../src/island/night.js';
 import { createFeather } from '../../src/island/feather.js';
+import { drawCalls } from '../../src/core/draw-calls.js';
 import { seeded } from '../../src/core/random.js';
 
 describe('glow', () => {
@@ -61,6 +62,10 @@ describe('createNight', () => {
 });
 
 describe('createFeather', () => {
+  it('draws a feather in two calls: the gold vane with its quill, and the glow', () => {
+    expect(drawCalls(createFeather())).toBe(2);
+  });
+
   it('builds a small golden feather that glows', () => {
     const feather = createFeather();
     const box = new THREE.Box3();

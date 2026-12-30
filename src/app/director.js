@@ -106,7 +106,7 @@ export function createDirector({
   }
 
   async function dive(to, swap, stale) {
-    const loading = build(to);
+    const loading = build(to, { start: { dive: true } });
     await play(current.view.dive(to.section), 'dive');
     if (stale()) return discard(await loading);
     await setCover(true);

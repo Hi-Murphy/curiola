@@ -19,6 +19,12 @@ describe('deoverlap', () => {
     const sorted = [...tops].sort((a, b) => a - b);
     for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(44);
   });
+
+  it('pushes labels up out of fixed boxes (Ola’s bubble)', () => {
+    const bubble = { left: 60, top: 60, right: 140, bottom: 100 };
+    expect(deoverlap([{ x: 100, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([-44]);
+    expect(deoverlap([{ x: 300, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([0]);
+  });
 });
 
 describe('createLabels', () => {
@@ -129,6 +135,18 @@ describe('createLabels', () => {
     labels.place([{ id: 'nature', x: 200, y: 150, visible: true }, { id: 'animals', x: 400, y: 150, visible: true }]);
     expect(tag('nature').style.transform).toBe('translate(150px, 122px)');
     expect(tag('animals').style.transform).toBe('translate(196px, 98px)');
+  });
+
+  it('checks a label where it is drawn, 8px above its anchor, against the bubble', () => {
+    Object.defineProperty(labels.element, 'clientWidth', { value: 400 });
+    Object.defineProperty(tag('nature'), 'offsetWidth', { value: 100 });
+    Object.defineProperty(tag('nature'), 'offsetHeight', { value: 20 });
+    const point = [{ id: 'nature', x: 200, y: 150, visible: true }];
+    // drawn box: top 122, bottom 142. A bubble ending at 118 is 4px clear (the gap), so it stays; at 119 it is pushed up.
+    labels.place(point, { avoid: [{ left: 150, top: 90, right: 250, bottom: 118 }] });
+    expect(tag('nature').style.transform).toBe('translate(150px, 122px)');
+    labels.place(point, { avoid: [{ left: 150, top: 90, right: 250, bottom: 119 }] });
+    expect(tag('nature').style.transform).toBe('translate(150px, 66px)');
   });
 
   it('keeps labels inside the stage at the top too', () => {

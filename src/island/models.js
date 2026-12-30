@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { SEA_Y } from './shape.js';
 import { mergeByMaterial } from '../core/merge.js';
-import { soften } from '../core/soften.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { soften, softenColor } from '../core/soften.js';
 import { tag } from './looks.js';
+import { shimmerBands } from './idle.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });
 const put = (mesh, x, y, z) => {
@@ -100,12 +102,22 @@ function mountain() {
   return g;
 }
 
+const BANDS = ['#e98a7e', '#f2b36b', '#f3d77a', '#8fcf8f', '#86b6e8', '#b39ce6'];
+
+/** Six bands in one mesh: each band's colour (softened here: soften() only sees the white material) and number. */
 function rainbow() {
   const g = new THREE.Group();
-  ['#e98a7e', '#f2b36b', '#f3d77a', '#8fcf8f', '#86b6e8', '#b39ce6'].forEach((color, i) => {
-    const band = tag(mat(color, { roughness: 0.6 }), { shimmer: i });
-    g.add(put(new THREE.Mesh(new THREE.TorusGeometry(1.2 - i * 0.12, 0.06, 6, 28, Math.PI), band), 0, 0.06, 0));
+  const bands = BANDS.map((color, i) => {
+    const geo = new THREE.TorusGeometry(1.2 - i * 0.12, 0.06, 6, 28, Math.PI).toNonIndexed();
+    geo.deleteAttribute('uv');
+    const c = softenColor(new THREE.Color(color));
+    const count = geo.getAttribute('position').count;
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => [c.r, c.g, c.b]).flat(), 3));
+    geo.setAttribute('band', new THREE.Float32BufferAttribute(new Array(count).fill(i), 1));
+    return geo;
   });
+  const material = shimmerBands(mat('#ffffff', { roughness: 0.6, vertexColors: true }));
+  g.add(put(new THREE.Mesh(mergeGeometries(bands), material), 0, 0.06, 0));
   return g;
 }
 
@@ -159,7 +171,7 @@ function rock() {
     wing.rotation.x = -Math.PI / 2;
     butterfly.add(wing);
   }
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.11, 2, 6), mat('#5b4a44'));
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.11, 2, 6), mat('#5b4a44', { side: THREE.DoubleSide }));   // two-sided like the wings, so the butterfly is one mesh
   body.rotation.x = Math.PI / 2;
   butterfly.add(body);
   g.add(part({ motion: 'flutter', at: [0.25, 0.75, -0.05], center: [0.25, 0.75, -0.05], radius: 0.45, speed: 0.8 }, butterfly));
@@ -265,7 +277,7 @@ function mergePart(piece) {
   piece.position.set(0, 0, 0);
   piece.quaternion.identity();
   piece.scale.set(1, 1, 1);
-  const merged = mergeByMaterial(piece, { shadows: true });
+  const merged = mergeByMaterial(piece, { shadows: true, paint: true });
   merged.position.copy(pose.position);
   merged.quaternion.copy(pose.quaternion);
   merged.scale.copy(pose.scale);
@@ -278,7 +290,7 @@ export function thingModel(slug) {
   const built = soften((MODELS[slug] ?? sign)());
   const moving = built.children.filter((child) => child.userData.motion);
   for (const piece of moving) built.remove(piece);
-  const model = mergeByMaterial(built, { shadows: true });
+  const model = mergeByMaterial(built, { shadows: true, paint: true });
   for (const piece of moving) model.add(mergePart(piece));
   model.name = `Thing:${slug}`;
   model.userData.slug = slug;

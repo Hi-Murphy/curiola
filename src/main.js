@@ -8,7 +8,7 @@ import { SECTIONS, THINGS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
 import { createDirector, sceneKey } from './app/director.js';
-import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND } from './app/greeting.js';
+import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND, HERE_ALREADY } from './app/greeting.js';
 import { activeQuest, questProgress, recordVisit, islandFeather } from './app/quests.js';
 import { skyLine } from './island/sky.js';
 import { createLabels } from './ui/labels.js';
@@ -20,6 +20,8 @@ import { createSkyControl } from './ui/sky-control.js';
 import { createQuestCard } from './ui/quest-card.js';
 import { createThingPage } from './app/thing-page.js';
 import { createThingControls } from './ui/thing-controls.js';
+import { searchItems, tripHops, hrefFor } from './app/search.js';
+import { createSearch } from './ui/search.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -67,6 +69,60 @@ async function boot() {
   let stage = null;
   let director = null;
   let router = null;
+
+  // Search (spec §10): each hop is a trip the app already plays, so Back walks the same path in reverse.
+  // A newer search ends the search trip before it; so does any other page change (router.navigate resolves false when overtaken).
+  let searchRun = 0;
+  createSearch({
+    link: document.querySelector('.search-link'),
+    button: document.querySelector('.search-btn'),
+    panel: document.getElementById('search'),
+    items: searchItems(sections, THINGS, base),
+    onPick: (item) => searchTo(item),
+  });
+
+  /** Ola says it where the 3D world shows; elsewhere (no WebGL, the list, 404) the search panel shows the text. */
+  function tell(text) {
+    if (director?.view) {
+      bubble.say(text);
+      return null;
+    }
+    return text;
+  }
+
+  /**
+   * Start the trip to a search result. Returns what to tell the visitor when nothing happens
+   * (a soon place, already there) and null when the panel can close.
+   */
+  function searchTo(item) {
+    const run = ++searchRun;
+    if (item.kind === 'place' && !item.open) {
+      director?.view?.focusPlace?.(item.id);
+      return tell(soonText(SECTIONS[item.id]));
+    }
+    const target = item.kind === 'thing'
+      ? { level: 'thing', section: item.section, slug: item.id }
+      : { level: 'section', section: item.id };
+    const from = routeOf(document.body);
+    // With the 3D stage the trips chain; with reduced motion or without it, one fade straight there.
+    const chain = Boolean(director?.view) && !reduceMotion();
+    const hops = chain ? tripHops(from, target) : sceneKey(from) === sceneKey(target) ? [] : [target];
+    if (!hops.length) return tell(HERE_ALREADY);
+    travelHops(hops, target, run);
+    return null;
+  }
+
+  async function travelHops(hops, target, run) {
+    if (!router) {                           // still starting up (the 3D code is loading): just open the page
+      location.assign(hrefFor(target, base));
+      return;
+    }
+    for (const [i, hop] of hops.entries()) {
+      const last = i === hops.length - 1;   // Ola keeps quiet at the stops, and says hello at the end
+      const arrived = await router.navigate(hrefFor(hop, base), { quiet: !last, fallback: hrefFor(target, base) });
+      if (!arrived || run !== searchRun) return;   // something else took over
+    }
+  }
 
   const fallBack = () => {
     root.classList.replace('webgl', 'no-webgl');
@@ -193,8 +249,9 @@ async function boot() {
       thingPage.frame();
       if (!view.anchors || !stage) return;
       const points = view.anchors(stage.size());
-      labels.place(points);
       bubble.place(points.find((p) => p.id === 'ola'));
+      const bubbleBox = bubble.rect();
+      labels.place(points, { avoid: bubbleBox ? [bubbleBox] : [] });
       if (view.altitude) altitude.set(view.altitude);
       if (view.heading !== undefined) rotate.setHeading(view.heading);
     });
@@ -213,7 +270,7 @@ async function boot() {
     return null;
   }
 
-  async function arrive(route, { firstLoad = false, visit = record(route) } = {}) {
+  async function arrive(route, { firstLoad = false, visit = record(route), quiet = false } = {}) {
     sayIt.reveal();
     if (route.level === 'thing') {
       thingPage.enter(route, director?.view ?? null);
@@ -222,6 +279,10 @@ async function boot() {
       return;
     }
     thingPage.leave();
+    if (quiet) {             // a stop on a search trip: no hello until the end
+      bubble.hide();
+      return;
+    }
     if (route.level === 'section') {
       const hello = islandGreeting(progress, SECTIONS[route.section]);
       if (hello.glow) labels.glow(hello.glow);
@@ -246,7 +307,7 @@ async function boot() {
       if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
-    onRoute: (route) => arrive(route),
+    onRoute: (route, { quiet } = {}) => arrive(route, { quiet }),
   });
   router.start();
 

@@ -1,6 +1,6 @@
 // Idle motion for the island things (Part 3c): small loops so the island feels alive.
 // Moving parts are tagged in models.js (userData.motion and its settings); materials can
-// pulse (lava) or shimmer (rainbow bands). Every loop is a function of time, so nothing drifts.
+// pulse (lava) or shimmer (the rainbow's bands, in a shader). Every loop is a function of time, so nothing drifts.
 import { SEA_Y } from './shape.js';
 
 // The whale sits a little low so its rim never leaves the sea.
@@ -63,6 +63,28 @@ const MOTIONS = {
 };
 
 /**
+ * Rainbow bands in one mesh (vertex colours, and a `band` number per vertex): each band glows softly in turn.
+ * createIdle finds the material by its `shimmer` uniforms and moves the glow.
+ */
+export function shimmerBands(material) {
+  const uniforms = { uShimmerTime: { value: 0 }, uShimmerOn: { value: 0 } };
+  material.userData.shimmer = uniforms;
+  material.vertexColors = true;                  // the shader reads vColor
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float band;\nvarying float vBand;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBand = band;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uShimmerTime;\nuniform float uShimmerOn;\nvarying float vBand;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vColor.rgb * uShimmerOn * 0.14 * (0.5 + 0.5 * sin(uShimmerTime * 2.2 - vBand * 0.7));`);
+  };
+  material.customProgramCacheKey = () => 'shimmer-bands';
+  return material;
+}
+
+/**
  * Finds the moving parts and glowing materials under `roots` (the thing models).
  * update(time) poses them all for that time in seconds; reset() puts everything back as built.
  * @param rand random 0..1, so neighbours do not move in step
@@ -89,11 +111,7 @@ export function createIdle(roots, { rand = Math.random } = {}) {
           pulses.push(material);
           glow.set(material, material.emissiveIntensity);
         }
-        if (material.userData.shimmer !== undefined) {
-          material.emissive.copy(material.color);
-          material.emissiveIntensity = 0;
-          shimmers.push(material);
-        }
+        if (material.userData.shimmer) shimmers.push(material.userData.shimmer);
       }
     });
   }
@@ -105,7 +123,7 @@ export function createIdle(roots, { rand = Math.random } = {}) {
         p.scale.copy(pose.scale);
       }
       for (const [m, intensity] of glow) m.emissiveIntensity = intensity;
-      for (const m of shimmers) m.emissiveIntensity = 0;
+      for (const s of shimmers) s.uShimmerOn.value = 0;
     },
     update(time) {
       for (const p of parts) MOTIONS[p.userData.motion](p, time);
@@ -113,7 +131,10 @@ export function createIdle(roots, { rand = Math.random } = {}) {
         const { min, max, speed } = m.userData.pulse;
         m.emissiveIntensity = min + (max - min) * (0.5 + 0.5 * Math.sin(time * speed));
       }
-      for (const m of shimmers) m.emissiveIntensity = 0.14 * (0.5 + 0.5 * Math.sin(time * 2.2 - m.userData.shimmer * 0.7));
+      for (const s of shimmers) {
+        s.uShimmerTime.value = time;
+        s.uShimmerOn.value = 1;
+      }
     },
   };
 }

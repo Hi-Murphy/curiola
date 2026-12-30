@@ -25,7 +25,7 @@ describe('THINGS (browser copy of the content)', () => {
   });
 
   it('keeps only the fields the browser needs', () => {
-    expect(Object.keys(THINGS.volcano).sort()).toEqual(['emoji', 'island', 'name', 'section', 'slug']);
+    expect(Object.keys(THINGS.volcano).sort()).toEqual(['emoji', 'island', 'keywords', 'name', 'section', 'slug']);
     expect(THINGS.volcano).not.toHaveProperty('quiz');
   });
 });

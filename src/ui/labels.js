@@ -1,13 +1,13 @@
 // HTML labels over the 3D world (spec §15: real buttons and links, reachable by Tab).
 
 /**
- * Push overlapping labels up so none cover another. Boxes are anchored at their
- * bottom centre: { x, y, w, h } in pixels. Returns a y offset (≤ 0) per box.
+ * Push overlapping labels up so none cover another, or a fixed box (Ola's bubble: { left, top, right, bottom }).
+ * Boxes are anchored at their bottom centre: { x, y, w, h } in pixels. Returns a y offset (≤ 0) per box.
  */
-export function deoverlap(boxes, gap = 4) {
+export function deoverlap(boxes, gap = 4, fixed = []) {
   const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y - boxes[a].y);
   const offsets = boxes.map(() => 0);
-  const placed = [];
+  const placed = [...fixed];
   for (const i of order) {
     const b = boxes[i];
     let rect = { left: b.x - b.w / 2, right: b.x + b.w / 2, top: b.y - b.h, bottom: b.y };
@@ -78,6 +78,7 @@ function makeTag(item, onSoon, onFocus, onFeather) {
  * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog|feather|step, text, href?, found? });
  * things and open places are links; a found thing gets a ★ and the `found` class.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
+ * `place(points, { avoid })` keeps labels out of the `avoid` boxes.
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
  * the focused label is never away. onFocus(id) fires when a label gets focus, onFocus(null) when it loses it.
  */
@@ -106,7 +107,7 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
         target?.focus({ preventScroll: true });
       }
     },
-    place(points) {
+    place(points, { avoid = [] } = {}) {
       const shown = [];
       for (const p of points) {
         const entry = entries.get(p.id);
@@ -127,7 +128,7 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
         const left = Math.round(x - entry.w / 2);
         return root.clientWidth > 0 ? Math.max(4, Math.min(left, root.clientWidth - entry.w - 4)) : left;
       });
-      const offsets = deoverlap(shown.map(({ entry, y }, i) => ({ x: lefts[i] + entry.w / 2, y, w: entry.w, h: entry.h })));
+      const offsets = deoverlap(shown.map(({ entry, y }, i) => ({ x: lefts[i] + entry.w / 2, y: y - (entry.h ? 8 : 0), w: entry.w, h: entry.h })), 4, avoid);
       shown.forEach(({ entry, y }, i) => {
         const top = Math.max(4, Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i]));
         entry.el.style.transform = `translate(${lefts[i]}px, ${top}px)`;

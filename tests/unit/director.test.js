@@ -147,6 +147,7 @@ describe('createDirector', () => {
     await d.show(EARTH);
     await d.travel(EARTH, NATURE, swap);
     expect(built[0].dive).toHaveBeenCalledWith('nature');
+    expect(built[1].opts.start).toEqual({ dive: true });
     expect(swap).toHaveBeenCalledOnce();
     expect(stage.setScene).toHaveBeenLastCalledWith(built[1]);
     expect(onScene).toHaveBeenLastCalledWith(NATURE, built[1]);

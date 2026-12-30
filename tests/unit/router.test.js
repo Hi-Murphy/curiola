@@ -109,7 +109,43 @@ describe('createRouter', () => {
     const onRoute = vi.fn();
     const r = makeRouter({ onRoute });
     await r.navigate('/curiola/nature/');
-    expect(onRoute).toHaveBeenCalledWith({ level: 'section', section: undefined, slug: undefined });
+    expect(onRoute).toHaveBeenCalledWith({ level: 'section', section: undefined, slug: undefined }, { quiet: false });
+  });
+
+  it('navigate() resolves true when its own page change completed', async () => {
+    const r = makeRouter();
+    expect(await r.navigate('/curiola/nature/')).toBe(true);
+  });
+
+  it('navigate() resolves false when a newer navigation overtook it, and the newer one true', async () => {
+    let openA;
+    const gates = [new Promise((res) => { openA = res; }), Promise.resolve()];
+    const onRoute = vi.fn();
+    const assign = vi.fn();
+    const fetchPage = vi.fn(async (href) => ({ html: href.includes('nature') ? NATURE : VOLCANO, url: href }));
+    const r = makeRouter({ fetchPage, onRoute, assign, transition: (swap) => gates.shift().then(swap) });
+    const a = r.navigate('/curiola/nature/');
+    await vi.waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(1));
+    const b = await r.navigate('/curiola/volcano/');
+    openA();
+    expect(await a).toBe(false);
+    expect(b).toBe(true);
+    expect(onRoute).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('navigate() resolves false when it fails, and loads the fallback page for real', async () => {
+    const assign = vi.fn();
+    const r = makeRouter({ fetchPage: vi.fn(async () => { throw new Error('offline'); }), assign });
+    expect(await r.navigate('/curiola/nature/', { fallback: '/curiola/things/volcano/' })).toBe(false);
+    expect(assign).toHaveBeenCalledWith('/curiola/things/volcano/');
+  });
+
+  it('passes quiet on to onRoute', async () => {
+    const onRoute = vi.fn();
+    const r = makeRouter({ onRoute });
+    await r.navigate('/curiola/nature/', { quiet: true });
+    expect(onRoute).toHaveBeenCalledWith(expect.objectContaining({ level: 'section' }), { quiet: true });
   });
 
   it('intercepts clicks on internal links', async () => {

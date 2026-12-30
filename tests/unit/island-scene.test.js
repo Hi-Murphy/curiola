@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { createScene, viewHeight } from '../../src/scenes/island.js';
+import { createScene, viewHeight, startTurn } from '../../src/scenes/island.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
 import { skyLook } from '../../src/island/sky.js';
@@ -403,5 +403,28 @@ describe('label points', () => {
     const restY = ((1 - rest.y) / 2) * SIZE.height;
     const label = view.anchors(SIZE).find((p) => p.id === 'mountain');
     expect(label.y).toBeGreaterThanOrEqual(restY - 0.5);   // screen y grows downward: not higher than the resting box
+  });
+});
+
+describe('narrow screens', () => {
+  it('start turned by the section’s portraitTurn, so every thing is in view', () => {
+    expect(startTurn(390 / 700, SECTIONS.nature.island)).toBe(90);
+    expect(startTurn(1280 / 800, SECTIONS.nature.island)).toBe(0);
+    expect(createScene({ width: 390, height: 700, section: 'nature', base: '/curiola/' }).heading).toBeCloseTo(90);
+    expect(createScene({ width: 1280, height: 800, section: 'nature', base: '/curiola/' }).heading).toBeCloseTo(0);
+  });
+
+  it('turn once landed after a dive, so the cut from the unrolled land stays invisible', () => {
+    const view = createScene({ width: 390, height: 700, section: 'nature', base: '/curiola/', start: { dive: true } });
+    expect(view.heading).toBeCloseTo(0);
+    for (let i = 0; i < 120; i++) view.update(1 / 60);
+    expect(view.heading).toBeCloseTo(90, 0);
+  });
+
+  it('take the short way round after a dive: a 270 degree turn lands as -90', () => {
+    const sections = { nature: { ...SECTIONS.nature, island: { ...SECTIONS.nature.island, portraitTurn: 270 } } };
+    const view = createScene({ width: 390, height: 700, section: 'nature', base: '/curiola/', sections, start: { dive: true } });
+    for (let i = 0; i < 120; i++) view.update(1 / 60);
+    expect(view.heading).toBeCloseTo(-90, 0);
   });
 });

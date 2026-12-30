@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { thingModel, restingSize } from '../island/models.js';
 import { SEA_Y } from '../island/shape.js';
 import { createIdle } from '../island/idle.js';
-import { buildPlinth } from '../things/plinth.js';
+import { buildPlinth, scenery } from '../things/plinth.js';
 import { createOla } from '../actors/ola.js';
 import { createOlaMotion } from '../actors/ola-motion.js';
 import { createTurntable } from '../earth/controls.js';
@@ -98,6 +98,12 @@ export function createScene({
   holder.userData.pivotY = fit.sea ? SEA_Y : 0;
   holder.rotation.y = THREE.MathUtils.degToRad(STAGE_TURN[slug] ?? 0);
   stage.add(holder);
+  // without a toy (the fallback pictures), a little water the toy would have brought
+  const water = made ? null : scenery(slug, fit.scale);
+  if (water) {
+    water.rotation.y = holder.rotation.y;   // turned like the model
+    stage.add(water);
+  }
   const inside = made?.inside ?? null;
   const insideHolder = new THREE.Group();
   insideHolder.userData.pivotY = 0;

@@ -206,6 +206,8 @@ One camera, one canvas. Every move is a short trip, never a hard page jump.
 - The URL updates (`history.pushState`). Browser Back plays the reverse trip.
 - Loading a URL directly starts at that level with no trip.
 
+Part 4d notes: search chains the trips (Earth → island → thing; a thing page goes back to its island first), each hop a history entry, so Back walks the path in reverse; Back during a search trip ends it. With reduced motion or without WebGL it goes straight there. Each thing has `keywords` for search; an empty search lists every thing; a place under the clouds makes Ola say it is coming soon. On narrow screens the island starts turned by `island.portraitTurn` (after a dive it lands unturned, then turns).
+
 **The unroll.** The island is built ahead of the dive. During the last part of the
 dive the continent's land mesh morphs from sphere to plane (a vertex-shader blend
 `uFlat` 0→1), and the camera's field of view narrows while it pulls back (a dolly
@@ -310,6 +312,7 @@ chunks, prefetched when a trip toward them starts.
 **Performance budget.** ≤ 300 KB JS gzipped on first load of any route. ≤ 60 draw calls
 on the island (merge static meshes, instance trees and particles). Textures ≤ 1024 px.
 Target 60 fps on a mid-range tablet, never below 30.
+Part 4d: the island is held to 60 draw calls (camera pass) by a unit test in all 12 skies (50–58 after Part 4d, from 109–133); plain colours are painted into vertex colours when merging; Ola is 7 draw calls. The shadow pass is not counted.
 
 ## 15. Screens, accessibility and fallback
 
@@ -348,7 +351,7 @@ Each part gets its own implementation plan.
    greeting, dive + unroll into the island.
 3. **Nature island:** diorama, rotate, weather, time, travel rule, quests, feathers.
 4. **Thing pages:** shared template, zoom-to-thing trip, Look inside, quiz, then the
-   10 toys (Volcano first as the reference, then the other 9). Split into 4a (template, zoom, Look inside, quiz, stickers, Volcano), 4b (Mountain, Rainbow, Tree, Mushroom, Crystal) and 4c (Rock, River, Cloud, Ocean, fallback pictures).
+   10 toys (Volcano first as the reference, then the other 9). Split into 4a (template, zoom, Look inside, quiz, stickers, Volcano), 4b (Mountain, Rainbow, Tree, Mushroom, Crystal) 4c (Rock, River, Cloud, Ocean, fallback pictures) and 4d (search, draw-call budget, island review, last fixes).
 5. **Later (not v1):** balloon hop, rocket + Moon, more sections, search that flies to
    things in other sections, sound.
 

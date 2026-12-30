@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildDiorama } from '../../src/island/diorama.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { islandRadius, GRASS_R, RIVER_Y, SEA_Y } from '../../src/island/shape.js';
+import { drawCalls } from '../../src/core/draw-calls.js';
 import { seeded } from '../../src/core/random.js';
 import { SECTIONS, THINGS } from '../../src/content/client.js';
 
@@ -18,8 +19,12 @@ const vertices = (mesh) => {
 };
 
 describe('buildDiorama', () => {
+  it('draws the island tile in at most 13 calls', () => {
+    expect(drawCalls(diorama)).toBeLessThanOrEqual(13);
+  });
+
   it('has every layer', () => {
-    for (const name of ['Rock', 'Soil', 'Sea', 'Sand', 'Grass', 'River', 'Piers', 'Decor', 'Fluff']) {
+    for (const name of ['Ground', 'Sea', 'Sand', 'Grass', 'River', 'Piers', 'Decor', 'Fluff']) {
       expect(diorama.getObjectByName(name), name).toBeTruthy();
     }
   });

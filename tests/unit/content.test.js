@@ -33,6 +33,17 @@ describe('loadContent', () => {
     expect(content.sections.nature.things).toHaveLength(10);
   });
 
+  it('gives every thing a few search words, lower case and not its own name', () => {
+    const { things } = loadContent(REAL);
+    for (const t of Object.values(things)) {
+      expect(t.keywords?.length, t.slug).toBeGreaterThanOrEqual(3);
+      for (const k of t.keywords) {
+        expect(k, t.slug).toBe(k.toLowerCase());
+        expect(k, t.slug).not.toBe(t.name.toLowerCase());
+      }
+    }
+  });
+
   it('gives every real toy a cheer and a sticker line', () => {
     const { things } = loadContent(REAL);
     for (const t of Object.values(things)) {

@@ -25,7 +25,7 @@ function layer(name, base, depth, top, side, y) {
     depth, bevelEnabled: true, bevelSize: 0.18, bevelThickness: 0.14, bevelSegments: 4,
   });
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, [top, side]);
+  const mesh = new THREE.Mesh(geo, top === side ? top : [top, side]);
   mesh.position.y = y;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -142,7 +142,7 @@ function decor(rand, avoid) {
     made++;
   }
 
-  return named(mergeByMaterial(soften(group), { shadows: true }), 'Decor');
+  return named(mergeByMaterial(soften(group), { shadows: true, paint: true }), 'Decor');
 }
 
 function fluff() {
@@ -165,9 +165,14 @@ function fluff() {
  */
 export function buildDiorama(layout, waterways, { rand, avoid = [] }) {
   const group = named(new THREE.Group(), 'Diorama');
-  group.add(
+  // the rock and soil slabs differ only in colour: one mesh (they take shadows but cast none)
+  const ground = named(mergeByMaterial(soften(new THREE.Group().add(
     slab('Rock', TILE, 1.3, 0.35, '#9c8a78', -1.6),
     slab('Soil', TILE + 0.02, 0.55, 0.3, '#b89574', -0.95),
+  )), { paint: true }), 'Ground');
+  ground.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+  group.add(
+    ground,
     slab('Sea', TILE + 0.04, 0.42, 0.2, '#7ccbe2', SEA_Y - 0.21, { roughness: 0.25, transparent: true, opacity: 0.94 }),
   );
   const sand = tag(mat('#f1dcae'), { snow: 0.5 });

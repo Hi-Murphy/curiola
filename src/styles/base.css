@@ -143,7 +143,7 @@ body:is([data-level="earth"], [data-level="section"]) #stage canvas { touch-acti
 .webgl body[data-level="section"] #panel .things { display: none; }
 
 /* place labels */
-.tags { position: absolute; inset: 0; transition: opacity 200ms ease; }
+.tags { position: absolute; inset: 0; z-index: 2; transition: opacity 200ms ease; }   /* under the buttons and the altitude bar, over the quest card */
 html[data-trip] .tags { opacity: 0; }
 html[data-trip] .tag { pointer-events: none; }
 .tag {
@@ -175,13 +175,18 @@ html[data-trip] .tag { pointer-events: none; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none; transition: opacity 200ms ease;
 }
 .bubble::before { content: ""; position: absolute; left: 22%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
-.bubble.docked { left: 16px; top: 16px; }
-.bubble.docked::before { display: none; }
+.bubble.docked { left: 16px; top: 16px; padding-left: 44px; }
+/* docked away from Ola: a small owl shows who is talking (the empty alt text keeps screen readers quiet about it) */
+.bubble.docked::before {
+  content: "🦉";                 /* older Safari drops the line below; newer browsers use it for empty alt text */
+  content: "🦉" / ""; left: 12px; top: 50%; bottom: auto; transform: translateY(-50%);
+  border: 0; font-size: 22px; line-height: 1;
+}
 .bubble.is-hidden { opacity: 0; visibility: hidden; }
 
 /* altitude bar */
 .alt {
-  position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 2; margin: 0; padding: 10px 8px;
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 3; margin: 0; padding: 10px 8px;
   list-style: none; display: flex; flex-direction: column; gap: 4px;
   background: rgba(255, 253, 248, 0.92); border-radius: 20px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
 }
@@ -191,17 +196,20 @@ html[data-trip] .tag { pointer-events: none; }
 body[data-level="thing"] .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
 body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 @media (max-width: 899px) {
-  .bubble.docked { top: 64px; max-width: calc(100% - 150px); }
+  /* Docked bubble: below the altitude bar, left of the island's turn buttons (they start 150px from the right edge),
+     and small enough that even a long line stays on two lines, above the quest card */
+  .bubble.docked { top: 56px; max-width: calc(100% - 150px); padding: 8px 12px 8px 38px; font-size: 14px; line-height: 1.3; }
+  .bubble.docked::before { left: 10px; font-size: 20px; }
   .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
   .alt li { width: auto; padding: 4px 8px; }
   /* phones: icons only; the words stay for screen readers */
-  .alt-text, .passport-btn .pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .passport-btn { padding: 10px 12px; }
+  .alt-text, .logo-text, .passport-btn .pill-text, .search-link .pill-text, .search-btn .pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .passport-btn, .search-link, .search-btn { padding: 10px 12px; }
   .bar { padding: 10px 12px; column-gap: 10px; }
   .logo { font-size: 20px; gap: 8px; }
   .logo-mark { width: 34px; height: 34px; }
   .bar-actions:empty { display: none; }
-  .bar-actions:empty + .passport-btn { margin-left: auto; }
+  .bar-actions:empty + .search-link, .bar-actions:empty + .search-link + .search-btn { margin-left: auto; }
   .tag, .tag.thing { font-size: 13px; padding: 6px 10px; min-height: 36px; }
   .tag.open { font-size: 14px; }
   .tag::before { content: ""; position: absolute; inset: -4px 0; }  /* keeps a 44px tap target */
@@ -218,6 +226,30 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .stamp { width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; border-radius: 50%; border: 2px dashed #d8cfbf; opacity: 0.55; }
 .stamp.done { opacity: 1; border: 2px solid var(--leaf); background: var(--leaf-bg); }
 .passport p { margin: 0; font-size: 13px; color: var(--ink2); }
+
+/* search */
+.search-btn { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+.search-panel {
+  position: absolute; right: 24px; top: 76px; z-index: 5; width: 320px; padding: 12px;
+  background: var(--cream); color: var(--ink); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(20, 24, 52, 0.25);
+}
+.search-input {
+  box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 16px; border: 2px solid var(--line); border-radius: 999px;
+  font: inherit; font-weight: 700; color: var(--ink); background: #fff;
+}
+.search-results { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.search-result {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px;
+  background: none; font: inherit; font-weight: 800; color: var(--ink); text-decoration: none; text-align: left; cursor: pointer;
+}
+.search-result:hover, .search-result:focus-visible { background: var(--leaf-bg); }
+.search-result small { margin-left: auto; font-weight: 600; color: var(--ink2); }
+.search-empty { padding: 8px 12px; font-weight: 600; color: var(--ink2); }
+.search-note { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--sun-bg); font-weight: 700; }
+.search-note:empty { display: none; }
+@media (max-width: 899px) {
+  .search-panel { left: 12px; right: 12px; width: auto; }
+}
 
 /* soft cloud cover used to hide the cut between scenes (and as the reduced-motion crossfade) */
 .cover {
@@ -288,7 +320,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .sky-btn[aria-pressed="true"] { background: #dff0fa; box-shadow: inset 0 0 0 3px #4f9bc4; }
 
 /* Ola's quest card: top-right on the island */
-.quest-card { position: absolute; right: 16px; top: 16px; z-index: 2; width: 240px; padding: 12px 14px; pointer-events: auto; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
+.quest-card { position: absolute; right: 16px; top: 16px; z-index: 1; width: 240px; padding: 12px 14px; pointer-events: auto; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
 .quest-card h2 { margin: 0; font-size: 14px; color: var(--ink2); }
 .quest-text { margin: 4px 0; font-weight: 800; }
 .quest-icon { display: none; }
