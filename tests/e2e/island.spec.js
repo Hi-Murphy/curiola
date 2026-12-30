@@ -17,6 +17,18 @@ test('the island shows all ten things and turns', async ({ page }) => {
   await expect(page.locator('.compass i')).toHaveAttribute('style', /rotate\(90deg\)/);
 });
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('the island starts turned, so all ten things are in view', async ({ page }) => {
+    await page.addInitScript(returning);
+    await page.goto('nature/');
+    await expect(html(page)).toHaveAttribute('data-scene', 'section');
+    await expect(page.locator('.compass i')).toHaveAttribute('style', /rotate\(90deg\)/);
+    await expect(page.locator('.tags a.tag:not(.away)')).toHaveCount(10);
+  });
+});
+
 test('tapping a thing travels there, then opens its page; it is starred afterwards', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('nature/');

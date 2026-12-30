@@ -18,6 +18,7 @@
       { "id": "river-mid", "river": 0.5 },
       { "id": "river-top", "river": 0.775 }
     ],
+    "portraitTurn": 90,
     "props": {
       "snowman": { "x": 2.3, "z": 4.9 },
       "lantern": { "x": 1.55, "z": 5.5 }

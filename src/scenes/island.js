@@ -28,6 +28,7 @@ import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
 
 const VIEW = 12.2;                                  // world units visible vertically on wide screens
+const PORTRAIT = 1.2;                               // narrower than this (width / height), the island starts turned
 const MIN_WIDTH = 13.5;                             // narrow screens show the whole island (tile corners may crop)
 const LOOK = new THREE.Vector3(0.4, 0.1, 0.4);
 const OLA_SCALE = 0.75;
@@ -42,6 +43,11 @@ const prefersReducedMotion = () =>
 /** Visible height of the orthographic view for a screen aspect. */
 export function viewHeight(aspect) {
   return Math.max(VIEW, MIN_WIDTH / aspect);
+}
+
+/** How far the island starts turned, in degrees clockwise: on narrow screens, by the section's portraitTurn. */
+export function startTurn(aspect, island) {
+  return aspect < PORTRAIT ? island.portraitTurn ?? 0 : 0;
 }
 
 export function createScene({
@@ -246,10 +252,20 @@ export function createScene({
     href: `${base}things/${t.slug}/`,
     found: found.includes(t.slug),
   }));
+  // On a narrow screen the island starts turned so every thing is in view. After a dive it lands unturned
+  // and turns once it is on stage, so the cut from the unrolled land stays invisible.
+  const turn = startTurn(width / height, data.island);
+  let turnOnLanding = start?.dive ? turn : 0;
+  if (!start?.dive) {
+    angles.yaw = -THREE.MathUtils.degToRad(turn);
+    world.rotation.y = angles.yaw;                   // so anchors and picks read the turned island before the first frame
+    guide.rotation.y = FACE_CAMERA - angles.yaw;
+    resting.rotation.y = FACE_CAMERA - angles.yaw;
+  }
   if (start?.from && models.has(start.from)) aim(zoomFrame(1, { from: LOOK, to: focusPoint(start.from) }));
 
   let turnTarget = null;
-  let easedYaw = 0;                                  // yaw after the last frame's easing
+  let easedYaw = angles.yaw;                         // yaw after the last frame's easing
   let controls = null;
   let time = 0;
   let trip = null;
@@ -390,6 +406,15 @@ export function createScene({
   }
   applySky(startSky, { instant: true });
 
+  /** Turn the island by `degrees` (clockwise seen from above), eased. */
+  function turnBy(degrees) {
+    turnTarget = (turnTarget ?? angles.yaw) - THREE.MathUtils.degToRad(degrees);
+    if (reduceMotion()) {
+      angles.yaw = turnTarget;
+      turnTarget = null;
+    }
+  }
+
   return {
     scene,
     camera,
@@ -429,11 +454,7 @@ export function createScene({
 
     /** Turn the island by `degrees` (clockwise seen from above), eased. */
     rotateBy(degrees) {
-      turnTarget = (turnTarget ?? angles.yaw) - THREE.MathUtils.degToRad(degrees);
-      if (reduceMotion()) {
-        angles.yaw = turnTarget;
-        turnTarget = null;
-      }
+      turnBy(degrees);
     },
 
     /** Travel to a thing by the island rule. Returns the trip, or null when there is nowhere to go. */
@@ -511,6 +532,10 @@ export function createScene({
 
     update(dt) {
       time += dt;
+      if (turnOnLanding) {
+        turnBy(turnOnLanding);
+        turnOnLanding = 0;
+      }
       if (turnTarget !== null && angles.yaw !== easedYaw) turnTarget = null;   // the user dragged: let go of the turn
       if (trip) trip.advance(dt);
       else controls?.update(dt);
