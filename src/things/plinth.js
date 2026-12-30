@@ -32,7 +32,7 @@ function layer(name, base, depth, top, side, y) {
   });
   geo.rotateX(-Math.PI / 2);
   geo.scale(SHRINK, 1, SHRINK);
-  const mesh = new THREE.Mesh(geo, [top, side]);
+  const mesh = new THREE.Mesh(geo, top === side ? top : [top, side]);
   mesh.position.y = y;
   mesh.name = name;
   return mesh;

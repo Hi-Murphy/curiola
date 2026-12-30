@@ -159,7 +159,7 @@ function rock() {
     wing.rotation.x = -Math.PI / 2;
     butterfly.add(wing);
   }
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.11, 2, 6), mat('#5b4a44'));
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.11, 2, 6), mat('#5b4a44', { side: THREE.DoubleSide }));   // two-sided like the wings, so the butterfly is one mesh
   body.rotation.x = Math.PI / 2;
   butterfly.add(body);
   g.add(part({ motion: 'flutter', at: [0.25, 0.75, -0.05], center: [0.25, 0.75, -0.05], radius: 0.45, speed: 0.8 }, butterfly));
@@ -265,7 +265,7 @@ function mergePart(piece) {
   piece.position.set(0, 0, 0);
   piece.quaternion.identity();
   piece.scale.set(1, 1, 1);
-  const merged = mergeByMaterial(piece, { shadows: true });
+  const merged = mergeByMaterial(piece, { shadows: true, paint: true });
   merged.position.copy(pose.position);
   merged.quaternion.copy(pose.quaternion);
   merged.scale.copy(pose.scale);
@@ -278,7 +278,7 @@ export function thingModel(slug) {
   const built = soften((MODELS[slug] ?? sign)());
   const moving = built.children.filter((child) => child.userData.motion);
   for (const piece of moving) built.remove(piece);
-  const model = mergeByMaterial(built, { shadows: true });
+  const model = mergeByMaterial(built, { shadows: true, paint: true });
   for (const piece of moving) model.add(mergePart(piece));
   model.name = `Thing:${slug}`;
   model.userData.slug = slug;

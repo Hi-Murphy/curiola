@@ -1,7 +1,12 @@
 // Leaf boat, approved model (docs/prototypes/boat.js). Front = +z, built at Ola's scale.
 import * as THREE from 'three';
+import { mergeByMaterial } from '../core/merge.js';
+import { soften } from '../core/soften.js';
 
 const ss = THREE.MathUtils.smoothstep;
+
+// One look for every piece (two-sided, like the leaf), so the whole boat merges into one mesh.
+const look = (extra) => new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, ...extra });
 
 // Leaf boat: a big curled leaf as the hull (front = +z), curly stem at the back,
 // twig mast with a small pennant. Built at Ola's scale (Ola ~1.15 tall).
@@ -33,27 +38,26 @@ function buildLeafBoat() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx); geo.computeVertexNormals();
-  const hull = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }));
-  hull.castShadow = hull.receiveShadow = true;
+  const hull = new THREE.Mesh(geo, look({ vertexColors: true }));
   g.add(hull);
   // curly stem at the back
   const stemCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0.28, -L), new THREE.Vector3(0, 0.42, -L - 0.12), new THREE.Vector3(0, 0.62, -L - 0.08),
     new THREE.Vector3(0, 0.66, -L + 0.04), new THREE.Vector3(0, 0.56, -L + 0.06)]);
-  const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 40, 0.035, 10), new THREE.MeshStandardMaterial({ color: 0x7a9a3a, roughness: 0.6 }));
-  stem.castShadow = true; g.add(stem);
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 40, 0.035, 10), look({ color: 0x7a9a3a }));
+  g.add(stem);
   // twig mast + pennant, near the front
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 1.3, 10), new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.8 }));
-  mast.position.set(0, 0.6, -0.75); mast.castShadow = true; g.add(mast);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 1.3, 10), look({ color: 0x8a5a34 }));
+  mast.position.set(0, 0.6, -0.75); g.add(mast);
   const flag = new THREE.Shape(); flag.moveTo(0, 0); flag.quadraticCurveTo(0.22, -0.02, 0.38, -0.09); flag.lineTo(0, -0.2); flag.closePath();
-  const pennant = new THREE.Mesh(new THREE.ShapeGeometry(flag, 12), new THREE.MeshStandardMaterial({ color: 0xff7a45, roughness: 0.6, side: THREE.DoubleSide }));
-  pennant.position.set(0, 1.22, -0.75); pennant.rotation.y = Math.PI / 2 + 0.3; pennant.castShadow = true; g.add(pennant);
+  const pennant = new THREE.Mesh(new THREE.ShapeGeometry(flag, 12), look({ color: 0xff7a45 }));
+  pennant.position.set(0, 1.22, -0.75); pennant.rotation.y = Math.PI / 2 + 0.3; g.add(pennant);
   return g;
 }
 
-/** Build the Nature section's leaf boat. */
+/** Build the Nature section's leaf boat: one mesh (softened first, because its colours move into the vertices). */
 export function createLeafBoat() {
-  const boat = buildLeafBoat();
+  const boat = mergeByMaterial(soften(buildLeafBoat()), { shadows: true, paint: true });
   boat.name = 'LeafBoat';
   return boat;
 }

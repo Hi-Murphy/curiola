@@ -60,14 +60,12 @@ describe('createOla', () => {
 });
 
 describe('createLeafBoat', () => {
-  it('builds a boat that is longer than it is wide, with a mast and pennant', () => {
+  it('builds a boat that is longer than it is wide and as tall as its mast, in one mesh', () => {
     const boat = createLeafBoat();
     expect(boat.name).toBe('LeafBoat');
     const size = sizeOf(boat);
     expect(size.z).toBeGreaterThan(size.x);
-    const types = [];
-    boat.traverse((o) => o.isMesh && types.push(o.geometry.type));
-    expect(types).toContain('CylinderGeometry');
-    expect(types).toContain('ShapeGeometry');
+    expect(size.y).toBeGreaterThan(1.2);                  // the mast and pennant are there
+    expect(drawCalls(boat)).toBe(1);
   });
 });

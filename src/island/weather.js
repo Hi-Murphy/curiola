@@ -132,22 +132,22 @@ export function createRain({ rand, waterways, keepOut = [] }) {
 
 function snowman() {
   const g = new THREE.Group();
-  g.name = 'Snowman';
   const snow = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 });
   for (const [y, r] of [[0.18, 0.2], [0.46, 0.14], [0.66, 0.1]]) {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), snow);
     ball.position.y = y;
-    ball.castShadow = true;
     g.add(ball);
   }
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), new THREE.MeshStandardMaterial({ color: '#ee8a5e' }));
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), new THREE.MeshStandardMaterial({ color: '#ee8a5e', roughness: 0.9 }));
   nose.rotation.x = Math.PI / 2;
   nose.position.set(0, 0.66, 0.12);
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: '#6fa8dc' }));
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 20), new THREE.MeshStandardMaterial({ color: '#6fa8dc', roughness: 0.9 }));
   scarf.rotation.x = Math.PI / 2;
   scarf.position.y = 0.56;
   g.add(nose, scarf);
-  return g;
+  const man = mergeByMaterial(g, { shadows: true, paint: true });   // one colour look: one mesh
+  man.name = 'Snowman';
+  return man;
 }
 
 /** @param props the island's props ({ snowman: { x, z } } puts a snowman there) */

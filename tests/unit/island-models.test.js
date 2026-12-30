@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { thingModel } from '../../src/island/models.js';
+import { drawCalls } from '../../src/core/draw-calls.js';
 import { SECTIONS } from '../../src/content/client.js';
 
 const box = (object) => new THREE.Box3().setFromObject(object);
@@ -12,6 +13,11 @@ describe('thingModel', () => {
     return list;
   };
   const parts = (model) => model.children.filter((c) => c.userData.motion);
+
+  it('paints plain colours together: the bridge is one mesh, the rock and its butterfly three', () => {
+    expect(drawCalls(thingModel('river'))).toBe(1);
+    expect(drawCalls(thingModel('rock'))).toBe(3);
+  });
 
   it.each(SECTIONS.nature.things)('builds %s as a few shadow-casting meshes', (slug) => {
     const model = thingModel(slug);

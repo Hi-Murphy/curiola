@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createRain, createSnow } from '../../src/island/weather.js';
 import { buildWaterways } from '../../src/island/waterways.js';
+import { drawCalls } from '../../src/core/draw-calls.js';
 import { seeded } from '../../src/core/random.js';
 import { SECTIONS } from '../../src/content/client.js';
 
@@ -58,6 +59,11 @@ describe('createSnow', () => {
     const before = Array.from({ length: flakes.count }, (_, i) => yOf(flakes, i));
     snow.update(0.1, 0);
     expect(before.filter((y, i) => yOf(flakes, i) < y).length).toBeGreaterThan(flakes.count * 0.9);
+  });
+
+  it('draws the snowman in one call', () => {
+    const snow = createSnow({ rand: seeded(9), props: layout.props });
+    expect(drawCalls(snow.group.getObjectByName('Snowman'))).toBe(1);
   });
 
   it('skips the snowman when the island has no spot for it', () => {
