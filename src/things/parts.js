@@ -5,6 +5,7 @@ import { softenColor } from '../core/soften.js';
 
 export const GROUND = 0.08;                                            // top of the cut block's grass
 export const OLA_ON_BLOCK = Object.freeze(new THREE.Vector3(-1.65, GROUND, -0.6));    // Ola in a cut-away: on the block, behind the cut, on the left (frozen: shared, so `.clone()` it)
+export const REST_SECONDS = 1.5;                                       // a toy ignores restarting presses this long after it finishes, so a quick extra tap can't undo the cheer
 const FACE_Z = 0.004;                                                  // flat shapes sit just in front of the cut face
 
 export const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });

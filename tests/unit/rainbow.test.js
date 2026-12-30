@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createThing, sunPosition, RAIN_SECONDS, SHOW_SECONDS, CALM_SHOW_SECONDS, HINT_SECONDS } from '../../src/things/rainbow.js';
 import { loadThing } from '../../src/things/index.js';
+import { REST_SECONDS } from '../../src/things/parts.js';
 
 const make = (opts = {}) => {
   const onDone = vi.fn();
@@ -31,6 +32,7 @@ describe('rainbow toy', () => {
     expect(sunPosition(0).z).toBeCloseTo(-1.6);
     expect(sunPosition(1).z).toBeCloseTo(1.6);
     expect(sunPosition(0.5).y).toBeGreaterThan(sunPosition(0).y);
+    expect(sunPosition(0.5).y).toBeCloseTo(2.2);       // the top of the arc stays low enough to see
   });
 
   it('makes no rainbow from rain alone, and Ola hints once', () => {
@@ -42,6 +44,38 @@ describe('rainbow toy', () => {
     expect(onHint).toHaveBeenCalledTimes(1);
     run(rainbow, HINT_SECONDS + 0.5);
     expect(onHint).toHaveBeenCalledTimes(1);           // not again until the child does something
+  });
+
+  it('after the child acts, the next hint waits a full HINT_SECONDS, once', () => {
+    const { rainbow, onHint } = make();
+    rainbow.press();
+    run(rainbow, HINT_SECONDS + 0.5);
+    expect(onHint).toHaveBeenCalledTimes(1);
+    rainbow.slide(0.1);                                 // a small nudge, still the wrong way
+    run(rainbow, HINT_SECONDS - 0.5);
+    expect(onHint).toHaveBeenCalledTimes(1);           // not straight away
+    run(rainbow, 1);
+    expect(onHint).toHaveBeenCalledTimes(2);
+    run(rainbow, HINT_SECONDS + 0.5);
+    expect(onHint).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not hint after a success when the rain stops with the sun behind you', () => {
+    const { rainbow, onDone, onHint } = make();
+    rainbow.press();
+    rainbow.slide(1);
+    run(rainbow, RAIN_SECONDS + HINT_SECONDS + 1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onHint).not.toHaveBeenCalled();
+  });
+
+  it('shows the rainbow with the slider at "Behind you" (0.75) at 60 fps, with no hint', () => {
+    const { rainbow, onDone, onHint } = make();
+    rainbow.press();
+    rainbow.slide(0.75);
+    run(rainbow, 4, 1 / 60);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onHint).not.toHaveBeenCalled();
   });
 
   it('makes no rainbow from the sun behind you with no rain, and Ola hints', () => {
@@ -80,6 +114,32 @@ describe('rainbow toy', () => {
     expect(onDone).toHaveBeenCalledTimes(2);
     run(rainbow, RAIN_SECONDS);
     expect(opacity()).toBe(0);
+  });
+
+  it('ignores a restarting press for a short rest after the rainbow comes out; rain still falling just gets longer', () => {
+    const { rainbow, onDone, opacity } = make();
+    rainbow.press();
+    run(rainbow, RAIN_SECONDS - 1.7, 1 / 60);           // nearly out of rain, the sun still in front
+    rainbow.slide(1);
+    let t = 0;
+    while (!onDone.mock.calls.length && t++ < 600) rainbow.update(1 / 60, t / 60);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(rainbow.press()).toBe(true);                 // rain is still falling: it is only extended
+    run(rainbow, RAIN_SECONDS + SHOW_SECONDS + 0.5, 1 / 60);   // the longer rain stops and the rainbow goes
+    expect(opacity()).toBe(0);
+  });
+
+  it('ignores a press in the rest after the rainbow, and starts over after it', () => {
+    const { rainbow, onDone } = make();
+    rainbow.press();
+    run(rainbow, RAIN_SECONDS - 1.7, 1 / 60);
+    rainbow.slide(1);
+    let t = 0;
+    while (!onDone.mock.calls.length && t++ < 600) rainbow.update(1 / 60, t / 60);
+    run(rainbow, 0.5, 1 / 60);                          // the rain runs out, inside the rest
+    expect(rainbow.press()).toBe(false);
+    run(rainbow, REST_SECONDS, 1 / 60);
+    expect(rainbow.press()).toBe(true);
   });
 
   it('with reduced motion the sun jumps and the rainbow shows quickly', () => {

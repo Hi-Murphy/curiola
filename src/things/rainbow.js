@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { restingSize } from '../island/models.js';
 import { soften, softenColor } from '../core/soften.js';
-import { mat, put, cutBlock, strip, flowDots, approach, castShadows, GROUND, OLA_ON_BLOCK } from './parts.js';
+import { mat, put, cutBlock, strip, flowDots, approach, castShadows, GROUND, OLA_ON_BLOCK, REST_SECONDS } from './parts.js';
 
 export const RAIN_SECONDS = 12;
 export const BEHIND = 0.75;           // the sun counts as behind you from here on the slider
@@ -18,7 +18,7 @@ const BANDS = ['#e98a7e', '#f2b36b', '#f3d77a', '#8fcf8f', '#86b6e8', '#b39ce6']
 /** Where the sun is for a slider value: 0 is in front of you (behind the rainbow), 1 is behind you (on your side of it). */
 export function sunPosition(value, target = new THREE.Vector3()) {
   const a = value * Math.PI;
-  return target.set(-0.95, 1.2 + 1.2 * Math.sin(a), -1.6 * Math.cos(a));
+  return target.set(-0.95, 1.2 + 1.0 * Math.sin(a), -1.6 * Math.cos(a));
 }
 
 /** The island rainbow's six bands, see-through until it appears. */
@@ -86,14 +86,14 @@ function rain(rand) {
 function cutAway() {
   const g = new THREE.Group();
   g.name = 'RainbowInside';
-  g.add(cutBlock());
   const R = 0.7;
-  const middle = [0.2, GROUND + 1.0];
+  g.add(cutBlock());
+  const middle = [0.2, GROUND + R];   // the drop sits on the grass
   const at = (dx, dy) => [middle[0] + R * dx, middle[1] + R * dy];
   const enter = at(-0.72, 0.55);
   const back = at(0.78, 0.1);
-  const exit = at(-0.6, -0.8);
-  const Z = -0.6;                     // the drop and its light stand back from the cut face, on the block
+  const exit = at(-0.8, -0.6);
+  const Z = -0.75;                    // the drop and its light stand back from the cut face (it is R wide), on the block
   // a drop: round below, pointed on top, see-through
   const profile = [];
   for (let i = 0; i <= 8; i++) {
@@ -107,9 +107,9 @@ function cutAway() {
   const white = '#fffbe8';
   const from = [-2.0, GROUND + 2.0];
   g.add(strip(from, enter, 0.07, white, Z), strip(enter, back, 0.05, white, Z), strip(back, exit, 0.05, white, Z));
-  BANDS.forEach((color, i) => g.add(strip(exit, [-1.0, GROUND + 0.75 - i * 0.11], 0.05, color, Z + 0.001 * i)));
+  BANDS.forEach((color, i) => g.add(strip(exit, [-1.2, GROUND + 0.62 - i * 0.08], 0.05, color, Z + 0.001 * i)));
   const light = flowDots(
-    [[...from, Z + 0.02], [...enter, Z + 0.02], [...back, Z + 0.02], [...exit, Z + 0.02], [-1.0, GROUND + 0.47, Z + 0.02]],
+    [[...from, Z + 0.02], [...enter, Z + 0.02], [...back, Z + 0.02], [...exit, Z + 0.02], [-1.2, GROUND + 0.42, Z + 0.02]],
     { count: 4, color: white, size: 0.05, speed: 0.3 },
   );
   light.group.name = 'LightDots';
@@ -151,6 +151,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   let gloom = 0;          // 0 → 1: the cloud greys while it rains
   let wrong = 0;          // seconds of rain with the sun in front, or the sun behind with no rain
   let hinted = false;     // one hint, then wait for the child to do something
+  let rest = 0;           // seconds left of the rest after the rainbow came out
   sunPosition(0, sunBall.position);
 
   return {
@@ -160,26 +161,32 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     inside: { group: cut.group, steps: cut.steps, olaSpot: cut.olaSpot },
     /** Make rain: it rains for RAIN_SECONDS. */
     press() {
+      if (rest > 0 && rainLeft <= 0) return false;   // a quick extra tap right after the rainbow: no restart (rain still falling just gets longer)
       rainLeft = RAIN_SECONDS;
       hinted = false;
+      wrong = 0;
       return true;
     },
     /** Move the sun: 0 in front of you, 1 behind you. */
     slide(value) {
       sunTarget = Math.min(1, Math.max(0, value));
       hinted = false;
+      wrong = 0;
     },
     update(dt, time) {
       const calm = reduceMotion();
       rainLeft = Math.max(0, rainLeft - dt);
       const raining = rainLeft > 0;
-      sunAt = calm ? sunTarget : approach(sunAt, sunTarget, dt, 8);
+      rest = Math.max(0, rest - dt);
+      sunAt = calm || Math.abs(sunTarget - sunAt) < 1e-3 ? sunTarget : approach(sunAt, sunTarget, dt, 8);   // approach() never quite arrives
       sunPosition(sunAt, sunBall.position);
       const behind = sunAt >= BEHIND;
       const step = dt / (calm ? CALM_SHOW_SECONDS : SHOW_SECONDS);
       show = raining && behind ? Math.min(1, show + step) : Math.max(0, show - step);
       if (show >= 1 && !shown) {
         shown = true;
+        rest = REST_SECONDS;
+        hinted = true;       // no hint when the rain stops later; wait for a new press or slide
         onDone();
       }
       if (show <= 0) shown = false;
