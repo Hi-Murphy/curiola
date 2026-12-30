@@ -109,6 +109,17 @@ describe('renderPage', () => {
     expect(volcano).not.toContain('data-toy-hint');
   });
 
+  it('gives a toy that moves through stages its stage words', () => {
+    const rock = render(routes.find((r) => r.kind === 'thing' && r.slug === 'rock'));
+    const facts = new JSDOM(rock).window.document.querySelector('.facts');
+    expect(JSON.parse(facts.dataset.toyStages)).toEqual([
+      { label: 'Break', icon: '🔨' },
+      { label: 'Press', icon: '💪' },
+      { label: 'Heat', icon: '🔥' },
+    ]);
+    expect(render(route('thing'))).not.toContain('data-toy-stages');
+  });
+
   it('keeps the thing page balanced: inside, sticker and next sit directly in the facts', () => {
     const html = render(route('thing'));
     const doc = new JSDOM(html).window.document;

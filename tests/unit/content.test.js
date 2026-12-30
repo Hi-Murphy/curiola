@@ -171,6 +171,25 @@ describe('loadContent', () => {
     for (const slug of ['mountain', 'tree', 'rainbow']) expect(things[slug].toy.hint, slug).toBeTruthy();
   });
 
+  it('gives the Rock a button that moves round the cycle, and the River and Ocean their meters', () => {
+    const { things } = loadContent(REAL);
+    expect(things.rock.toy.stages).toEqual([
+      { label: 'Break', icon: '🔨' },
+      { label: 'Press', icon: '💪' },
+      { label: 'Heat', icon: '🔥' },
+    ]);
+    expect(things.river.toy.meter).toBe('Valley');
+    expect(things.ocean.toy.meter).toBe('Waves');
+    expect(things.ocean.toy.hint).toBe('Hold Make waves down to keep the wind blowing! 💨');
+  });
+
+  it('checks a toy’s stages', () => {
+    const t = volcano();
+    t.toy.stages = [{ label: 'Break', icon: '🔨' }];
+    write({ things: [t] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/toy\/stages must NOT have fewer than 2 items/);
+  });
+
   it('rejects invalid JSON', () => {
     write({ things: [] });
     writeFileSync(join(dir, 'things', 'volcano.json'), '{ nope');

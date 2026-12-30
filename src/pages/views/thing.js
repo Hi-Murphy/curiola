@@ -27,6 +27,7 @@ export function thingView(route, content, base) {
     ['toy-slider-to', t.toy.slider?.to],
     ['toy-meter', t.toy.meter],
     ['toy-hint', t.toy.hint],
+    ['toy-stages', t.toy.stages && JSON.stringify(t.toy.stages)],
     ['cheer', t.toy.cheer],
     ['done', t.toy.done],
   ].filter(([, value]) => value).map(([key, value]) => ` data-${key}="${esc(value)}"`).join('');
