@@ -73,12 +73,17 @@ export function createRouter({
   let latest = null;
   let current = pageKey(win.location);
 
-  async function navigate(href, { push = true } = {}) {
+  /**
+   * Go to `href`. Resolves true once this navigation's own page change finished and its own onRoute ran;
+   * false when a newer navigation overtook it or it failed (then `fallback`, default `href`, is loaded for real).
+   * `quiet` is passed on to onRoute: the page is a stop on the way somewhere else.
+   */
+  async function navigate(href, { push = true, quiet = false, fallback = href } = {}) {
     const ticket = Symbol('navigation');
     latest = ticket;
     try {
       const { html, url } = await fetchPage(href);
-      if (latest !== ticket) return;
+      if (latest !== ticket) return false;
       const next = new win.DOMParser().parseFromString(html, 'text/html');
       if (!next.querySelector('#panel')) throw new Error('Page has no #panel');
       const trip = { from: routeOf(doc.body), to: routeOf(next.body) };
@@ -93,12 +98,14 @@ export function createRouter({
         }
         current = pageKey(win.location);
       }, trip);
-      if (latest !== ticket) return;
+      if (latest !== ticket) return false;
       if (!route) throw new Error('The page change never ran');
       doc.getElementById('panel')?.focus({ preventScroll: true });
-      onRoute(route);
+      onRoute(route, { quiet });
+      return true;
     } catch {
-      if (latest === ticket) assign(href);
+      if (latest === ticket) assign(fallback);
+      return false;
     }
   }
 

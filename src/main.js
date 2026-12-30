@@ -71,8 +71,8 @@ async function boot() {
   let router = null;
 
   // Search (spec §10): each hop is a trip the app already plays, so Back walks the same path in reverse.
-  let searchRun = 0;        // a newer search ends the search trip before it; so does any other page change (checked after each hop)
-  let stopOver = false;     // the page being arrived at is a stop on the way: Ola keeps quiet there
+  // A newer search ends the search trip before it; so does any other page change (router.navigate resolves false when overtaken).
+  let searchRun = 0;
   createSearch({
     link: document.querySelector('.search-link'),
     button: document.querySelector('.search-btn'),
@@ -81,12 +81,24 @@ async function boot() {
     onPick: (item) => searchTo(item),
   });
 
-  async function searchTo(item) {
+  /** Ola says it where the 3D world shows; elsewhere (no WebGL, the list, 404) the search panel shows the text. */
+  function tell(text) {
+    if (director?.view) {
+      bubble.say(text);
+      return null;
+    }
+    return text;
+  }
+
+  /**
+   * Start the trip to a search result. Returns what to tell the visitor when nothing happens
+   * (a soon place, already there) and null when the panel can close.
+   */
+  function searchTo(item) {
     const run = ++searchRun;
     if (item.kind === 'place' && !item.open) {
       director?.view?.focusPlace?.(item.id);
-      bubble.say(soonText(SECTIONS[item.id]));
-      return;
+      return tell(soonText(SECTIONS[item.id]));
     }
     const target = item.kind === 'thing'
       ? { level: 'thing', section: item.section, slug: item.id }
@@ -95,15 +107,16 @@ async function boot() {
     // With the 3D stage the trips chain; with reduced motion or without it, one fade straight there.
     const chain = Boolean(director?.view) && !reduceMotion();
     const hops = chain ? tripHops(from, target) : sceneKey(from) === sceneKey(target) ? [] : [target];
-    if (!hops.length) {
-      bubble.say(HERE_ALREADY);
-      return;
-    }
+    if (!hops.length) return tell(HERE_ALREADY);
+    travelHops(hops, target, run);
+    return null;
+  }
+
+  async function travelHops(hops, target, run) {
     for (const [i, hop] of hops.entries()) {
-      stopOver = i < hops.length - 1;
-      await router.navigate(hrefFor(hop, base));
-      stopOver = false;
-      if (run !== searchRun || sceneKey(routeOf(document.body)) !== sceneKey(hop)) return;   // something else took over
+      const last = i === hops.length - 1;   // Ola keeps quiet at the stops, and says hello at the end
+      const arrived = await router.navigate(hrefFor(hop, base), { quiet: !last, fallback: hrefFor(target, base) });
+      if (!arrived || run !== searchRun) return;   // something else took over
     }
   }
 
@@ -290,7 +303,7 @@ async function boot() {
       if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
-    onRoute: (route) => arrive(route, { quiet: stopOver }),
+    onRoute: (route, { quiet } = {}) => arrive(route, { quiet }),
   });
   router.start();
 
