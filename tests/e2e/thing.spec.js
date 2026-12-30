@@ -64,7 +64,7 @@ test('Look inside shows the steps and the quiz, and a right answer earns a feath
 
 test('a thing without its own toy still has Spin and Look inside', async ({ page }) => {
   await page.addInitScript(returning);
-  await page.goto('things/tree/');
+  await page.goto('things/rock/');
   await expect(page.getByRole('button', { name: 'Spin' })).toBeVisible();
   await expect(page.locator('[data-act="toy"]')).toBeHidden();
   await page.getByRole('button', { name: 'Look inside' }).click();
@@ -114,4 +114,20 @@ test.describe('reduced motion', () => {
     await expect.poll(async () => Number(await page.locator('.meter').getAttribute('aria-valuenow'))).toBeGreaterThan(10);
     await page.keyboard.up('Space');
   });
+});
+
+test('giving the Tree sun and water grows it and earns its sticker', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/tree/');
+  const sun = page.getByRole('button', { name: 'Sun', exact: true });
+  const water = page.getByRole('button', { name: 'Water', exact: true });
+  await expect(sun).toBeVisible();
+  await sun.click();
+  await sun.click();
+  await expect(page.locator('.bubble')).toHaveText('Trees need sun and water! ☀️💧');
+  for (let i = 0; i < 4; i++) await water.click();
+  await sun.click();
+  await sun.click();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You grew a tree.');
+  await expect(page.locator('.bubble')).toHaveText('Look how tall it grew! 🌳');
 });

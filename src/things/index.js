@@ -9,6 +9,7 @@
 const THING_MODULES = {
   volcano: () => import('./volcano.js'),
   mountain: () => import('./mountain.js'),
+  tree: () => import('./tree.js'),
 };
 
 export const THING_SLUGS = Object.keys(THING_MODULES);
