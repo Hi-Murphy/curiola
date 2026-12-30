@@ -1,0 +1,132 @@
+import { describe, it, expect, vi } from 'vitest';
+import { createThing, HOLD_RATE, NUDGE, TAP, LOW, HINT_TAPS } from '../../src/things/mountain.js';
+import { loadThing } from '../../src/things/index.js';
+
+const make = (opts = {}) => {
+  const onDone = vi.fn();
+  const onHint = vi.fn();
+  const mountain = createThing({ rand: () => 0.5, reduceMotion: () => false, onDone, onHint, ...opts });
+  const { model } = mountain;
+  return {
+    mountain, onDone, onHint,
+    peaks: model.getObjectByName('Peaks'),
+    plates: model.children.filter((c) => c.name === 'Plate'),
+    snow: model.getObjectByName('Snow'),
+    flakes: model.getObjectByName('Snowfall'),
+  };
+};
+const run = (toy, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) toy.update(dt, t); };
+
+describe('mountain toy', () => {
+  it('starts as a low hill between two plates of land, with no snow', () => {
+    const { mountain, peaks, plates, snow } = make();
+    run(mountain, 0.1);
+    expect(mountain.model.name).toBe('Thing:mountain');
+    expect(mountain.kind).toBe('hold');
+    expect(mountain.meter).toBe(0);
+    expect(peaks.scale.y).toBeCloseTo(LOW);
+    expect(plates).toHaveLength(2);
+    expect(Math.abs(plates[0].position.z)).toBeGreaterThan(1.2);
+    expect(snow.visible).toBe(false);
+    expect(mountain.size.height).toBeCloseTo(1.8, 1);      // its full height, for the stage
+  });
+
+  it('rises while Push! is held, and stops when it is let go', () => {
+    const { mountain, peaks, plates } = make();
+    mountain.hold(true);
+    run(mountain, 1.5);
+    expect(mountain.meter).toBeCloseTo(NUDGE + HOLD_RATE * 1.5, 1);
+    expect(peaks.scale.y).toBeGreaterThan(0.6);
+    expect(Math.abs(plates[0].position.z)).toBeLessThan(1.2);
+    mountain.hold(false);
+    const meter = mountain.meter;
+    run(mountain, 1);
+    expect(mountain.meter).toBe(meter);
+  });
+
+  it('a long enough hold pushes it all the way up: snow, snowflakes and done, once', () => {
+    const { mountain, onDone, snow, flakes, peaks } = make();
+    mountain.hold(true);
+    run(mountain, 3.2);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(mountain.meter).toBe(1);
+    expect(flakes.visible).toBe(true);
+    run(mountain, 0.5);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(snow.visible).toBe(true);
+    expect(peaks.scale.y).toBeGreaterThan(0.95);
+  });
+
+  it('a click without a hold gives a small push, so pressing can finish it too', () => {
+    const { mountain, onDone } = make();
+    mountain.press();
+    expect(mountain.meter).toBeCloseTo(TAP);
+    for (let i = 0; i < Math.ceil(1 / TAP); i++) mountain.press();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the snow, the next push starts again from flat land', () => {
+    const { mountain, peaks } = make();
+    mountain.hold(true);
+    run(mountain, 3.2);
+    mountain.hold(false);
+    mountain.hold(true);
+    expect(mountain.meter).toBeCloseTo(NUDGE);
+    mountain.hold(false);
+    run(mountain, 1);
+    expect(peaks.scale.y).toBeLessThan(0.4);
+  });
+
+  it('asks Ola for a hint after a few short taps in a row, not after a real hold', () => {
+    const { mountain, onHint } = make();
+    const tap = () => {
+      mountain.hold(true);
+      run(mountain, 0.1);
+      mountain.hold(false);
+    };
+    for (let i = 0; i < HINT_TAPS - 1; i++) tap();
+    mountain.hold(true);
+    run(mountain, 1);
+    mountain.hold(false);
+    tap();
+    expect(onHint).not.toHaveBeenCalled();     // the long hold started the count again
+    for (let i = 0; i < HINT_TAPS - 1; i++) tap();
+    expect(onHint).toHaveBeenCalledTimes(1);
+  });
+
+  it('with reduced motion the mountain follows the push at once, and fewer flakes fall', () => {
+    const { mountain, peaks, flakes } = make({ reduceMotion: () => true });
+    for (let i = 0; i < 4; i++) mountain.press();
+    mountain.update(0.016, 0);
+    expect(peaks.scale.y).toBeCloseTo(LOW + (1 - LOW) * 4 * TAP);
+    for (let i = 0; i < 6; i++) mountain.press();
+    expect(flakes.count).toBe(10);
+  });
+
+  it('has a cut-away of folded rock layers, with three steps from deep down to the top', () => {
+    const { mountain } = make();
+    expect(mountain.inside.group.name).toBe('MountainInside');
+    expect(mountain.inside.group.getObjectByName('CutBlock')).toBeTruthy();
+    const [plates, squeeze, fold] = mountain.inside.steps;
+    expect(plates.y).toBeLessThan(0);
+    expect(squeeze.y).toBeLessThan(0);
+    expect(fold.y).toBeGreaterThan(0.5);
+    expect(mountain.inside.olaSpot.z).toBeLessThan(0);
+  });
+
+  it('moves the arrows on the cut face, and keeps them still with reduced motion', () => {
+    for (const [reduce, moves] of [[false, true], [true, false]]) {
+      const { mountain } = make({ reduceMotion: () => reduce });
+      mountain.inside.group.visible = true;
+      const arrow = mountain.inside.group.getObjectByName('PushArrow');
+      mountain.update(0.016, 0);
+      const x = arrow.position.x;
+      mountain.update(0.016, 0.5);
+      expect(arrow.position.x !== x).toBe(moves);
+    }
+  });
+
+  it('is loaded as its own module', async () => {
+    expect(typeof (await loadThing('mountain')).createThing).toBe('function');
+  });
+});

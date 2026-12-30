@@ -8,6 +8,7 @@
 // that starts small or adds pieces later. A module may animate its model; the scene scales a wrapper.
 const THING_MODULES = {
   volcano: () => import('./volcano.js'),
+  mountain: () => import('./mountain.js'),
 };
 
 export const THING_SLUGS = Object.keys(THING_MODULES);

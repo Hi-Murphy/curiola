@@ -82,6 +82,19 @@ test('Back to Nature zooms out to the island', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-scene', 'section');
 });
 
+test('holding Push! raises the Mountain and earns its sticker', async ({ page }) => {
+  test.setTimeout(90_000);                       // the hold runs on frame time, slow in CI's software WebGL
+  await page.addInitScript(returning);
+  await page.goto('things/mountain/');
+  const push = page.getByRole('button', { name: 'Push!' });
+  await expect(push).toBeVisible();
+  await push.hover();
+  await page.mouse.down();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You pushed up a mountain.', { timeout: 60_000 });
+  await page.mouse.up();
+  await expect.poll(() => saved(page, 'stickers')).toContain('mountain');
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {
@@ -90,5 +103,15 @@ test.describe('reduced motion', () => {
     const erupt = page.getByRole('button', { name: 'Erupt!' });
     await erupt.click({ clickCount: 6 });
     await expect(page.locator('.sticker')).toContainText('New sticker!');
+  });
+  test('Push! can be held with the keyboard', async ({ page }) => {
+    await page.addInitScript(returning);
+    await page.goto('things/mountain/');
+    const push = page.getByRole('button', { name: 'Push!' });
+    await expect(push).toBeVisible();
+    await push.focus();
+    await page.keyboard.down('Space');
+    await expect.poll(async () => Number(await page.locator('.meter').getAttribute('aria-valuenow'))).toBeGreaterThan(10);
+    await page.keyboard.up('Space');
   });
 });
