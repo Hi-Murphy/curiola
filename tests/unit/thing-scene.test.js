@@ -333,4 +333,10 @@ describe('thing scene', () => {
     view.update(0.05);
     expect(stage.rotation.y).toBe(yaw);
   });
+
+  it('adds water under the River and the Cloud when they have no toy (the fallback pictures)', () => {
+    for (const slug of ['river', 'cloud']) expect(createScene({ ...SIZE, slug }).scene.getObjectByName('Scenery'), slug).toBeTruthy();
+    expect(createScene({ ...SIZE, slug: 'volcano' }).scene.getObjectByName('Scenery')).toBeUndefined();
+    expect(make({ slug: 'river', thing: fakeThing().thing }).scene.getObjectByName('Scenery')).toBeUndefined();
+  });
 });
