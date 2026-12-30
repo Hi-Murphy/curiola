@@ -173,3 +173,18 @@ describe('createIdle', () => {
     expect(shimmer.userData.shimmer.uShimmerOn.value).toBe(0);
   });
 });
+
+describe('shimmerBands', () => {
+  it('patches the standard shader so the rainbow compiles (vColor is a vec4)', () => {
+    const material = shimmerBands(new THREE.MeshStandardMaterial());
+    expect(material.vertexColors).toBe(true);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+    material.onBeforeCompile(shader);
+    expect(shader.vertexShader).toContain('attribute float band');
+    expect(shader.vertexShader).toContain('vBand = band');
+    expect(shader.fragmentShader).toContain('uniform float uShimmerTime');
+    expect(shader.fragmentShader).toContain('varying float vBand');
+    expect(shader.fragmentShader).toContain('vColor.rgb * uShimmerOn');
+    expect(shader.uniforms.uShimmerTime).toBe(material.userData.shimmer.uShimmerTime);
+  });
+});

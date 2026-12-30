@@ -69,6 +69,7 @@ const MOTIONS = {
 export function shimmerBands(material) {
   const uniforms = { uShimmerTime: { value: 0 }, uShimmerOn: { value: 0 } };
   material.userData.shimmer = uniforms;
+  material.vertexColors = true;                  // the shader reads vColor
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -77,7 +78,7 @@ export function shimmerBands(material) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uShimmerTime;\nuniform float uShimmerOn;\nvarying float vBand;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += vColor * uShimmerOn * 0.14 * (0.5 + 0.5 * sin(uShimmerTime * 2.2 - vBand * 0.7));`);
+totalEmissiveRadiance += vColor.rgb * uShimmerOn * 0.14 * (0.5 + 0.5 * sin(uShimmerTime * 2.2 - vBand * 0.7));`);
   };
   material.customProgramCacheKey = () => 'shimmer-bands';
   return material;
