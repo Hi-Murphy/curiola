@@ -14,6 +14,7 @@ const THING_MODULES = {
   mushroom: () => import('./mushroom.js'),
   crystal: () => import('./crystal.js'),
   rainbow: () => import('./rainbow.js'),
+  rock: () => import('./rock.js'),
 };
 
 export const THING_SLUGS = Object.keys(THING_MODULES);

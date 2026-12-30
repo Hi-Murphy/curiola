@@ -62,15 +62,6 @@ test('Look inside shows the steps and the quiz, and a right answer earns a feath
   await expect(page.locator('#panel .lead')).toBeVisible();
 });
 
-test('a thing without its own toy still has Spin and Look inside', async ({ page }) => {
-  await page.addInitScript(returning);
-  await page.goto('things/rock/');
-  await expect(page.getByRole('button', { name: 'Spin' })).toBeVisible();
-  await expect(page.locator('[data-act="toy"]')).toBeHidden();
-  await page.getByRole('button', { name: 'Look inside' }).click();
-  await expect(page.locator('.steps')).toBeVisible();
-});
-
 test('Back to Nature zooms out to the island', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('nature/');
@@ -123,6 +114,18 @@ test('rain with the sun behind you makes the Rainbow and earns its sticker', asy
   await page.getByRole('slider', { name: 'Sun' }).fill('100');
   await expect(page.locator('.sticker')).toContainText('New sticker! You made a rainbow.', { timeout: 45_000 });
   await expect(page.locator('.bubble')).toHaveText('Look! A rainbow! 🌈');
+});
+
+test('taking the Rock round the cycle earns its sticker', async ({ page }) => {
+  test.setTimeout(150_000);                      // each step plays on frame time, slow in CI's software WebGL
+  await page.addInitScript(returning);
+  await page.goto('things/rock/');
+  for (const name of ['Break', 'Press', 'Heat']) {
+    // the button takes the next step's name once the step before has finished
+    await page.getByRole('button', { name, exact: true }).click({ timeout: 60_000 });
+  }
+  await expect(page.locator('.sticker')).toContainText('New sticker! You went round the rock cycle.', { timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Break', exact: true })).toBeVisible({ timeout: 60_000 });
 });
 
 test.describe('reduced motion', () => {
