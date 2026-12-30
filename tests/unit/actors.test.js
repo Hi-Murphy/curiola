@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { createOla, OLA_POSES } from '../../src/actors/ola.js';
 import { createLeafBoat } from '../../src/actors/leaf-boat.js';
+import { drawCalls } from '../../src/core/draw-calls.js';
 
 const sizeOf = (obj) => new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
 
 describe('createOla', () => {
-  it.each(OLA_POSES)('builds Ola in the %s pose at her usual height', (pose) => {
+  it.each(OLA_POSES)('builds Ola in the %s pose at the usual height', (pose) => {
     const ola = createOla({ pose });
     expect(ola).toBeInstanceOf(THREE.Group);
     expect(ola.name).toBe('Ola');
@@ -14,6 +15,19 @@ describe('createOla', () => {
     const { y } = sizeOf(ola);
     expect(y).toBeGreaterThan(1.0);
     expect(y).toBeLessThan(1.3);
+  });
+
+  it.each(OLA_POSES)('draws the %s pose in 7 calls: body, two eyes, two wings, and the kit in two looks', (pose) => {
+    expect(drawCalls(createOla({ pose }))).toBe(7);
+  });
+
+  it('keeps the eyes and wings apart, so they can blink and flap', () => {
+    const ola = createOla({ pose: 'wave' });
+    const eyes = [];
+    ola.traverse((o) => { if (o.name === 'Eye') eyes.push(o); });
+    expect(eyes).toHaveLength(2);
+    expect(ola.getObjectByName('WingL')).toBeTruthy();
+    expect(ola.getObjectByName('WingR')).toBeTruthy();
   });
 
   it('has the four approved poses', () => {

@@ -1,7 +1,10 @@
 // Ola the owl, approved model v5.1 (docs/prototypes/owl5.js). Built ~1.1 units tall, facing +z.
-// Note: body, eye and wing colours come from shaders/vertex colours, so soften() only affects the beak and kit.
+// Note: body, eye and wing colours come from shaders/vertex colours; the kit is softened and painted here (mergeKit),
+// so the scenes' soften() leaves Ola as built.
 import * as THREE from 'three';
 import { goggles, belt, backpack, boot, mesh, group, mat } from './kit.js';
+import { mergeByMaterial } from '../core/merge.js';
+import { soften } from '../core/soften.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
 const FACE = V(0, 0.3, 1);
@@ -147,17 +150,31 @@ function placeWing(side, poseName) {
   return w;
 }
 
+const MATTE = { roughness: 0.7, metalness: 0 };
+const SHINY = { roughness: 0.3, metalness: 0.5 };   // brass and glass
+
+/**
+ * The kit (beak, boots, goggles, belt, backpack) in two looks, matte and shiny, merged into two meshes.
+ * Colours move into the vertices, softened first like the rest of the palette (spec §3).
+ */
+function mergeKit(kit) {
+  kit.traverse((o) => {
+    if (!o.isMesh) return;
+    const glows = o.material.emissive.getHex() !== 0;
+    const shiny = glows || o.material.metalness > 0.2;
+    o.material = new THREE.MeshStandardMaterial({ color: glows ? o.material.emissive : o.material.color, ...(shiny ? SHINY : MATTE) });
+  });
+  const merged = mergeByMaterial(soften(kit), { shadows: true, paint: true });
+  merged.name = 'Kit';
+  return merged;
+}
+
 function buildOla({ pose = 'idle' } = {}) {
   const leftPose = pose === 'wave' ? 'idle' : pose, rightPose = pose;
   const g = new THREE.Group();
   const bc = [0, 0.57, 0], bs = [1.1, 1.0, 0.95], R = 0.46;   // wider head, like the reference
   const core = group(bc); core.scale.set(R * bs[0], R * bs[1], R * bs[2]);
   core.add(mesh(sculptBody(), featherMaterial()));
-  // beak: small orange triangle sitting proud of the face
-  const shape = new THREE.Shape();
-  shape.moveTo(-BEAK.w, BEAK.y0); shape.lineTo(BEAK.w, BEAK.y0); shape.lineTo(0, BEAK.y1); shape.closePath();
-  const beakGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 6, curveSegments: 4 });
-  core.add(mesh(beakGeo, mat(0xf7a21b, { roughness: 0.45 }), [0, 0, 0.955], [1, 1, 1], [-0.1, 0, 0]));
   const eyeMat = eyeMaterial(pose === 'rest');
   EYES.forEach((e) => {
     const eye = mesh(new THREE.SphereGeometry(0.265, 64, 48), eyeMat);
@@ -169,10 +186,21 @@ function buildOla({ pose = 'idle' } = {}) {
   });
   g.add(core);
   g.add(placeWing(-1, leftPose), placeWing(1, rightPose));
-  for (const s of [-1, 1]) g.add(boot(s * 0.15, 0.08, 0.08, -s * 0.15));
-  g.add(goggles({ center: bc, radius: R, scale: bs, hf: 0.92, phi: 0.12, lensX: 0.13, lensR: 0.085 }));
-  g.add(belt({ center: bc, radius: R * 1.04, scale: [bs[0] * 1.03, bs[1], bs[2] * 1.03], hf: -0.44, tilt: 0.0, color: mat(0xe2463c) }));
-  g.add(backpack(0x3e8ef0, [0, 0.58, -0.47], 0.88));
+
+  // Everything else holds still, so it merges (the eyes blink and the wings flap, so they stay apart).
+  const kit = new THREE.Group();
+  // beak: small orange triangle sitting proud of the face, in the head's space
+  const shape = new THREE.Shape();
+  shape.moveTo(-BEAK.w, BEAK.y0); shape.lineTo(BEAK.w, BEAK.y0); shape.lineTo(0, BEAK.y1); shape.closePath();
+  const beakGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 6, curveSegments: 4 });
+  const face = group(bc); face.scale.copy(core.scale);
+  face.add(mesh(beakGeo, mat(0xf7a21b, { roughness: 0.45 }), [0, 0, 0.955], [1, 1, 1], [-0.1, 0, 0]));
+  kit.add(face);
+  for (const s of [-1, 1]) kit.add(boot(s * 0.15, 0.08, 0.08, -s * 0.15));
+  kit.add(goggles({ center: bc, radius: R, scale: bs, hf: 0.92, phi: 0.12, lensX: 0.13, lensR: 0.085 }));
+  kit.add(belt({ center: bc, radius: R * 1.04, scale: [bs[0] * 1.03, bs[1], bs[2] * 1.03], hf: -0.44, tilt: 0.0, color: mat(0xe2463c) }));
+  kit.add(backpack(0x3e8ef0, [0, 0.58, -0.47], 0.88));
+  g.add(mergeKit(kit));
   return g;
 }
 
