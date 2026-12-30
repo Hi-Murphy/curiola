@@ -4,6 +4,7 @@ import { coastRing, islandRadius, GRASS_R } from './shape.js';
 import { mergeByMaterial } from '../core/merge.js';
 
 const AREA = 12;      // particles fall over a 12 × 12 square
+const RIPPLES = 14;   // rings on the river and the coast
 const TOP = 4.4;      // and from up to this height
 const LUMPS = [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3]];
 
@@ -70,26 +71,28 @@ export function createRain({ rand, waterways, keepOut = [] }) {
   clouds.name = 'RainClouds';
   group.add(clouds);
 
-  const ripples = new THREE.Group();
+  let amount = 1;
+  const matrix = new THREE.Matrix4();
+  const still = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const shade = new THREE.Color();
+
+  // One instanced mesh for the ripples. Additive: a ring fades as its colour goes dark (instances share one opacity).
+  const ripples = new THREE.InstancedMesh(
+    new THREE.TorusGeometry(0.16, 0.013, 6, 32).rotateX(Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+    RIPPLES,
+  );
   ripples.name = 'Ripples';
+  ripples.frustumCulled = false;
   const rings = [];
-  for (let i = 0; i < 14; i++) {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.16, 0.013, 6, 32),
-      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }),
-    );
-    ring.rotation.x = Math.PI / 2;
+  for (let i = 0; i < RIPPLES; i++) {
     const p = i < 6 ? waterways.river.getPointAt(rand()) : coastRing(rand() * Math.PI * 2);
-    ring.position.set(p.x, p.y + 0.02, p.z);
-    ring.userData.phase = rand();
-    ripples.add(ring);
-    rings.push(ring);
+    rings.push({ at: new THREE.Vector3(p.x, p.y + 0.02, p.z), phase: rand() });
   }
   group.add(ripples);
 
-  const puddles = new THREE.Group();
-  puddles.name = 'Puddles';
-  const water = new THREE.MeshStandardMaterial({ color: '#8fc8de', roughness: 0.1 });
+  const spots = [];
   for (let made = 0, tries = 0; made < 3 && tries < 200; tries++) {
     const a = rand() * Math.PI * 2;
     const r = 1 + rand() * 3.5;
@@ -97,16 +100,33 @@ export function createRain({ rand, waterways, keepOut = [] }) {
     const z = Math.sin(a) * r;
     if (Math.hypot(x, z) > islandRadius(a, GRASS_R) - 0.7) continue;
     if (keepOut.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.5)) continue;
-    const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), water);
-    puddle.rotation.x = -Math.PI / 2;
-    puddle.scale.set(1.4, 0.8, 1);
-    puddle.position.set(x, 0.012, z);
-    puddles.add(puddle);
+    spots.push(new THREE.Vector3(x, 0.012, z));
     made++;
   }
+  const water = new THREE.MeshStandardMaterial({ color: '#8fc8de', roughness: 0.1 });
+  const puddles = new THREE.InstancedMesh(new THREE.CircleGeometry(0.32, 24).rotateX(-Math.PI / 2), water, spots.length);
+  puddles.name = 'Puddles';
   group.add(puddles);
 
-  let amount = 1;
+  /** Each ring grows from 0.4 to 1.6 and fades out, over and over. */
+  function poseRipples(time) {
+    rings.forEach(({ at, phase }, i) => {
+      const k = (time * 0.6 + phase) % 1;
+      ripples.setMatrixAt(i, matrix.compose(at, still, scale.setScalar(0.4 + k * 1.2)));
+      ripples.setColorAt(i, shade.setScalar(0.75 * (1 - k) * amount));
+    });
+    ripples.instanceMatrix.needsUpdate = true;
+    ripples.instanceColor.needsUpdate = true;
+  }
+
+  /** Puddles are as big as the rain is strong. */
+  function posePuddles() {
+    const s = Math.max(amount, 1e-3);
+    spots.forEach((at, i) => puddles.setMatrixAt(i, matrix.compose(at, still, scale.set(1.4 * s, 1, 0.8 * s))));
+    puddles.instanceMatrix.needsUpdate = true;
+  }
+  poseRipples(0);
+  posePuddles();
   return {
     group,
     /** Fade in or out, 0..1: drops and clouds fade, puddles grow and shrink. */
@@ -115,17 +135,12 @@ export function createRain({ rand, waterways, keepOut = [] }) {
       drops.mesh.material.opacity = 0.7 * k;
       cloudMaterial.opacity = k;
       cloudMaterial.depthWrite = k >= 1;   // fading clouds must not hide the drops behind them
-      const s = Math.max(k, 1e-3);
-      for (const puddle of puddles.children) puddle.scale.set(1.4 * s, 0.8 * s, 1);
+      posePuddles();
     },
     update(dt, time) {
       clouds.position.x = Math.sin(time * 0.2) * 0.4;
       drops.update(dt, time);
-      for (const ring of rings) {
-        const k = (time * 0.6 + ring.userData.phase) % 1;
-        ring.scale.setScalar(0.4 + k * 1.2);
-        ring.material.opacity = 0.75 * (1 - k) * amount;
-      }
+      poseRipples(time);
     },
   };
 }

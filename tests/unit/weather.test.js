@@ -22,6 +22,25 @@ describe('createRain', () => {
     expect(rain.group.getObjectByName('Drops').count).toBe(600);
   });
 
+  it('draws its drops, clouds, ripples and puddles in one call each', () => {
+    const rain = createRain({ rand: seeded(9), waterways: ways, keepOut: [] });
+    expect(rain.group.getObjectByName('Ripples').isInstancedMesh).toBe(true);
+    expect(rain.group.getObjectByName('Puddles').isInstancedMesh).toBe(true);
+    expect(drawCalls(rain.group)).toBe(4);
+  });
+
+  it('grows each ripple and fades it out by going dark', () => {
+    const rain = createRain({ rand: seeded(9), waterways: ways, keepOut: [] });
+    const ripples = rain.group.getObjectByName('Ripples');
+    rain.update(0.016, 0.3);
+    const shades = Array.from({ length: ripples.count }, (_, i) => ripples.instanceColor.getX(i));
+    expect(Math.max(...shades)).toBeLessThanOrEqual(0.75);
+    expect(Math.min(...shades)).toBeGreaterThanOrEqual(0);
+    rain.setAmount(0);
+    rain.update(0.016, 0.4);
+    expect(Array.from({ length: ripples.count }, (_, i) => ripples.instanceColor.getX(i)).every((s) => s === 0)).toBe(true);
+  });
+
   it('makes the drops fall and start again at the top', () => {
     const drops = rain.group.getObjectByName('Drops');
     const before = Array.from({ length: drops.count }, (_, i) => yOf(drops, i));
@@ -76,7 +95,9 @@ describe('weather fades', () => {
     const rain = createRain({ rand: seeded(9), waterways: ways, keepOut: [] });
     rain.setAmount(0.5);
     expect(rain.group.getObjectByName('Drops').material.opacity).toBeCloseTo(0.35);
-    expect(rain.group.getObjectByName('Puddles').children[0].scale.x).toBeCloseTo(0.7);
+    const puddle = new THREE.Matrix4();
+    rain.group.getObjectByName('Puddles').getMatrixAt(0, puddle);
+    expect(new THREE.Vector3().setFromMatrixScale(puddle).x).toBeCloseTo(0.7);
     const snow = createSnow({ rand: seeded(9), props: layout.props });
     snow.setAmount(0.25);
     expect(snow.group.getObjectByName('Flakes').material.opacity).toBeCloseTo(0.25);
