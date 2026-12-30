@@ -19,7 +19,7 @@ export function createThingControls(container, {
   const box = document.createElement('div');
   box.className = 'thing-controls';
   box.hidden = true;
-  box.innerHTML = `<button type="button" class="ctl" data-act="spin"><span aria-hidden="true">↻</span> Spin</button>
+  box.innerHTML = `<button type="button" class="ctl" data-act="spin"><span aria-hidden="true">↻</span> <span class="ctl-text">Spin</span></button>
 ${toyButton('toy')}
 ${toyButton('second')}
 <button type="button" class="ctl" data-act="inside" aria-pressed="false"><span aria-hidden="true">🔍</span> Look inside</button>`;
