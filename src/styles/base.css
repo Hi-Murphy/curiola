@@ -195,13 +195,14 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .alt { top: 12px; right: 12px; transform: none; flex-direction: row; padding: 6px; }
   .alt li { width: auto; padding: 4px 8px; }
   /* phones: icons only; the words stay for screen readers */
-  .alt-text, .passport-btn .pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .passport-btn { padding: 10px 12px; }
+  .alt-text, .passport-btn .pill-text, .search-link .pill-text, .search-btn .pill-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .passport-btn, .search-link, .search-btn { padding: 10px 12px; }
   .bar { padding: 10px 12px; column-gap: 10px; }
   .logo { font-size: 20px; gap: 8px; }
   .logo-mark { width: 34px; height: 34px; }
   .bar-actions:empty { display: none; }
-  .bar-actions:empty + .passport-btn { margin-left: auto; }
+  .bar-actions:empty + .search-link, .bar-actions:empty + .search-link + .search-btn { margin-left: auto; }
+  .search-panel { left: 12px; right: 12px; top: 64px; width: auto; }
   .tag, .tag.thing { font-size: 13px; padding: 6px 10px; min-height: 36px; }
   .tag.open { font-size: 14px; }
   .tag::before { content: ""; position: absolute; inset: -4px 0; }  /* keeps a 44px tap target */
@@ -218,6 +219,26 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .stamp { width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px; border-radius: 50%; border: 2px dashed #d8cfbf; opacity: 0.55; }
 .stamp.done { opacity: 1; border: 2px solid var(--leaf); background: var(--leaf-bg); }
 .passport p { margin: 0; font-size: 13px; color: var(--ink2); }
+
+/* search */
+.search-btn { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+.js .search-link { display: none; }   /* the button takes over (src/ui/search.js) */
+.search-panel {
+  position: absolute; right: 24px; top: 76px; z-index: 5; width: 320px; padding: 12px;
+  background: var(--cream); color: var(--ink); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(20, 24, 52, 0.25);
+}
+.search-input {
+  box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 16px; border: 2px solid var(--line); border-radius: 999px;
+  font: inherit; font-weight: 700; color: var(--ink); background: #fff;
+}
+.search-results { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.search-result {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px;
+  background: none; font: inherit; font-weight: 800; color: var(--ink); text-decoration: none; text-align: left; cursor: pointer;
+}
+.search-result:hover, .search-result:focus-visible { background: var(--leaf-bg); }
+.search-result small { margin-left: auto; font-weight: 600; color: var(--ink2); }
+.search-empty { padding: 8px 12px; font-weight: 600; color: var(--ink2); }
 
 /* soft cloud cover used to hide the cut between scenes (and as the reduced-motion crossfade) */
 .cover {
