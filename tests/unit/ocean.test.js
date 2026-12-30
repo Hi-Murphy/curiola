@@ -102,8 +102,60 @@ describe('ocean toy', () => {
     ocean.hold(true);                                    // straight away, in the rest
     tick(REST_SECONDS + 0.1);
     const after = ocean.meter;
-    tick(0.1);                                           // short: the waves are still big, and a longer hold would reach the top again
+    tick(1);
     expect(ocean.meter).toBeGreaterThan(after);          // the hold began once the rest was over
+  });
+
+  it('the leap spends the waves: the next one needs a real blow', () => {
+    const { ocean, onDone, tick } = make();
+    holdUntilDone(ocean, onDone, tick);
+    ocean.hold(false);
+    tick(REST_SECONDS + 0.1);
+    ocean.hold(true);
+    tick(1);
+    expect(ocean.meter).toBeLessThan(0.8);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    tick(3);
+    expect(onDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('the wind stops blowing during the rest after the leap', () => {
+    const { ocean, onDone, tick, part } = make();
+    holdUntilDone(ocean, onDone, tick);
+    expect(part('Wind').visible).toBe(true);
+    tick(1);                                             // still held down, in the rest
+    expect(part('Wind').visible).toBe(false);
+  });
+
+  it('the whale leaps from where it rides, lands, and swims back, without a jump', () => {
+    const { ocean, onDone, tick, part } = make();
+    holdUntilDone(ocean, onDone, tick);
+    ocean.hold(false);
+    let last = part('Whale').position.x;
+    let jump = 0;
+    let far = 0;
+    for (let t = 0; t < LEAP_SECONDS + 2; t += 0.05) {
+      tick(0.05);
+      const x = part('Whale').position.x;
+      jump = Math.max(jump, Math.abs(x - last));
+      far = Math.min(far, x);
+      last = x;
+    }
+    expect(far).toBeLessThan(-0.8);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(jump).toBeLessThan(0.2);                      // the first frame back is the biggest, at this slow 20 frames a second
+    expect(Math.abs(part('Whale').position.x)).toBeLessThan(0.01);
+    expect(Math.abs(part('Whale').rotation.z)).toBeLessThan(0.2);
+  });
+
+  it('keeps the wave troughs above the plinth’s sea', () => {
+    const { ocean, tick, part } = make();
+    ocean.hold(true);
+    tick(2);
+    const position = part('Waves').geometry.attributes.position;
+    let low = Infinity;
+    for (let i = 0; i < position.count; i++) low = Math.min(low, position.getY(i));
+    expect(low).toBeGreaterThanOrEqual(-0.015);
   });
 
   it('with reduced motion the whale spouts instead of leaping, and no wind streaks fly', () => {

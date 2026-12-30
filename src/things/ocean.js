@@ -19,6 +19,7 @@ const RIPPLE = 0.012;                     // tiny ripples, even without wind
 const SEA_COLOR = '#7ccbe2';              // the plinth's sea
 const FOAM = '#f4fbff';
 const STREAKS = 8;
+const AFTER_LEAP = 0.3;                   // the leap spends the waves: the next one needs a real blow
 const FULL = 1 - 1e-9;
 
 /** The sea's height at a point: waves rolling along +x with the wind, flat at the rim so they meet the calm sea around. */
@@ -35,7 +36,7 @@ function waves() {
   geometry.rotateX(-Math.PI / 2);
   const count = geometry.attributes.position.count;
   geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-  const mesh = new THREE.Mesh(geometry, mat('#ffffff', { roughness: 0.35, vertexColors: true }));
+  const mesh = new THREE.Mesh(geometry, mat('#ffffff', { roughness: 0.25, vertexColors: true }));
   mesh.name = 'Waves';
   mesh.position.y = SEA_Y + 0.02;
   const position = geometry.attributes.position;
@@ -48,7 +49,7 @@ function waves() {
     set(time, strength) {
       for (let i = 0; i < count; i++) {
         const h = waveHeight(position.getX(i), position.getZ(i), time, strength);
-        position.setY(i, h);
+        position.setY(i, Math.max(h, -0.015));      // the troughs stay above the plinth's flat sea
         mix.copy(sea).lerp(foam, Math.min(1, Math.max(0, (h - 0.09) / 0.06)));
         color.setXYZ(i, mix.r, mix.g, mix.b);
       }
@@ -158,7 +159,7 @@ function cutAway() {
   });
   const bottom = zoneTop(ZONES.length);
   g.add(put(new THREE.Mesh(new THREE.BoxGeometry(BLOCK_W, 0.15, BLOCK_D), mat('#d9c28f')), 0, bottom - 0.075, -BLOCK_D / 2));   // the sea floor
-  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.14, 16), mat('#f1dcae')), -1.65, 0.07, -0.6));               // a sandy islet for Ola
+  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.14, 16), mat('#f1dcae')), -1.55, 0.07, -0.6));               // a sandy islet for Ola
   for (const x of [-0.9, -0.2, 0.5]) g.add(strip([x, -0.02], [x + 0.25, -0.5], 0.1, '#cdeef7'));                                   // sunbeams
   g.add(put(fish('#f5b04a'), 0.55, -0.25, 0.08), put(fish('#f08a5d', 0.7), 1.05, -0.4, 0.08));
   const jelly = put(jellyfish(), 0.9, -0.85, 0.1);
@@ -175,7 +176,7 @@ function cutAway() {
     lure: angler.lure.material,
     bubbles,
     steps: [new THREE.Vector3(-0.3, -0.27, 0.1), new THREE.Vector3(0, -0.85, 0.1), new THREE.Vector3(-0.2, -1.5, 0.1)],
-    olaSpot: new THREE.Vector3(-1.65, 0.14, -0.6),        // on the islet
+    olaSpot: new THREE.Vector3(-1.55, 0.14, -0.6),        // on the islet
   };
 }
 
@@ -198,6 +199,9 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
   model.add(gusts.mesh, splash.mesh, spout.mesh);
   soften(model);
   castShadows(model);
+  sea.mesh.castShadow = false;                          // the sheet lies on the plinth's sea: it takes shadows, it doesn't throw them
+  sea.mesh.receiveShadow = true;
+  gusts.mesh.castShadow = false;
   const cut = cutAway();
   let strength = 0;       // 0..1: how big the waves should be
   let shown = 0;          // how big they look; it follows strength
@@ -220,7 +224,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
     } else {
       leap = 0;
       landed = false;
-      splash.start(new THREE.Vector3(0.5, SEA_Y + 0.05, 0));
+      splash.start(new THREE.Vector3(0, SEA_Y + 0.05, 0));
     }
     onDone();
   }
@@ -229,8 +233,9 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
     strength = Math.min(1, strength + amount);
     if (strength >= FULL) finish();
   }
-  function startOver() {          // after the leap, the next blow builds the waves up again from where they are
+  function startOver() {          // after the leap, the next blow builds the waves up again: the leap spent the big ones
     done = false;
+    strength = Math.min(strength, AFTER_LEAP);
   }
   function startHold() {
     holding = true;
@@ -238,15 +243,16 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
     if (done) startOver();
     add(NUDGE);
   }
-  function poseWhale(calm) {
+  function poseWhale(calm, dt) {
     if (leap !== null && !calm) {
       const s = leap / LEAP_SECONDS;                   // 0 → 1: out of the sea head first, and back in
-      body.position.set(0.5 - s, SEA_Y + Math.sin(Math.PI * s), 0);
-      body.rotation.z = -0.6 + 1.2 * s;
+      body.position.set(-s, SEA_Y + Math.sin(Math.PI * s), 0);
+      body.rotation.z = approach(body.rotation.z, -0.6 + 1.2 * s, dt, 12);   // it tips up out of its riding pose
       return;
     }
-    body.position.set(0, SEA_Y + 0.6 * waveHeight(0, 0, waveTime, shown), 0);   // it rides the waves
-    body.rotation.z = calm ? 0 : 0.6 * waveHeight(0.4, 0, waveTime, shown);
+    const rides = SEA_Y + 0.6 * waveHeight(0, 0, waveTime, shown);   // it rides the waves; after a leap it swims back to them
+    body.position.set(approach(body.position.x, 0, dt, 4), rides, 0);
+    body.rotation.z = approach(body.rotation.z, calm ? 0 : 0.6 * waveHeight(0.4, 0, waveTime, shown), dt, 4);
   }
 
   return {
@@ -285,21 +291,20 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
       else strength = Math.max(0, strength - CALM_RATE * dt);
       const calm = reduceMotion();
       shown = calm ? strength : approach(shown, strength, dt, 3);
-      blow = calm ? 0 : approach(blow, holding ? 1 : 0, dt, 6);
+      blow = calm ? 0 : approach(blow, holding && !done ? 1 : 0, dt, 6);
       waveTime += dt * (calm ? 0.3 : 1);
       sea.set(waveTime, shown);
       if (leap !== null) {
         leap += dt;
         if (!landed && leap >= LEAP_SECONDS * 0.85) {
           landed = true;
-          splash.start(new THREE.Vector3(-0.5, SEA_Y + 0.05, 0));
+          splash.start(new THREE.Vector3(-0.9, SEA_Y + 0.05, 0));
         }
         if (leap >= LEAP_SECONDS) {
           leap = null;
-          body.rotation.z = 0;
         }
       }
-      poseWhale(calm);
+      poseWhale(calm, dt);
       gusts.set(time, blow);
       splash.update(dt);
       spout.update(dt);

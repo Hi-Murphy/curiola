@@ -158,6 +158,7 @@ test('holding Make waves makes the whale leap and earns the Ocean’s sticker', 
   await page.mouse.down();
   await expect(page.locator('.sticker')).toContainText('New sticker! You made waves.', { timeout: 120_000 });
   await page.mouse.up();
+  await expect.poll(() => saved(page, 'stickers')).toContain('ocean');
 });
 
 test.describe('reduced motion', () => {
