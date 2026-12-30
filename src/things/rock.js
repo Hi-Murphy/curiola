@@ -26,7 +26,7 @@ function boulder() {
   const material = mat(GREY);
   const big = put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), material), 0, ROCK_Y, 0);
   big.scale.set(1.2, 0.8, 1);
-  group.add(big, put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), material), 0.68, 0.2, 0.18));
+  group.add(big, put(new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), material), -0.6, 0.2, 0.35));   // the small stone on the left, away from Ola and clear of the trees
   return { group, material };
 }
 
