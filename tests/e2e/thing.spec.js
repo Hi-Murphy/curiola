@@ -104,6 +104,15 @@ test('puffing the Mushroom pops up babies and earns its sticker', async ({ page 
   await expect(page.locator('.sticker')).toContainText('New sticker! You spread the spores.', { timeout: 45_000 });
 });
 
+test('adding water grows the Crystal and earns its sticker', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/crystal/');
+  const add = page.getByRole('button', { name: 'Add water' });
+  await expect(add).toBeVisible();
+  for (let i = 0; i < 6; i++) await add.click();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You grew a crystal.', { timeout: 45_000 });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {
