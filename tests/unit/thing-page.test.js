@@ -128,6 +128,13 @@ describe('createThingPage (stage)', () => {
     expect(button('Break')).toBeUndefined();
   });
 
+  it('ignores stage words that are not a list', () => {
+    panel().querySelector('.facts').dataset.toyStages = JSON.stringify('Break');
+    stagePage.enter(VOLCANO, fakeView({ stage: 0 }));
+    stagePage.frame();
+    expect(button('Erupt!')).toBeTruthy();
+  });
+
   it('keeps the toy button’s words for a toy without stages', () => {
     stagePage.enter(VOLCANO, fakeView());
     stagePage.frame();

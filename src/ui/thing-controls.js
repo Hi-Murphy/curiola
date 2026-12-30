@@ -22,7 +22,8 @@ export function createThingControls(container, {
   box.innerHTML = `<button type="button" class="ctl" data-act="spin"><span aria-hidden="true">↻</span> <span class="ctl-text">Spin</span></button>
 ${toyButton('toy')}
 ${toyButton('second')}
-<button type="button" class="ctl" data-act="inside" aria-pressed="false"><span aria-hidden="true">🔍</span> Look inside</button>`;
+<button type="button" class="ctl" data-act="inside" aria-pressed="false"><span aria-hidden="true">🔍</span> Look inside</button>
+<span class="sr-only toy-announce" aria-live="polite"></span>`;
   const meter = document.createElement('div');
   meter.className = 'meter';
   meter.hidden = true;
@@ -48,6 +49,7 @@ ${toyButton('second')}
   const toy = box.querySelector('[data-act="toy"]');
   const second = box.querySelector('[data-act="second"]');
   const inside = box.querySelector('[data-act="inside"]');
+  const announce = box.querySelector('.toy-announce');
   const range = slider.querySelector('input');
   const fill = meter.querySelector('i');
   const actions = { spin: onSpin, toy: () => onToy('main'), second: () => onToy('second'), inside: onInside };
@@ -183,6 +185,7 @@ ${toyButton('second')}
     /** New words for the toy button, for a toy that moves through stages (the Rock's Break, Press, Heat). */
     relabel(text) {
       label(toy, text);
+      if (text) announce.textContent = text.label;   // a focused button's new name is often not read out, so say it
     },
   };
 }

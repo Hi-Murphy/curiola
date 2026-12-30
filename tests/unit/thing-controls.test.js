@@ -224,6 +224,17 @@ describe('createThingControls', () => {
     expect(handlers.onToy).toHaveBeenCalledWith('main');
   });
 
+  it('says the new words in a polite live region when relabelled, but not when shown', () => {
+    controls.show({ toy: { label: 'Rock cycle', icon: '🔄' } });
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live.classList.contains('sr-only')).toBe(true);
+    expect(live.textContent).toBe('');
+    controls.relabel({ label: 'Press', icon: '💪' });
+    expect(live.textContent).toBe('Press');
+    controls.show({ toy: { label: 'Heat', icon: '🔥' } });
+    expect(live.textContent).toBe('Press');
+  });
+
   it('ignores a click on a hidden button', () => {
     controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
     controls.setMode('inside');

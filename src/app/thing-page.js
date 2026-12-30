@@ -16,7 +16,8 @@ function stepItems(panel) {
 /** The toy's stage words from the page (`data-toy-stages`), or null. */
 function readStages(text) {
   try {
-    return text ? JSON.parse(text) : null;
+    const stages = text ? JSON.parse(text) : null;
+    return Array.isArray(stages) ? stages : null;     // anything else would break the stage lookup
   } catch {
     return null;
   }

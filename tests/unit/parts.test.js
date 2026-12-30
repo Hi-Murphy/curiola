@@ -156,6 +156,15 @@ describe('createRain', () => {
     expect(at(0.1 + 1 / 1.1).y).toBeCloseTo(at(0.1).y);   // round again: this drop falls the whole way in 1 / 1.1 s
   });
 
+  it('a drop’s foot lands on the floor, not below it', () => {
+    const rain = createRain({ count: 1, top: 2, floor: 0.03, rand: () => 0.5 });
+    rain.pose(1 / 1.1 - 1e-6);                        // the end of the fall
+    const drop = new THREE.Matrix4();
+    rain.mesh.getMatrixAt(0, drop);
+    const foot = new THREE.Box3().setFromBufferAttribute(rain.mesh.geometry.attributes.position).applyMatrix4(drop);
+    expect(foot.min.y).toBeGreaterThanOrEqual(0.03 - 1e-6);
+  });
+
   it('falls slower with a smaller pace', () => {
     const rain = createRain({ count: 1, top: 2, rand: () => 0.5 });
     const m = new THREE.Matrix4();

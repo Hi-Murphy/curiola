@@ -140,7 +140,9 @@ const wrap = (k) => ((k % 1) + 1) % 1;   // into [0, 1), even for negative k
  * the toy shows it; call pose(time, pace) each frame while it rains (a smaller pace falls slower).
  */
 export function createRain({ count = 40, area = [-0.5, 0.5, -0.4, 0.4], top = 2, floor = 0.03, color = '#8fc6f0', rand = Math.random } = {}) {
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.14, 0.018), mat(color, { roughness: 0.3 }), count);
+  const drop = new THREE.BoxGeometry(0.018, 0.14, 0.018);
+  drop.translate(0, 0.07, 0);                 // a drop's position is its foot, so it lands on the floor and does not sink in
+  const mesh = new THREE.InstancedMesh(drop, mat(color, { roughness: 0.3 }), count);
   mesh.name = 'Rain';
   mesh.visible = false;
   mesh.frustumCulled = false;                 // the drops fall outside the mesh's bounds
