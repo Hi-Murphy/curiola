@@ -48,6 +48,17 @@ test('Back during a search trip ends it: the trip does not carry on to the Ocean
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rock');
 });
 
+test('picking a soon place during a search trip only gets an answer: the trip carries on', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('');
+  await expect(html(page)).toHaveAttribute('data-scene', 'earth');
+  await search(page, 'lava');
+  await page.keyboard.press('Enter');
+  await search(page, 'anim');                                // while the first hop (the dive) plays
+  await page.locator('.search-result', { hasText: 'Animals' }).click();
+  await expect(page).toHaveURL(/\/curiola\/things\/volcano\/$/, { timeout: 10_000 });
+});
+
 test('a place under the clouds: Ola says it is coming soon', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('');

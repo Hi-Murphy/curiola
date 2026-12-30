@@ -2,28 +2,57 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { deoverlap, createLabels } from '../../src/ui/labels.js';
 
+const dys = (offsets) => offsets.map((o) => o.dy);
+
 describe('deoverlap', () => {
   it('leaves labels that do not touch where they are', () => {
-    expect(deoverlap([{ x: 100, y: 100, w: 80, h: 40 }, { x: 300, y: 100, w: 80, h: 40 }])).toEqual([0, 0]);
+    expect(deoverlap([{ x: 100, y: 100, w: 80, h: 40 }, { x: 300, y: 100, w: 80, h: 40 }])).toEqual([{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }]);
   });
 
   it('pushes the higher of two overlapping labels up', () => {
-    const offsets = deoverlap([{ x: 100, y: 100, w: 80, h: 40 }, { x: 110, y: 90, w: 80, h: 40 }]);
+    const offsets = dys(deoverlap([{ x: 100, y: 100, w: 80, h: 40 }, { x: 110, y: 90, w: 80, h: 40 }]));
     expect(offsets[0]).toBe(0);
     expect(offsets[1]).toBe(-(90 - (100 - 40)) - 4);
   });
 
   it('stacks three labels in a column', () => {
     const boxes = [0, 1, 2].map((i) => ({ x: 100, y: 200 - i, w: 80, h: 40 }));
-    const tops = deoverlap(boxes).map((dy, i) => boxes[i].y - boxes[i].h + dy);
+    const tops = dys(deoverlap(boxes)).map((dy, i) => boxes[i].y - boxes[i].h + dy);
     const sorted = [...tops].sort((a, b) => a - b);
     for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(44);
   });
 
   it('pushes labels up out of fixed boxes (Ola’s bubble)', () => {
     const bubble = { left: 60, top: 60, right: 140, bottom: 100 };
-    expect(deoverlap([{ x: 100, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([-44]);
-    expect(deoverlap([{ x: 300, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([0]);
+    expect(deoverlap([{ x: 100, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([{ dx: 0, dy: -44 }]);
+    expect(deoverlap([{ x: 300, y: 100, w: 80, h: 30 }], 4, [bubble])).toEqual([{ dx: 0, dy: 0 }]);
+  });
+
+  it('with no room above a fixed box (the corner bubble, the quest card), takes the shortest way out', () => {
+    const card = { left: 0, top: 10, right: 200, bottom: 50 };
+    const label = { x: 100, y: 60, w: 80, h: 30 };          // top 30
+    expect(deoverlap([label], 4, [card], { width: 400, height: 400 })).toEqual([{ dx: 0, dy: 24 }]);    // down to top 54
+    expect(deoverlap([label], 4, [card], { width: 400, height: 70 })).toEqual([{ dx: 144, dy: 0 }]);    // no room below: right
+    expect(deoverlap([label], 4, [card], { width: 200, height: 70 })).toEqual([{ dx: 0, dy: -54 }]);    // no room anywhere: up, as before
+  });
+
+  it('finds the nearest free spot, not one far down past every label in the way', () => {
+    const card = { left: 0, top: 10, right: 200, bottom: 50 };
+    const below = [0, 1, 2].map((i) => ({ x: 100, y: 100 + i * 40, w: 120, h: 36 }));   // a column of labels under the card
+    const offsets = deoverlap([...below, { x: 150, y: 60, w: 80, h: 30 }], 4, [card], { width: 400, height: 400 });
+    expect(offsets[3]).toEqual({ dx: 54, dy: 24 });           // just under the card, beside the column
+  });
+
+  it('never leaves two labels on top of each other, however many there are', () => {
+    const boxes = Array.from({ length: 12 }, (_, i) => ({ x: 100 + (i % 3) * 20, y: 120 + i * 3, w: 90, h: 36 }));
+    const card = { left: 0, top: 0, right: 160, bottom: 40 };
+    const offsets = deoverlap(boxes, 4, [card], { width: 390, height: 700 });
+    const rects = boxes.map((b, i) => ({ left: b.x - b.w / 2 + offsets[i].dx, right: b.x + b.w / 2 + offsets[i].dx, top: b.y - b.h + offsets[i].dy, bottom: b.y + offsets[i].dy }));
+    for (const [i, a] of rects.entries()) {
+      for (const c of [...rects.slice(i + 1), card]) {
+        expect(a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top).toBe(false);
+      }
+    }
   });
 });
 
@@ -142,11 +171,11 @@ describe('createLabels', () => {
     Object.defineProperty(tag('nature'), 'offsetWidth', { value: 100 });
     Object.defineProperty(tag('nature'), 'offsetHeight', { value: 20 });
     const point = [{ id: 'nature', x: 200, y: 150, visible: true }];
-    // drawn box: top 122, bottom 142. A bubble ending at 118 is 4px clear (the gap), so it stays; at 119 it is pushed up.
+    // drawn box: top 122, bottom 142. A bubble ending at 118 is 4px clear (the gap), so it stays; at 119 it moves 1px down.
     labels.place(point, { avoid: [{ left: 150, top: 90, right: 250, bottom: 118 }] });
     expect(tag('nature').style.transform).toBe('translate(150px, 122px)');
     labels.place(point, { avoid: [{ left: 150, top: 90, right: 250, bottom: 119 }] });
-    expect(tag('nature').style.transform).toBe('translate(150px, 66px)');
+    expect(tag('nature').style.transform).toBe('translate(150px, 123px)');
   });
 
   it('keeps labels inside the stage at the top too', () => {
