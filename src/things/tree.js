@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { restingSize } from '../island/models.js';
 import { soften, softenColor } from '../core/soften.js';
-import { mat, put, cutBlock, flat, strip, flowDots, createBurst, approach, castShadows, GROUND, OLA_ON_BLOCK } from './parts.js';
+import { mat, put, cutBlock, flat, strip, flowDots, createBurst, approach, castShadows, GROUND, OLA_ON_BLOCK, REST_SECONDS } from './parts.js';
 
 export const STEPS = 4;             // sun and water this many times each
 export const HINT_AHEAD = 2;        // when one gift is this far ahead of the other, Ola says it needs both
@@ -42,8 +42,9 @@ function buildTree() {
   const dots = (name, at, color, r) => {
     const g = new THREE.Group();
     g.name = name;
+    const geometry = new THREE.SphereGeometry(r, 6, 4);       // one for the whole group
     const material = mat(color);
-    for (const [angle, y] of at) g.add(put(new THREE.Mesh(new THREE.SphereGeometry(r, 6, 4), material), ...onCrown(angle, y)));
+    for (const [angle, y] of at) g.add(put(new THREE.Mesh(geometry, material), ...onCrown(angle, y)));
     crown.add(g);
     return g;
   };
@@ -88,7 +89,7 @@ function cutAway() {
   g.add(half(new THREE.ConeGeometry(0.546, 0.91, 8, 1, false, Math.PI / 2, Math.PI), '#5fb874', crownBase + 0.325));
   g.add(half(new THREE.ConeGeometry(0.416, 0.715, 8, 1, false, Math.PI / 2, Math.PI), '#5fb874', crownBase + 0.78));
   // the cut face: wood in the trunk, green in the crown (each a little further out, so they do not flicker)
-  g.add(flat([[-0.13, GROUND], [0.13, GROUND], [0.091, crownBase], [-0.091, crownBase]], '#d9b48a'));
+  g.add(flat([[-0.13, 0], [0.13, 0], [0.13, GROUND], [0.091, crownBase], [-0.091, crownBase], [-0.13, GROUND]], '#d9b48a'));   // down to y = 0, where the roots start
   g.add(flat([[-0.546, crownBase - 0.13], [0.546, crownBase - 0.13], [0, crownBase + 0.78]], '#4f9e62', 0.006));
   g.add(flat([[-0.416, crownBase + 0.4225], [0.416, crownBase + 0.4225], [0, crownBase + 1.1375]], '#4f9e62', 0.008));
   for (const root of ROOTS) {
@@ -127,7 +128,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   sun.name = 'Sun';
   sun.visible = false;
   const water = createBurst({ name: 'Water', count: 14, colors: ['#7ec8ff', '#a9dcff'], size: 0.04, rise: 0.2, spread: 0.5, gravity: 5, seconds: 0.9, rand });
-  const falling = createBurst({ name: 'FallingLeaves', count: 16, colors: ['#e9a23b', '#d9772f', '#f2c45a'], size: 0.05, rise: 0.5, spread: 0.9, gravity: 0.8, seconds: 1.8, rand });
+  const falling = createBurst({ name: 'FallingLeaves', count: 16, colors: ['#e9a23b', '#d9772f', '#f2c45a'], size: 0.05, rise: 0.5, spread: 0.6, gravity: 0.8, seconds: 1.8, rand });
   const sparkle = createBurst({ name: 'Sparkle', count: 24, colors: ['#fff3a6', '#ffffff', '#b9f0a6'], size: 0.04, rise: 1.6, spread: 1, gravity: 1.2, seconds: 1.6, glow: true, rand });
   model.add(sun, water.mesh, falling.mesh, sparkle.mesh);
   const cut = cutAway();
@@ -138,6 +139,7 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   let grow = SEASONS[0].scale;
   let blossomShow = 0;
   let appleShow = 0;
+  let rest = 0;                   // seconds left of the rest after the tree was grown
   leaves.color.copy(seasons[0].color);
   tree.scale.setScalar(grow);
   blossoms.visible = false;
@@ -163,10 +165,12 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
       if (SEASONS[step].name === 'autumn') falling.start(new THREE.Vector3(0, 1.2 * SEASONS[step].scale, 0), { calm });
       if (step === STEPS) {
         sparkle.start(new THREE.Vector3(0, 1.3, 0), { calm });
+        rest = REST_SECONDS;
         onDone();
       }
     }
-    if (Math.abs(sunGiven - waterGiven) >= HINT_AHEAD) onHint();
+    const ahead = which === 'second' ? waterGiven - sunGiven : sunGiven - waterGiven;   // only the gift that is ahead gets the hint
+    if (ahead >= HINT_AHEAD) onHint();
   }
 
   return {
@@ -177,10 +181,12 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
     get meter() { return step / STEPS; },
     /** 'main' gives sun, 'second' gives water. */
     press(which = 'main') {
+      if (rest > 0) return false;
       give(which);
       return true;
     },
     update(dt, time) {
+      rest = Math.max(0, rest - dt);
       const calm = reduceMotion();
       const season = seasons[step];
       grow = calm ? season.scale : approach(grow, season.scale, dt, 4);

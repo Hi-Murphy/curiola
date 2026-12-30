@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createThing, STEPS, SEASONS } from '../../src/things/tree.js';
 import { softenColor } from '../../src/core/soften.js';
 import { loadThing } from '../../src/things/index.js';
+import { REST_SECONDS } from '../../src/things/parts.js';
 
 const make = (opts = {}) => {
   const onDone = vi.fn();
@@ -42,6 +43,32 @@ describe('tree toy', () => {
     run(tree, 1);
     expect(tree.meter).toBe(0);
     expect(get('Tree').scale.x).toBeCloseTo(SEASONS[0].scale);
+  });
+
+  it('hints only when the gift that is ahead is pressed again, not for the one that is behind', () => {
+    const { tree, onHint } = make();
+    for (let i = 0; i < 3; i++) tree.press('main');
+    expect(onHint).toHaveBeenCalledTimes(2);            // sun 2 ahead, then 3 ahead
+    tree.press('second');
+    expect(onHint).toHaveBeenCalledTimes(2);            // water is still behind: no hint for it
+  });
+
+  it('ignores a gift in the short rest after it is grown, and plants a new seed after it', () => {
+    const { tree } = make();
+    pair(tree, STEPS);
+    expect(tree.press('main')).toBe(false);
+    expect(tree.meter).toBe(1);
+    run(tree, REST_SECONDS + 0.1);
+    expect(tree.press('main')).toBe(true);
+    expect(tree.meter).toBe(0);
+  });
+
+  it('shares one sphere for all the blossoms and one for all the apples', () => {
+    const { get } = make();
+    for (const name of ['Blossoms', 'Apples']) {
+      const dots = get(name).children;
+      expect(new Set(dots.map((d) => d.geometry)).size).toBe(1);
+    }
   });
 
   it('grows one season for each sun and water: spring brings blossoms', () => {
