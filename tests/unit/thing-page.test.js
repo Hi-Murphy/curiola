@@ -223,16 +223,28 @@ describe('createThingPage (stage)', () => {
     Object.assign(panel().querySelector('.facts').dataset, {
       toySecondLabel: 'Water', toySecondIcon: '💧', toySliderLabel: 'Sun', toySliderFrom: 'In front', toySliderTo: 'Behind you',
     });
-    const view = fakeView();
-    stagePage.enter(VOLCANO, view);
+    const two = fakeView({ kind: 'two' });
+    stagePage.enter(VOLCANO, two);
     button('Water').click();
-    expect(view.press).toHaveBeenLastCalledWith('second');
+    expect(two.press).toHaveBeenLastCalledWith('second');
     button('Erupt!').click();
-    expect(view.press).toHaveBeenLastCalledWith('main');
+    expect(two.press).toHaveBeenLastCalledWith('main');
+    expect(overlay.querySelector('.toy-slider').hidden).toBe(true);   // the scene's toy has no slider
+    const slide = fakeView({ kind: 'slide' });
+    stagePage.enter(VOLCANO, slide);
+    expect(overlay.querySelector('[data-act="second"]').hidden).toBe(true);
     const range = overlay.querySelector('input[type="range"]');
     range.value = '100';
     range.dispatchEvent(new Event('input'));
-    expect(view.slide).toHaveBeenCalledWith(1);
+    expect(slide.slide).toHaveBeenCalledWith(1);
+  });
+
+  it('dropStage() lets the held toy go before the scene is dropped', () => {
+    const view = fakeView({ kind: 'hold' });
+    stagePage.enter(VOLCANO, view);
+    button('Erupt!').dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
+    stagePage.dropStage();
+    expect(view.hold).toHaveBeenLastCalledWith(false);
   });
 
   it('makes the toy button a hold button when the scene’s toy is held', () => {
@@ -264,6 +276,14 @@ describe('createThingPage (stage)', () => {
     stagePage.toggleInside();
     stagePage.toyHint('volcano');
     expect(bubble.say).toHaveBeenLastCalledWith('Hold it down!', { seconds: 3 });
+  });
+
+  it('gives no hint once the scene is gone', () => {
+    panel().querySelector('.facts').dataset.toyHint = 'Hold it down!';
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.dropStage({ lost: true });
+    stagePage.toyHint('volcano');
+    expect(bubble.say).not.toHaveBeenCalled();
   });
 
   it('says nothing for a hint when the page has none', () => {

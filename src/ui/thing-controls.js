@@ -4,7 +4,7 @@
  * or come with a slider (the Rainbow's sun). Hidden until a thing scene is on stage.
  */
 const HOLD_CLICK_MS = 500;      // a click this soon after a hold ends belongs to that hold
-const SLIDER_END = 0.25;        // the slider reads as its end words this close to each end
+const SLIDER_TO = 0.75;         // from here on the slider reads as its far word (the Rainbow's BEHIND)
 
 const toyButton = (act) => `<button type="button" class="ctl toy" data-act="${act}" hidden><span class="toy-icon" aria-hidden="true"></span> <span class="toy-label"></span></button>`;
 
@@ -36,13 +36,13 @@ ${toyButton('second')}
   slider.hidden = true;
   slider.innerHTML = `<label class="slider-name" for="thing-slider"></label>
 <span class="slider-end slider-from" aria-hidden="true"></span>
-<input id="thing-slider" type="range" min="0" max="100" step="1" value="0">
+<input id="thing-slider" type="range" min="0" max="100" step="5" value="0">
 <span class="slider-end slider-to" aria-hidden="true"></span>`;
   const hint = document.createElement('p');
   hint.className = 'spin-hint';
   hint.hidden = true;
   hint.textContent = '👆 Drag to spin';
-  container.append(box, slider, meter, hint);
+  container.append(slider, box, meter, hint);   // the slider is above the buttons, so it tabs first
 
   const spin = box.querySelector('[data-act="spin"]');
   const toy = box.querySelector('[data-act="toy"]');
@@ -58,12 +58,13 @@ ${toyButton('second')}
   let holdMode = false;
   let holding = false;
   let heldAt = -Infinity;       // when the last hold ended
+  let holdPointer = null;       // the finger that holds; a second finger must not end the hold
   let ends = { from: '', to: '' };
   let lastPercent = null;
 
   box.addEventListener('click', (event) => {
     const button = event.target.closest('[data-act]');
-    if (!button) return;
+    if (!button || button.hidden) return;     // a captured pointerup can click a button that just hid
     // A held toy is played by holding; a click counts only when no hold came just before it (a screen reader's press).
     if (button === toy && holdMode && (holding || now() - heldAt < HOLD_CLICK_MS)) return;
     actions[button.dataset.act]();
@@ -78,6 +79,7 @@ ${toyButton('second')}
   function endHold() {
     if (!holding) return;
     holding = false;
+    holdPointer = null;
     heldAt = now();
     toy.classList.remove('holding');
     onHold(false);
@@ -85,10 +87,19 @@ ${toyButton('second')}
   const holdKey = (event) => event.key === ' ' || event.key === 'Enter';
   toy.addEventListener('pointerdown', (event) => {
     if (!holdMode || event.button !== 0) return;
-    if (event.pointerId !== undefined) toy.setPointerCapture?.(event.pointerId);   // keep the hold if the finger slides off
+    if (holding) return;
+    if (event.pointerId !== undefined) {
+      // keep the hold if the finger slides off; the capture may fail if the pointer is already gone
+      try { toy.setPointerCapture?.(event.pointerId); } catch { /* the hold still starts */ }
+    }
     startHold();
+    holdPointer = event.pointerId;
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) toy.addEventListener(type, () => endHold());
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    toy.addEventListener(type, (event) => { if (event.pointerId === holdPointer) endHold(); });
+  }
+  toy.addEventListener('blur', () => endHold());
+  toy.addEventListener('contextmenu', (event) => { if (holdMode) event.preventDefault(); });   // a long press must not open a menu
   toy.addEventListener('keydown', (event) => {
     if (!holdMode || !holdKey(event)) return;
     event.preventDefault();                 // the key itself is the hold, not a click
@@ -102,7 +113,7 @@ ${toyButton('second')}
 
   function readSlider() {
     const value = Number(range.value) / 100;
-    const words = value <= SLIDER_END ? ends.from : value >= 1 - SLIDER_END ? ends.to : 'Halfway';
+    const words = value >= SLIDER_TO ? ends.to : ends.from;
     range.setAttribute('aria-valuetext', words);
     return value;
   }

@@ -152,12 +152,73 @@ describe('createThingControls', () => {
     expect(range.getAttribute('aria-valuetext')).toBe('Behind you');
     range.value = '50';
     range.dispatchEvent(new Event('input'));
-    expect(range.getAttribute('aria-valuetext')).toBe('Halfway');
+    expect(range.getAttribute('aria-valuetext')).toBe('In front');     // only two words, both from the page
+    range.value = '75';
+    range.dispatchEvent(new Event('input'));
+    expect(range.getAttribute('aria-valuetext')).toBe('Behind you');
+    expect(range.step).toBe('5');
     controls.setMode('inside');
     expect(slider.hidden).toBe(true);
     controls.setMode('play');
     expect(slider.hidden).toBe(false);
     controls.hide();
     expect(slider.hidden).toBe(true);
+  });
+
+  it('puts the slider before the buttons, so it tabs first', () => {
+    expect(container.querySelector('.toy-slider').nextElementSibling).toBe(controls.element);
+  });
+
+  describe('a held toy and its fingers', () => {
+    const down = (el, pointerId) => { const e = new MouseEvent('pointerdown', { button: 0, bubbles: true }); e.pointerId = pointerId; el.dispatchEvent(e); };
+    const up = (el, pointerId, type = 'pointerup') => { const e = new MouseEvent(type, { bubbles: true }); e.pointerId = pointerId; el.dispatchEvent(e); };
+    let push;
+    beforeEach(() => {
+      controls.show({ toy: { label: 'Push!', icon: '🏔️' }, hold: true });
+      push = button('Push!');
+    });
+
+    it('ignores other fingers: only the one that pressed lets go', () => {
+      down(push, 1);
+      down(push, 2);
+      expect(handlers.onHold).toHaveBeenCalledTimes(1);
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) up(push, 2, type);
+      expect(handlers.onHold).toHaveBeenCalledTimes(1);
+      up(push, 1);
+      expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+    });
+
+    it('lets go on cancel and on lost capture of its own finger', () => {
+      down(push, 1);
+      up(push, 1, 'pointercancel');
+      expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+      down(push, 3);
+      up(push, 3, 'lostpointercapture');
+      expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+      expect(handlers.onHold).toHaveBeenCalledTimes(4);
+    });
+
+    it('still holds when setPointerCapture throws', () => {
+      push.setPointerCapture = () => { throw new DOMException('gone', 'NotFoundError'); };
+      down(push, 1);
+      expect(handlers.onHold).toHaveBeenLastCalledWith(true);
+    });
+
+    it('keeps the long-press menu away from a held toy only', () => {
+      const menu = new Event('contextmenu', { cancelable: true, bubbles: true });
+      push.dispatchEvent(menu);
+      expect(menu.defaultPrevented).toBe(true);
+      controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
+      const plain = new Event('contextmenu', { cancelable: true, bubbles: true });
+      push.dispatchEvent(plain);
+      expect(plain.defaultPrevented).toBe(false);
+    });
+  });
+
+  it('ignores a click on a hidden button', () => {
+    controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
+    controls.setMode('inside');
+    container.querySelector('[data-act="toy"]').click();
+    expect(handlers.onToy).not.toHaveBeenCalled();
   });
 });

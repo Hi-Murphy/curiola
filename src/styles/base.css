@@ -329,8 +329,13 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .ctl.toy[data-act="second"] { background: #3b7bb3; box-shadow: 0 5px 0 #214d75; }
 .ctl.toy.hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ctl.toy.holding { transform: translateY(3px); box-shadow: 0 2px 0 #7d3a21; }
-.toy-slider { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); pointer-events: auto; color: var(--ink); font-weight: 800; }
-.toy-slider input { width: 180px; accent-color: var(--coral-strong); }
+.toy-slider { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); pointer-events: auto; color: var(--ink); font-weight: 800; white-space: nowrap; width: max-content; max-width: calc(100% - 24px); }
+.toy-slider input { width: 180px; min-height: 44px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+/* a fat thumb and a visible track, so small fingers can find and drag it */
+.toy-slider input::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--ink2); }
+.toy-slider input::-moz-range-track { height: 8px; border-radius: 999px; background: var(--ink2); }
+.toy-slider input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 32px; height: 32px; margin-top: -12px; border: 3px solid #fff; border-radius: 50%; background: var(--coral-strong); box-shadow: 0 2px 0 #7d3a21; }
+.toy-slider input::-moz-range-thumb { box-sizing: border-box; width: 32px; height: 32px; border: 3px solid #fff; border-radius: 50%; background: var(--coral-strong); box-shadow: 0 2px 0 #7d3a21; }
 .toy-slider input:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .slider-end { font-size: 13px; font-weight: 700; }
 .meter { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; justify-items: center; gap: 6px; }
@@ -346,7 +351,7 @@ body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
   .ctl { font-size: 14px; padding: 8px 12px; min-height: 44px; }
   .ctl.toy { font-size: 16px; padding: 10px 16px; }
   .toy-slider { bottom: 118px; gap: 6px; padding: 6px 12px; }
-  .toy-slider input { width: 110px; }
+  .toy-slider input { width: 140px; }
   .meter-track { height: 120px; }
   .spin-hint { display: none; }
 }

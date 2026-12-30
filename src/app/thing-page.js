@@ -49,9 +49,9 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       const toy = view.hasToy;
       controls?.show({
         toy: toy ? { label: data.toyLabel, icon: data.toyIcon } : null,
-        second: toy && data.toySecondLabel ? { label: data.toySecondLabel, icon: data.toySecondIcon } : null,
+        second: toy && view.toyKind === 'two' && data.toySecondLabel ? { label: data.toySecondLabel, icon: data.toySecondIcon } : null,
         hold: toy && view.toyKind === 'hold',
-        slider: toy && data.toySliderLabel ? { label: data.toySliderLabel, from: data.toySliderFrom, to: data.toySliderTo } : null,
+        slider: toy && view.toyKind === 'slide' && data.toySliderLabel ? { label: data.toySliderLabel, from: data.toySliderFrom, to: data.toySliderTo } : null,
         meter: view.meter !== null ? data.toyMeter ?? null : null,
         spin: !reduceMotion(),
       });
@@ -65,12 +65,12 @@ export function createThingPage({ doc = document, progress, controls = null, lab
      * keep the quiz wired. After a loss the sticker line must not ask to play, unless it is earned.
      */
     dropStage({ lost = false } = {}) {
+      controls?.hide();                  // first, so a held toy's release still reaches the scene
       view = null;
       if (lost) {
         const box = panel()?.querySelector('[data-sticker]');
         if (box) box.hidden = !box.classList.contains('earned');
       }
-      controls?.hide();
       delete doc.body.dataset.mode;
     },
     /** The page is going away (or a new one arrives). */
@@ -98,7 +98,7 @@ export function createThingPage({ doc = document, progress, controls = null, lab
     },
     /** The toy asks for a hint: Ola says the page's hint, in play mode, at most once every 8 s. */
     toyHint(hintSlug) {
-      if (!slug || hintSlug !== slug || doc.body.dataset.slug !== slug || mode !== 'play') return;
+      if (!view || !slug || hintSlug !== slug || doc.body.dataset.slug !== slug || mode !== 'play') return;
       const hint = facts()?.dataset.toyHint;
       if (!hint || now() - lastHint < HINT_GAP_MS) return;
       lastHint = now();
