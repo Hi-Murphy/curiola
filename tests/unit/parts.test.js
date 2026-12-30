@@ -32,6 +32,12 @@ describe('toy parts', () => {
     expect(s.max.y).toBeCloseTo(0);
   });
 
+  it('a strip from a point to itself is a hidden, empty mesh instead of NaN', () => {
+    const s = strip([1, 1], [1, 1], 0.1, '#ffffff');
+    expect(s.visible).toBe(false);
+    expect(s.geometry.attributes.position).toBeUndefined();
+  });
+
   it('a burst is hidden until it starts, flies up, stays above the ground and ends', () => {
     const burst = createBurst({ name: 'Test', count: 9, colors: ['#ffffff'], rise: 2, gravity: 3, seconds: 1, rand: () => 0.5 });
     expect(burst.mesh.name).toBe('Test');
@@ -48,6 +54,21 @@ describe('toy parts', () => {
     expect(burst.running).toBe(false);
   });
 
+  it('a burst stops at its floor, which a cut-away can set to the ground', () => {
+    const burst = createBurst({ name: 'Test', count: 3, colors: ['#ffffff'], gravity: 50, seconds: 2, floor: GROUND, rand: () => 0 });
+    burst.start(new THREE.Vector3(0, 0.5, 0));
+    burst.update(1);
+    expect(instanceY(burst.mesh, 0)).toBeCloseTo(GROUND);
+  });
+
+  it('burst colours are softened like the models, unless the burst glows', () => {
+    const colourOf = (mesh) => mesh.getColorAt(0, new THREE.Color());
+    const plain = createBurst({ name: 'Plain', count: 2, colors: ['#e9a23b'] });
+    const glowing = createBurst({ name: 'Glow', count: 2, colors: ['#e9a23b'], glow: true });
+    expect(colourOf(plain.mesh).getHex()).toBe(softenColor(new THREE.Color('#e9a23b')).getHex());
+    expect(colourOf(glowing.mesh).getHexString()).toBe('e9a23b');
+  });
+
   it('a calm burst has a third of the pieces and ends sooner', () => {
     const burst = createBurst({ name: 'Test', count: 9, colors: ['#ffffff'], seconds: 1 });
     burst.start(new THREE.Vector3(), { calm: true });
@@ -61,9 +82,33 @@ describe('toy parts', () => {
     const [a, b] = flow.group.children;
     expect(a.position.y).toBeCloseTo(0.5);           // placed still at once
     expect(b.position.y).toBeCloseTo(1.5);
+    flow.update(0);
+    expect(a.position.y).toBeCloseTo(0.5);           // moving from time 0 starts where still does: no jump
+    expect(b.position.y).toBeCloseTo(1.5);
     flow.update(1);
-    expect(a.position.y).toBeCloseTo(1);             // (1 × 0.5 + 0) % 1 = halfway
-    expect(b.position.y).toBeCloseTo(0);             // (0.5 + 0.5) % 1 = the start
+    expect(a.position.y).toBeCloseTo(1.5);           // 1 × 0.5 + 0.25 = 0.75 along the path
+    expect(b.position.y).toBeCloseTo(0.5);           // 0.5 + 0.75 = 1.25, wrapped to 0.25 along
+  });
+
+  it('flow dots never give NaN: negative time wraps, zero-length pieces and empty paths are skipped', () => {
+    const ys = (flow) => flow.group.children.map((d) => d.position.y);
+    const flow = flowDots([[0, 0, 0], [0, 0, 0], [0, 2, 0]], { count: 2, speed: 0.5 });
+    flow.update(-3);
+    ys(flow).forEach((y) => {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(2);
+    });
+    const empty = flowDots([[1, 2, 3], [1, 2, 3]], { count: 2 });
+    empty.update(1);
+    empty.group.children.forEach((d) => expect(d.position.toArray()).toEqual([1, 2, 3]));
+  });
+
+  it('Ola’s block spot is frozen (it is shared), but can be cloned', () => {
+    expect(Object.isFrozen(OLA_ON_BLOCK)).toBe(true);
+    const mine = OLA_ON_BLOCK.clone();
+    mine.x = 5;
+    expect(mine.x).toBe(5);
+    expect(OLA_ON_BLOCK.x).toBeCloseTo(-1.65);
   });
 
   it('pop overshoots a little and lands on 1; approach eases toward a target', () => {
