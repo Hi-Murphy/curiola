@@ -12,7 +12,7 @@
     { "icon": "❄️", "title": "Snowflakes", "text": "Ice crystals with six sides" },
     { "icon": "💎", "title": "Gems", "text": "Some crystals are precious stones" }
   ],
-  "toy": { "label": "Add water", "icon": "💧" },
+  "toy": { "label": "Add water", "icon": "💧", "meter": "Growing", "cheer": "Sparkly! Your crystal grew and grew! 💎", "done": "You grew a crystal." },
   "inside": [
     { "title": "Tiny pieces", "text": "Everything is made of tiny pieces called atoms, far too small to see." },
     { "title": "Line up", "text": "In a crystal, the pieces stack in the same pattern again and again." },

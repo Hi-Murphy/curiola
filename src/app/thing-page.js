@@ -1,0 +1,98 @@
+// A thing page's moving parts (spec §8). The facts part (quiz, sticker) works without WebGL;
+// the stage part (buttons, Look inside, the toy) needs the thing scene.
+import { wireQuiz, quizFeather } from '../ui/quiz.js';
+import { showSticker } from '../ui/sticker.js';
+import { PEEK_INSIDE } from './greeting.js';
+
+/** Step labels for the scene, from the page's numbered steps. */
+function stepItems(panel) {
+  return [...panel.querySelectorAll('.steps li')].map((li, i) => ({
+    id: `step:${i + 1}`, kind: 'step', n: i + 1, text: li.querySelector('b')?.textContent ?? '',
+  }));
+}
+
+export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null, reduceMotion = () => false }) {
+  let quiz = null;
+  let slug = null;
+  let view = null;
+  let mode = 'play';
+  const panel = () => doc.getElementById('panel');
+  const facts = () => panel()?.querySelector('.facts');
+
+  function setMode(next) {
+    mode = next;
+    doc.body.dataset.mode = next;
+    const fold = panel()?.querySelector('.inside');
+    if (fold) fold.open = next === 'inside';
+    view?.setMode?.(next);
+    controls?.setMode(next);
+    if (next === 'inside') bubble?.say(PEEK_INSIDE, { seconds: 3 });
+  }
+
+  return {
+    /** A thing page arrived (its HTML is in place). `view` is its 3D scene, or null. */
+    enter(route, nextView) {
+      this.leave();
+      slug = route.slug;
+      quiz = wireQuiz(panel(), {
+        solved: progress.hasFeather(quizFeather(slug)),
+        onRight: () => progress.addFeather(quizFeather(slug)),
+      });
+      view = nextView?.setMode ? nextView : null;
+      // The sticker line only asks for a toy the child can play.
+      if (progress.hasSticker(slug) || view?.hasToy) showSticker(panel(), { earned: progress.hasSticker(slug) });
+      if (!view) return;
+      const data = facts()?.dataset ?? {};
+      controls?.show({
+        toy: view.hasToy ? { label: data.toyLabel, icon: data.toyIcon } : null,
+        meter: view.meter !== null ? data.toyMeter ?? null : null,
+        spin: !reduceMotion(),
+      });
+      labels?.set(stepItems(panel()));
+      mode = 'play';
+      doc.body.dataset.mode = 'play';
+      view.setMode('play');
+    },
+    /**
+     * The old stage is gone (a page change, or `lost`: WebGL died): drop the scene and its buttons,
+     * keep the quiz wired. After a loss the sticker line must not ask to play, unless it is earned.
+     */
+    dropStage({ lost = false } = {}) {
+      view = null;
+      if (lost) {
+        const box = panel()?.querySelector('[data-sticker]');
+        if (box) box.hidden = !box.classList.contains('earned');
+      }
+      controls?.hide();
+      delete doc.body.dataset.mode;
+    },
+    /** The page is going away (or a new one arrives). */
+    leave() {
+      quiz?.destroy();
+      quiz = null;
+      slug = null;
+      this.dropStage();
+    },
+    toggleInside() {
+      if (view) setMode(mode === 'inside' ? 'play' : 'inside');
+    },
+    spin() {
+      view?.spin();
+    },
+    press() {
+      view?.press();
+    },
+    /** Every frame: keep the meter in step with the toy. */
+    frame() {
+      if (view && view.meter !== null) controls?.setMeter(view.meter);
+    },
+    /** The scene says the toy is done: the sticker (once) and a cheer (each time). */
+    toyDone(doneSlug) {
+      if (!slug || doneSlug !== slug || doc.body.dataset.slug !== slug) return;
+      const fresh = progress.addSticker(slug);
+      showSticker(panel(), { earned: true, fresh });
+      const cheer = facts()?.dataset.cheer;
+      if (cheer) bubble?.say(cheer, { seconds: 3 });
+    },
+  };
+}

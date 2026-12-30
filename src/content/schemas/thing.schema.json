@@ -36,10 +36,13 @@
     "toy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["label", "icon"],
+      "required": ["label", "icon", "cheer", "done"],
       "properties": {
         "label": { "$ref": "#/definitions/text" },
-        "icon": { "$ref": "#/definitions/text" }
+        "icon": { "$ref": "#/definitions/text" },
+        "meter": { "$ref": "#/definitions/text" },
+        "cheer": { "$ref": "#/definitions/text" },
+        "done": { "type": "string", "pattern": "^You " }
       }
     },
     "inside": {

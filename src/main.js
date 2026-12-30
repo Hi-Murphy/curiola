@@ -7,7 +7,7 @@ import { loadScene } from './scenes/index.js';
 import { SECTIONS, THINGS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
-import { createDirector } from './app/director.js';
+import { createDirector, sceneKey } from './app/director.js';
 import { earthGreeting, islandGreeting, soonText, travelText, QUEST_DONE, FEATHER_FOUND } from './app/greeting.js';
 import { activeQuest, questProgress, recordVisit, islandFeather } from './app/quests.js';
 import { skyLine } from './island/sky.js';
@@ -18,6 +18,8 @@ import { createPassport } from './ui/passport.js';
 import { createRotateControl } from './ui/rotate-control.js';
 import { createSkyControl } from './ui/sky-control.js';
 import { createQuestCard } from './ui/quest-card.js';
+import { createThingPage } from './app/thing-page.js';
+import { createThingControls } from './ui/thing-controls.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -49,6 +51,13 @@ async function boot() {
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
   const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
   const questCard = createQuestCard(overlay);
+  let thingPage = null;
+  const thingControls = createThingControls(overlay, {
+    onSpin: () => thingPage.spin(),
+    onToy: () => thingPage.press(),
+    onInside: () => thingPage.toggleInside(),
+  });
+  thingPage = createThingPage({ progress, controls: thingControls, labels, bubble, reduceMotion });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
   let stage = null;
@@ -58,6 +67,7 @@ async function boot() {
   const fallBack = () => {
     root.classList.replace('webgl', 'no-webgl');
     director?.stop();
+    thingPage.dropStage({ lost: true });
     stage?.destroy();
     stage = null;
     root.dataset.scene = 'none';
@@ -153,6 +163,7 @@ async function boot() {
       sceneOptions: (route) => ({
         base,
         onPick: pick,
+        onToyDone: (slug) => thingPage.toyDone(slug),
         reduceMotion,
         at: route.level === 'section' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,
@@ -160,6 +171,7 @@ async function boot() {
         feathersFound: progress.get().feathers,
       }),
       onScene: (route, view) => {
+        thingPage.dropStage();
         labels.set(view?.labelItems ?? []);
         bubble.place(null);
         altitude.set(altitudeFor(route.level));
@@ -173,6 +185,7 @@ async function boot() {
       onFail: fallBack,
     });
     stage.onFrame((view) => {
+      thingPage.frame();
       if (!view.anchors || !stage) return;
       const points = view.anchors(stage.size());
       labels.place(points);
@@ -198,10 +211,12 @@ async function boot() {
   async function arrive(route, { firstLoad = false, visit = record(route) } = {}) {
     sayIt.reveal();
     if (route.level === 'thing') {
+      thingPage.enter(route, director?.view ?? null);
       if (visit?.completed) bubble.say(QUEST_DONE);
       else bubble.hide();
       return;
     }
+    thingPage.leave();
     if (route.level === 'section') {
       const hello = islandGreeting(progress, SECTIONS[route.section]);
       if (hello.glow) labels.glow(hello.glow);
@@ -231,7 +246,8 @@ async function boot() {
   router.start();
 
   await director?.show(route);
-  arrive(route, { firstLoad: true, visit });
+  // A page change during boot has already arrived by itself.
+  if (sceneKey(routeOf(document.body)) === sceneKey(route)) arrive(route, { firstLoad: true, visit });
 }
 
 boot();

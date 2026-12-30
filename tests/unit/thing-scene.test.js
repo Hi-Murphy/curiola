@@ -1,0 +1,258 @@
+import { describe, it, expect, vi } from 'vitest';
+import * as THREE from 'three';
+import { createScene } from '../../src/scenes/thing.js';
+import { buildPlinth } from '../../src/things/plinth.js';
+import { restingBox } from '../../src/island/models.js';
+import { SEA_Y } from '../../src/island/shape.js';
+
+vi.stubGlobal('matchMedia', () => ({ matches: false }));
+
+const SIZE = { width: 800, height: 600 };
+const make = (opts = {}) => createScene({ ...SIZE, slug: 'tree', reduceMotion: () => false, ...opts });
+const run = (view, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) view.update(dt); };
+
+/** A stand-in thing module: a toy that is done after two presses, and a cut-away with three steps. */
+function fakeThing() {
+  const calls = { press: 0, update: [] };
+  const thing = {
+    createThing: vi.fn(({ onDone }) => {
+      const model = new THREE.Group();
+      model.name = 'Thing:fake';
+      model.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+      const group = new THREE.Group();
+      group.name = 'FakeInside';
+      return {
+        model,
+        inside: { group, steps: [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 2, 0)], olaSpot: new THREE.Vector3(-1.5, 0, -0.5) },
+        get meter() { return calls.press / 2; },
+        press() { calls.press += 1; if (calls.press === 2) onDone(); return true; },
+        update(dt) { calls.update.push(dt); },
+      };
+    }),
+  };
+  return { thing, calls };
+}
+
+describe('buildPlinth', () => {
+  it('is a small piece of island: sea, soil, sand, grass and a few trees', () => {
+    const plinth = buildPlinth();
+    expect(plinth.name).toBe('Plinth');
+    const box = new THREE.Box3().setFromObject(plinth);
+    expect(box.max.y).toBeGreaterThan(0.2);          // trees stand above the grass
+    expect(box.max.x - box.min.x).toBeLessThan(7);
+    expect(plinth.getObjectByName('Grass')).toBeTruthy();
+  });
+
+  it('is round, so no corner is cut off when it turns', () => {
+    const box = new THREE.Box3().setFromObject(buildPlinth());
+    expect(box.max.x - box.min.x).toBeCloseTo(box.max.z - box.min.z, 1);
+    expect(box.max.x).toBeLessThan(3.2);
+  });
+
+  it('without land is just the sea and a small sand bank for Ola', () => {
+    const plinth = buildPlinth({ land: false, bank: new THREE.Vector3(2, 0, 0.5) });
+    expect(plinth.getObjectByName('Grass')).toBeUndefined();
+    expect(plinth.getObjectByName('Sand')).toBeUndefined();
+    const bank = plinth.getObjectByName('SandBank');
+    expect(bank).toBeTruthy();
+    const box = new THREE.Box3().setFromObject(bank);
+    expect(box.max.y).toBeCloseTo(0, 2);
+    expect(box.getCenter(new THREE.Vector3()).x).toBeCloseTo(2, 1);
+    expect((box.max.x - box.min.x) / 2).toBeLessThan(0.75);
+  });
+});
+
+/** The scaled resting size of a thing on its stage: radius from the middle, height above the ground. */
+function stageSize(view, slug) {
+  const model = view.scene.getObjectByName(`Thing:${slug}`);
+  view.scene.updateMatrixWorld(true);
+  let radius = 0;
+  const p = new THREE.Vector3();
+  for (const child of model.children) {
+    if (child.userData.motion === 'circle' || child.userData.motion === 'flutter') continue;
+    child.traverse((o) => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        radius = Math.max(radius, Math.hypot(p.x, p.z));
+      }
+    });
+  }
+  const box = restingBox(model);
+  return { radius, height: box.max.y - Math.min(0, box.min.y), box };
+}
+
+describe('thing scene', () => {
+  it('stands the island model on the plinth with Ola beside it', () => {
+    const view = make();
+    for (const name of ['ThingStage', 'Plinth', 'Thing:tree', 'Ola']) expect(view.scene.getObjectByName(name), name).toBeTruthy();
+    expect(view.scene.getObjectByName('Thing:tree').scale.x).toBe(1);   // the scene scales a wrapper, not the model
+    expect(view.camera).toBeInstanceOf(THREE.PerspectiveCamera);
+    expect(view.altitude).toBe('land');
+    expect(view.labelItems).toEqual([]);
+  });
+
+  it('fits each thing to the stage', () => {
+    for (const slug of ['tree', 'river']) {
+      const view = make({ slug });
+      run(view, 0.5);
+      const { radius, height } = stageSize(view, slug);
+      expect(radius, slug).toBeLessThan(1.75);
+      expect(height, slug).toBeLessThan(3.1);
+      expect(height, slug).toBeGreaterThan(0.5);
+    }
+    const river = make({ slug: 'river' });
+    expect(river.thingScale).toBeGreaterThan(1.1);   // the little bridge comes out bigger than before
+  });
+
+  it('keeps the module’s own model scale', () => {
+    const { thing } = fakeThing();
+    const view = make({ slug: 'volcano', thing });
+    const model = view.scene.getObjectByName('Thing:fake');
+    model.scale.setScalar(0.5);
+    run(view, 0.5);
+    expect(model.scale.x).toBe(0.5);
+  });
+
+  it('shows a sea thing above the sea, on a plinth with no land', () => {
+    const view = make({ slug: 'ocean' });
+    run(view, 0.5);
+    const ocean = view.scene.getObjectByName('Thing:ocean');
+    expect(ocean.visible).toBe(true);
+    expect(new THREE.Box3().setFromObject(ocean).max.y).toBeGreaterThan(SEA_Y + 0.1);
+    const plinth = view.scene.getObjectByName('Plinth');
+    expect(plinth.getObjectByName('Grass')).toBeUndefined();
+    expect(plinth.getObjectByName('SandBank')).toBeTruthy();
+    for (const slug of ['tree', 'crystal']) {    // the crystal dips a little into the ground, but it is no sea thing
+      expect(make({ slug }).scene.getObjectByName('Plinth').getObjectByName('Grass'), slug).toBeTruthy();
+    }
+  });
+
+  it('keeps Ola clear of the thing', () => {
+    for (const slug of ['volcano', 'tree', 'rainbow', 'ocean']) {
+      const view = make({ slug });
+      run(view, 0.5);
+      const { radius } = stageSize(view, slug);
+      const ola = view.scene.getObjectByName('Ola');
+      expect(Math.hypot(ola.position.x, ola.position.z), slug).toBeGreaterThanOrEqual(radius + 0.3);
+    }
+  });
+
+  it('has no toy and no cut-away without a thing module', () => {
+    const view = make();
+    expect(view.hasToy).toBe(false);
+    expect(view.meter).toBeNull();
+    expect(view.press()).toBe(false);
+    view.setMode('inside');
+    expect(view.mode).toBe('inside');
+    expect(view.scene.getObjectByName('Thing:tree').visible).toBe(true);
+    expect(view.scene.getObjectByName('Plinth').visible).toBe(true);
+  });
+
+  it('gives a screen point for Ola’s bubble', () => {
+    const view = make();
+    view.update(0);
+    const ola = view.anchors(SIZE).find((p) => p.id === 'ola');
+    expect(ola.visible).toBe(true);
+    expect(ola.x).toBeGreaterThan(0);
+    expect(ola.x).toBeLessThan(SIZE.width);
+  });
+
+  it('spins all the way round once, then stops', () => {
+    const view = make();
+    const stage = view.scene.getObjectByName('ThingStage');
+    expect(view.spin()).toBe(true);
+    run(view, 0.6);
+    expect(stage.rotation.y).toBeGreaterThan(0.5);
+    run(view, 1.2);
+    expect(stage.rotation.y).toBeCloseTo(Math.PI * 2, 3);
+  });
+
+  it('does not spin with reduced motion', () => {
+    const view = make({ reduceMotion: () => true });
+    expect(view.spin()).toBe(false);
+  });
+
+  it('plays the module’s toy and passes on that it is done', () => {
+    const { thing, calls } = fakeThing();
+    const onToyDone = vi.fn();
+    const view = make({ slug: 'volcano', thing, onToyDone });
+    expect(view.hasToy).toBe(true);
+    expect(view.scene.getObjectByName('Thing:fake')).toBeTruthy();
+    expect(view.press()).toBe(true);
+    expect(view.meter).toBe(0.5);
+    view.press();
+    expect(onToyDone).toHaveBeenCalledWith('volcano');
+    view.update(0.05);
+    expect(calls.update).toContain(0.05);
+  });
+
+  it('Look inside swaps the model and plinth for the cut-away, faces it to the camera and shows numbered points', () => {
+    const { thing } = fakeThing();
+    const view = make({ slug: 'volcano', thing });
+    const steps = () => view.anchors(SIZE).filter((p) => p.id.startsWith('step:'));
+    view.update(0);
+    expect(steps().map((p) => p.id)).toEqual(['step:1', 'step:2', 'step:3']);
+    expect(steps().every((p) => !p.visible)).toBe(true);
+    view.setMode('inside');
+    run(view, 1);
+    expect(view.scene.getObjectByName('FakeInside').visible).toBe(true);
+    expect(view.scene.getObjectByName('Thing:fake').visible).toBe(false);
+    expect(view.scene.getObjectByName('Plinth').visible).toBe(false);
+    expect(steps().every((p) => p.visible)).toBe(true);
+    const yaw = view.scene.getObjectByName('ThingStage').rotation.y;
+    expect(Math.cos(yaw - Math.PI / 4)).toBeCloseTo(1, 2);   // the cut face (+z) looks at the camera
+    view.setMode('play');
+    expect(view.scene.getObjectByName('Thing:fake').visible).toBe(true);
+    expect(view.scene.getObjectByName('FakeInside').visible).toBe(false);
+  });
+
+  it('keeps Ola facing the camera however the stage turns', () => {
+    const view = make();
+    const ola = view.scene.getObjectByName('Ola');
+    const forward = new THREE.Vector3();
+    const toCamera = new THREE.Vector3();
+    view.spin();
+    for (let i = 0; i < 30; i++) {
+      view.update(0.05);
+      ola.updateWorldMatrix(true, false);
+      forward.set(0, 0, 1).transformDirection(ola.matrixWorld).setY(0).normalize();
+      toCamera.copy(view.camera.position).sub(ola.getWorldPosition(new THREE.Vector3())).setY(0).normalize();
+      expect(forward.dot(toCamera)).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('frees its GPU resources', () => {
+    const view = make();
+    const firstMaterial = (root) => {
+      let found = null;
+      root.traverse((o) => { if (!found && o.isMesh) found = [o.material].flat()[0]; });
+      return found;
+    };
+    const plinth = vi.spyOn(firstMaterial(view.scene.getObjectByName('Plinth')), 'dispose');
+    const ola = vi.spyOn(firstMaterial(view.scene.getObjectByName('Ola')), 'dispose');
+    expect(() => view.dispose()).not.toThrow();
+    expect(plinth).toHaveBeenCalled();
+    expect(ola).toHaveBeenCalled();
+  });
+
+  it('stops a fling when Spin or Look inside is pressed', () => {
+    const el = { addEventListener: vi.fn(), removeEventListener: vi.fn(), setPointerCapture: vi.fn() };
+    const view = make();
+    view.attach(el);
+    expect(el.addEventListener.mock.calls.map(([type]) => type)).not.toContain('wheel');
+    const handler = (type) => el.addEventListener.mock.calls.find(([t]) => t === type)[1];
+    const ev = (x, t) => ({ pointerId: 1, clientX: x, clientY: 0, button: 0, timeStamp: t, type: 'pointerup' });
+    handler('pointerdown')(ev(0, 0));
+    handler('pointermove')(ev(30, 10));
+    handler('pointermove')(ev(60, 20));
+    handler('pointerup')(ev(60, 20));
+    view.setMode('play');
+    const stage = view.scene.getObjectByName('ThingStage');
+    view.update(0.05);
+    const yaw = stage.rotation.y;
+    view.update(0.05);
+    expect(stage.rotation.y).toBe(yaw);
+  });
+});

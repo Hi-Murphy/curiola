@@ -26,8 +26,10 @@ test('tapping a thing travels there, then opens its page; it is starred afterwar
   await expect(page).toHaveURL(/\/curiola\/things\/volcano\/$/);
   await expect(html(page)).toHaveAttribute('data-last-trip', 'travel');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Volcano');
+  await expect(html(page)).toHaveAttribute('data-arrive', 'travel');
 
   await page.goBack();
+  await expect(html(page)).toHaveAttribute('data-last-trip', 'back');
   await expect(html(page)).toHaveAttribute('data-scene', 'section');
   await expect(thingTag(page, 'Volcano')).toHaveClass(/found/);
   await expect(thingTag(page, 'Volcano')).toHaveText('★ 🌋 Volcano');

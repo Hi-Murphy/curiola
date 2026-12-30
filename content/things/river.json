@@ -12,7 +12,7 @@
     { "icon": "🌊", "title": "Into the sea", "text": "Most rivers end in the sea" },
     { "icon": "🐟", "title": "Full of life", "text": "Fish, frogs and otters live here" }
   ],
-  "toy": { "label": "Tilt!", "icon": "↘️" },
+  "toy": { "label": "Tilt!", "icon": "↘️", "cheer": "Splash! The water found its way! 🏞️", "done": "You carved a valley." },
   "inside": [
     { "title": "Spring", "text": "A river starts high up, where rain, snow or a spring feeds a little stream." },
     { "title": "River", "text": "Streams join together, and the water carves a valley as it flows." },

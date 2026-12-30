@@ -4,8 +4,8 @@ import { reachableFiles } from '../../scripts/check-budget.js';
 const manifest = {
   'src/main.js': { file: 'assets/main.js', isEntry: true, imports: ['_shared.js'], dynamicImports: ['src/core/renderer.js'], css: ['assets/main.css'] },
   '_shared.js': { file: 'assets/shared.js' },
-  'src/core/renderer.js': { file: 'assets/renderer.js', isDynamicEntry: true, imports: ['_shared.js'], dynamicImports: ['src/scenes/preview.js'] },
-  'src/scenes/preview.js': { file: 'assets/preview.js', isDynamicEntry: true },
+  'src/core/renderer.js': { file: 'assets/renderer.js', isDynamicEntry: true, imports: ['_shared.js'], dynamicImports: ['src/scenes/thing.js'] },
+  'src/scenes/thing.js': { file: 'assets/thing.js', isDynamicEntry: true },
   'src/unused.js': { file: 'assets/unused.js' },
 };
 
@@ -15,7 +15,7 @@ describe('reachableFiles', () => {
       'assets/main.js',
       'assets/shared.js',
       'assets/renderer.js',
-      'assets/preview.js',
+      'assets/thing.js',
     ]);
   });
 

@@ -33,6 +33,15 @@ describe('loadContent', () => {
     expect(content.sections.nature.things).toHaveLength(10);
   });
 
+  it('gives every real toy a cheer and a sticker line', () => {
+    const { things } = loadContent(REAL);
+    for (const t of Object.values(things)) {
+      expect(t.toy.cheer, t.slug).toBeTruthy();
+      expect(t.toy.done, t.slug).toMatch(/^You /);
+    }
+    expect(things.volcano.toy.meter).toBe('Pressure');
+  });
+
   it('accepts quests and feathers', () => {
     const content = loadContent(REAL);
     expect(content.sections.nature.quests.map((q) => q.id)).toEqual(['rocky', 'rain-rainbow', 'night-glow']);
@@ -139,6 +148,13 @@ describe('loadContent', () => {
     t.cards = t.cards.slice(0, 2);
     write({ things: [t] });
     expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/cards must NOT have fewer than 3 items/);
+  });
+
+  it('requires the toy’s cheer and sticker text', () => {
+    const t = volcano();
+    delete t.toy.done;
+    write({ things: [t] });
+    expect(() => loadContent(dir)).toThrow(/things\/volcano\.json: \/toy must have required property 'done'/);
   });
 
   it('rejects invalid JSON', () => {

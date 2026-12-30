@@ -54,7 +54,7 @@ test('Ola’s quest counts visits and celebrates', async ({ page }) => {
 
 test('a visit is saved even if the 3D scene is still loading', async ({ page }) => {
   await page.addInitScript(returning);
-  await page.route('**/assets/preview-*.js', (route) => setTimeout(() => route.continue(), 3000));
+  await page.route('**/assets/thing-*.js', (route) => setTimeout(() => route.continue(), 3000));
   await page.goto('things/volcano/', { waitUntil: 'commit' });
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('curiola:progress') ?? '{}').things ?? []), { timeout: 2000 }).toContain('volcano');
 });

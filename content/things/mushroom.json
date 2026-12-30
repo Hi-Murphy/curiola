@@ -12,7 +12,7 @@
     { "icon": "🕸️", "title": "Hidden web", "text": "Threads spread under the soil" },
     { "icon": "♻️", "title": "Recyclers", "text": "They break down old leaves and wood" }
   ],
-  "toy": { "label": "Puff!", "icon": "💨" },
+  "toy": { "label": "Puff!", "icon": "💨", "cheer": "Pop, pop! Baby mushrooms! 🍄", "done": "You spread the spores." },
   "inside": [
     { "title": "Spores", "text": "A mushroom drops millions of tiny spores, and the wind carries them far away." },
     { "title": "Threads", "text": "A spore grows into thin threads that spread through the soil like a web." },

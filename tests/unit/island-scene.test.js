@@ -363,7 +363,6 @@ describe('idle motion', () => {
 });
 
 describe('Ola landing bounce', () => {
-  const run = (view, seconds, step = 0.02) => { for (let t = 0; t < seconds; t += step) view.update(step); };
   const rigOf = (view, name) => view.scene.getObjectByName(name).getObjectByName('OlaRig');
   const worstSquash = (view, seconds) => {
     let worst = 0;
@@ -377,7 +376,7 @@ describe('Ola landing bounce', () => {
   it('squashes the Ola who landed', async () => {
     const view = make();
     const trip = view.travelTo('volcano');
-    run(view, 3);
+    while (!trip.finished) view.update(0.02);   // just to the landing, so the squash is still fresh
     await trip.done;
     expect(worstSquash(view, 0.4)).toBeGreaterThan(0.06);
   });

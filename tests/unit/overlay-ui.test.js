@@ -110,4 +110,11 @@ describe('passport', () => {
     expect(panel.textContent).toContain('1 golden feather');
     expect(panel.textContent).not.toContain('1 golden feathers');
   });
+
+  it('counts stickers', () => {
+    expect(panel.textContent).toContain('0 stickers');
+    progress.addSticker('volcano');
+    expect(panel.textContent).toContain('1 sticker');
+    expect(panel.textContent).not.toContain('1 stickers');
+  });
 });

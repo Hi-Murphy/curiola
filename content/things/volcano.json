@@ -12,7 +12,7 @@
     { "icon": "⛰️", "title": "It grows", "text": "Each eruption adds a new layer" },
     { "icon": "🪐", "title": "Biggest one", "text": "is on the planet Mars" }
   ],
-  "toy": { "label": "Erupt!", "icon": "🌋" },
+  "toy": { "label": "Erupt!", "icon": "🌋", "meter": "Pressure", "cheer": "Whoa! Hot lava! 🔥", "done": "You made it erupt." },
   "inside": [
     { "title": "Magma", "text": "Deep underground, rock gets so hot it melts. That’s magma." },
     { "title": "The pipe", "text": "Magma is lighter than rock, so it pushes up the pipe." },

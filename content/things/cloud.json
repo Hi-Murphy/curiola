@@ -12,7 +12,7 @@
     { "icon": "🥶", "title": "Cools down", "text": "Vapour turns into tiny drops" },
     { "icon": "🌧️", "title": "Rain", "text": "Heavy drops fall to the ground" }
   ],
-  "toy": { "label": "Puff!", "icon": "♨️" },
+  "toy": { "label": "Puff!", "icon": "♨️", "meter": "Raindrops", "cheer": "Plip, plop! Rain! 🌧️", "done": "You made it rain." },
   "inside": [
     { "title": "Vapour", "text": "The sun warms water, and some of it rises into the air as invisible vapour." },
     { "title": "Droplets", "text": "High up it is cold, so the vapour turns into tiny droplets that make a cloud." },

@@ -38,12 +38,20 @@ function makeTag(item, onSoon, onFocus, onFeather) {
     el.type = 'button';
     el.setAttribute('aria-label', item.label);
     el.addEventListener('click', () => onFeather(item.id));
+  } else if (item.kind === 'step') {
+    el = document.createElement('span');
+    el.setAttribute('aria-hidden', 'true');   // the same steps are in the facts
   } else {
     el = document.createElement('span');
   }
   el.className = `tag ${item.kind}`;
   el.dataset.id = item.id;
   el.textContent = item.text;
+  if (item.kind === 'step') {
+    const number = document.createElement('i');
+    number.textContent = String(item.n);
+    el.prepend(number);
+  }
   if (item.found) {
     el.classList.add('found');
     el.textContent = `★ ${item.text}`;
@@ -54,7 +62,7 @@ function makeTag(item, onSoon, onFocus, onFeather) {
     el.append(' ', small);
   }
   el.classList.add('away');
-  if (item.kind !== 'fog') {
+  if (item.kind !== 'fog' && item.kind !== 'step') {
     // A press focuses the label too, but turning the world then would slide it out from
     // under the pointer and lose the click. Only keyboard focus turns the world.
     let pressed = false;
@@ -67,7 +75,7 @@ function makeTag(item, onSoon, onFocus, onFeather) {
 }
 
 /**
- * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog|feather, text, href?, found? });
+ * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog|feather|step, text, href?, found? });
  * things and open places are links; a found thing gets a ★ and the `found` class.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);

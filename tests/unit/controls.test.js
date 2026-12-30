@@ -131,6 +131,28 @@ describe('createTurntable', () => {
     expect(onZoomIn).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves the wheel to the page when asked (no listener at all)', () => {
+    const el2 = document.createElement('div');
+    const add = vi.spyOn(el2, 'addEventListener');
+    const zoomed = vi.fn();
+    createTurntable(el2, { yaw: 0, tilt: 0 }, { onZoomIn: zoomed, wheel: false });
+    const wheel = fire(el2, 'wheel', { deltaY: -100 });
+    expect(wheel.defaultPrevented).toBe(false);
+    expect(zoomed).not.toHaveBeenCalled();
+    expect(add.mock.calls.map(([type]) => type)).not.toContain('wheel');
+  });
+
+  it('stop() ends a fling at once', () => {
+    fire(el, 'pointerdown', { clientX: 0, clientY: 0 });
+    fire(el, 'pointermove', { clientX: 30, clientY: 0 });
+    fire(el, 'pointermove', { clientX: 60, clientY: 0 });
+    fire(el, 'pointerup', { clientX: 60, clientY: 0 });
+    const after = state.yaw;
+    controls.stop();
+    controls.update(0.1);
+    expect(state.yaw).toBe(after);
+  });
+
   it('zooms in on a pinch-out', () => {
     fire(el, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 100 });
     fire(el, 'pointerdown', { pointerId: 2, clientX: 140, clientY: 100 });

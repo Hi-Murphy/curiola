@@ -192,4 +192,13 @@ describe('createLabels', () => {
     el.click();
     expect(onFeather).toHaveBeenCalledWith('feather:lantern');
   });
+
+  it('shows numbered step labels that screen readers skip (the facts have the same steps)', () => {
+    labels.set([{ id: 'step:1', kind: 'step', n: 1, text: 'Magma' }]);
+    const el = tag('step:1');
+    expect(el.tagName).toBe('SPAN');
+    expect(el.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('i').textContent).toBe('1');
+    expect(el.textContent).toBe('1Magma');
+  });
 });

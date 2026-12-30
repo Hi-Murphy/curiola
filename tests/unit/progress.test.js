@@ -14,8 +14,31 @@ function fakeStorage(initial = {}) {
 describe('createProgress', () => {
   it('starts empty', () => {
     expect(createProgress({ storage: fakeStorage() }).get()).toEqual({
-      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], sky: { weather: 'sun', time: 'day' }, last: null,
+      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], sky: { weather: 'sun', time: 'day' }, last: null,
     });
+  });
+
+  it('keeps stickers, once each', () => {
+    const storage = fakeStorage();
+    const progress = createProgress({ storage });
+    expect(progress.hasSticker('volcano')).toBe(false);
+    expect(progress.addSticker('volcano')).toBe(true);
+    expect(progress.addSticker('volcano')).toBe(false);
+    expect(progress.hasSticker('volcano')).toBe(true);
+    expect(JSON.parse(storage.data[PROGRESS_KEY]).stickers).toEqual(['volcano']);
+  });
+
+  it('starts fresh when saved stickers are not a list', () => {
+    const bad = JSON.stringify({ v: 1, stamps: ['nature'], seen: [], stickers: 'volcano' });
+    const progress = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: bad }) });
+    expect(progress.get().stamps).toEqual([]);
+  });
+
+  it('loads a save from before stickers with no stickers and keeps its stamps', () => {
+    const old = JSON.stringify({ v: 1, stamps: ['nature'], seen: [] });
+    const progress = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: old }) });
+    expect(progress.get().stickers).toEqual([]);
+    expect(progress.get().stamps).toEqual(['nature']);
   });
 
   it('remembers the sky, starting with a sunny day', () => {
