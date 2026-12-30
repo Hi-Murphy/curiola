@@ -137,6 +137,18 @@ describe('createLabels', () => {
     expect(tag('animals').style.transform).toBe('translate(196px, 98px)');
   });
 
+  it('checks a label where it is drawn, 8px above its anchor, against the bubble', () => {
+    Object.defineProperty(labels.element, 'clientWidth', { value: 400 });
+    Object.defineProperty(tag('nature'), 'offsetWidth', { value: 100 });
+    Object.defineProperty(tag('nature'), 'offsetHeight', { value: 20 });
+    const point = [{ id: 'nature', x: 200, y: 150, visible: true }];
+    // drawn box: top 122, bottom 142. A bubble ending at 118 is 4px clear (the gap), so it stays; at 119 it is pushed up.
+    labels.place(point, { avoid: [{ left: 150, top: 90, right: 250, bottom: 118 }] });
+    expect(tag('nature').style.transform).toBe('translate(150px, 122px)');
+    labels.place(point, { avoid: [{ left: 150, top: 90, right: 250, bottom: 119 }] });
+    expect(tag('nature').style.transform).toBe('translate(150px, 66px)');
+  });
+
   it('keeps labels inside the stage at the top too', () => {
     Object.defineProperty(tag('nature'), 'offsetHeight', { value: 30 });
     labels.place([{ id: 'nature', x: 100, y: 20, visible: true }]);

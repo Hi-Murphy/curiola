@@ -420,4 +420,11 @@ describe('narrow screens', () => {
     for (let i = 0; i < 120; i++) view.update(1 / 60);
     expect(view.heading).toBeCloseTo(90, 0);
   });
+
+  it('take the short way round after a dive: a 270 degree turn lands as -90', () => {
+    const sections = { nature: { ...SECTIONS.nature, island: { ...SECTIONS.nature.island, portraitTurn: 270 } } };
+    const view = createScene({ width: 390, height: 700, section: 'nature', base: '/curiola/', sections, start: { dive: true } });
+    for (let i = 0; i < 120; i++) view.update(1 / 60);
+    expect(view.heading).toBeCloseTo(-90, 0);
+  });
 });

@@ -11,7 +11,7 @@ describe('createBubble', () => {
     bubble.place({ x: 120, y: 80, visible: true });
     expect(bubble.rect()).toBeNull();                      // hidden
     bubble.say('Hi!');
-    expect(bubble.rect()).toEqual({ left: 120, top: 70, right: 120, bottom: 70 });   // jsdom has no sizes
+    expect(bubble.rect()).toEqual({ left: 120, top: 78, right: 120, bottom: 78 });   // jsdom has no sizes; the box ends 2px above her head, tail included
     bubble.place(null);
     expect(bubble.rect()).toBeNull();                      // docked
   });

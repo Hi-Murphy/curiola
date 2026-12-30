@@ -96,7 +96,7 @@ export function buildPlinth({ land = true, bank = null } = {}) {
 
 // Water a thing needs but only its toy brings: a stream under the River's bridge, a pond under the Cloud.
 // Sizes are [across, along] in world units; the stream is as wide as the bridge (which is scaled to fit).
-const PONDS = { river: (scale) => [0.42 * scale, 1.7], cloud: (scale) => [Math.min(0.6 * scale, 1.4), Math.min(0.6 * scale, 1.4)] };
+const PONDS = { river: (scale) => [0.42 * scale, 1.4], cloud: (scale) => [Math.min(0.6 * scale, 1.4), Math.min(0.6 * scale, 1.4)] };
 
 /** Water for a thing with no toy (the fallback pictures), or null. `scale` is the model's fit scale. */
 export function scenery(slug, scale) {

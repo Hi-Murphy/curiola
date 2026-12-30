@@ -533,7 +533,7 @@ export function createScene({
     update(dt) {
       time += dt;
       if (turnOnLanding) {
-        turnBy(turnOnLanding);
+        turnBy(((turnOnLanding + 180) % 360) - 180);   // the short way round: 270 turns -90
         turnOnLanding = 0;
       }
       if (turnTarget !== null && angles.yaw !== easedYaw) turnTarget = null;   // the user dragged: let go of the turn
