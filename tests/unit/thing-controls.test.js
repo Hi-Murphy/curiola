@@ -5,7 +5,7 @@ import { createThingControls } from '../../src/ui/thing-controls.js';
 let container, handlers, controls;
 beforeEach(() => {
   container = document.createElement('div');
-  handlers = { onSpin: vi.fn(), onToy: vi.fn(), onInside: vi.fn() };
+  handlers = { onSpin: vi.fn(), onToy: vi.fn(), onHold: vi.fn(), onSlide: vi.fn(), onInside: vi.fn() };
   controls = createThingControls(container, handlers);
 });
 const button = (name) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(name));
@@ -22,7 +22,7 @@ describe('createThingControls', () => {
     button('Erupt!').click();
     button('Look inside').click();
     expect(handlers.onSpin).toHaveBeenCalled();
-    expect(handlers.onToy).toHaveBeenCalled();
+    expect(handlers.onToy).toHaveBeenCalledWith('main');
     expect(handlers.onInside).toHaveBeenCalled();
     expect(container.querySelector('.meter').hidden).toBe(false);
     expect(container.querySelector('.meter-label').textContent).toBe('Pressure');
@@ -73,5 +73,91 @@ describe('createThingControls', () => {
     expect(controls.element.hidden).toBe(true);
     expect(container.querySelector('.meter').hidden).toBe(true);
     expect(container.querySelector('.spin-hint').hidden).toBe(true);
+  });
+
+  it('shows a second toy button and tells which one was pressed', () => {
+    controls.show({ toy: { label: 'Sun', icon: '☀️' }, second: { label: 'Water', icon: '💧' } });
+    button('Sun').click();
+    button('Water').click();
+    expect(handlers.onToy.mock.calls).toEqual([['main'], ['second']]);
+    controls.setMode('inside');
+    expect(button('Water').hidden).toBe(true);
+    controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
+    expect(container.querySelector('[data-act="second"]').hidden).toBe(true);
+  });
+
+  it('a held toy reports the hold, and the click that ends it does not count again', () => {
+    controls.show({ toy: { label: 'Push!', icon: '🏔️' }, hold: true });
+    const push = button('Push!');
+    push.dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true }));
+    expect(handlers.onHold).toHaveBeenLastCalledWith(true);
+    expect(push.classList.contains('holding')).toBe(true);
+    push.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+    push.click();
+    expect(handlers.onToy).not.toHaveBeenCalled();
+  });
+
+  it('a held toy still answers a lone click (a screen reader’s press)', () => {
+    const box = document.createElement('div');
+    const onToy = vi.fn();
+    const held = createThingControls(box, { onToy, now: () => 0 });
+    held.show({ toy: { label: 'Push!', icon: '🏔️' }, hold: true });
+    box.querySelector('[data-act="toy"]').click();
+    expect(onToy).toHaveBeenCalledWith('main');
+  });
+
+  it('holds with Space or Enter from the keyboard, ignoring key repeat', () => {
+    controls.show({ toy: { label: 'Push!', icon: '🏔️' }, hold: true });
+    const push = button('Push!');
+    push.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    push.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', repeat: true, bubbles: true }));
+    expect(handlers.onHold).toHaveBeenCalledTimes(1);
+    push.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+    push.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(handlers.onHold).toHaveBeenLastCalledWith(true);
+  });
+
+  it('lets go of a hold in Look inside and when hidden', () => {
+    controls.show({ toy: { label: 'Push!', icon: '🏔️' }, hold: true });
+    button('Push!').dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
+    controls.setMode('inside');
+    expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+    controls.setMode('play');
+    button('Push!').dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
+    controls.hide();
+    expect(handlers.onHold).toHaveBeenLastCalledWith(false);
+  });
+
+  it('a plain toy does not hold', () => {
+    controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
+    button('Erupt!').dispatchEvent(new MouseEvent('pointerdown', { button: 0 }));
+    expect(handlers.onHold).not.toHaveBeenCalled();
+    expect(button('Erupt!').classList.contains('hold')).toBe(false);
+  });
+
+  it('shows a slider with its end words, and passes its value on', () => {
+    controls.show({ toy: { label: 'Make rain', icon: '🌧️' }, slider: { label: 'Sun', from: 'In front', to: 'Behind you' } });
+    const slider = container.querySelector('.toy-slider');
+    const range = slider.querySelector('input[type="range"]');
+    expect(slider.hidden).toBe(false);
+    expect(slider.querySelector('label[for="thing-slider"]').textContent).toBe('Sun');
+    expect(slider.querySelector('.slider-from').textContent).toBe('In front');
+    expect(slider.querySelector('.slider-to').textContent).toBe('Behind you');
+    expect(range.getAttribute('aria-valuetext')).toBe('In front');
+    range.value = '80';
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(handlers.onSlide).toHaveBeenCalledWith(0.8);
+    expect(range.getAttribute('aria-valuetext')).toBe('Behind you');
+    range.value = '50';
+    range.dispatchEvent(new Event('input'));
+    expect(range.getAttribute('aria-valuetext')).toBe('Halfway');
+    controls.setMode('inside');
+    expect(slider.hidden).toBe(true);
+    controls.setMode('play');
+    expect(slider.hidden).toBe(false);
+    controls.hide();
+    expect(slider.hidden).toBe(true);
   });
 });
