@@ -143,7 +143,7 @@ body:is([data-level="earth"], [data-level="section"]) #stage canvas { touch-acti
 .webgl body[data-level="section"] #panel .things { display: none; }
 
 /* place labels */
-.tags { position: absolute; inset: 0; transition: opacity 200ms ease; }
+.tags { position: absolute; inset: 0; z-index: 2; transition: opacity 200ms ease; }   /* under the buttons (added later), over the quest card */
 html[data-trip] .tags { opacity: 0; }
 html[data-trip] .tag { pointer-events: none; }
 .tag {
@@ -320,7 +320,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .sky-btn[aria-pressed="true"] { background: #dff0fa; box-shadow: inset 0 0 0 3px #4f9bc4; }
 
 /* Ola's quest card: top-right on the island */
-.quest-card { position: absolute; right: 16px; top: 16px; z-index: 2; width: 240px; padding: 12px 14px; pointer-events: auto; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
+.quest-card { position: absolute; right: 16px; top: 16px; z-index: 1; width: 240px; padding: 12px 14px; pointer-events: auto; background: var(--cream); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(43, 58, 85, 0.16); }
 .quest-card h2 { margin: 0; font-size: 14px; color: var(--ink2); }
 .quest-text { margin: 4px 0; font-weight: 800; }
 .quest-icon { display: none; }
