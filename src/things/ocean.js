@@ -14,10 +14,13 @@ export const SHORT_HOLD = 0.4;            // seconds: a hold shorter than this c
 export const HINT_TAPS = 3;               // short holds in a row before Ola says to keep holding
 export const LEAP_SECONDS = 1.6;
 export const WAVE_R = 1.5;                // the wavy sea's radius
-const WAVE_H = 0.16;                      // wave height at full strength
+const WAVE_H = 0.26;                      // wave height at full strength
 const RIPPLE = 0.012;                     // tiny ripples, even without wind
-const SEA_COLOR = '#7ccbe2';              // the plinth's sea
-const FOAM = '#f4fbff';
+const SEA_COLOR = '#7ccbe2';              // the plinth's sea: the patch's rim, so it meets the calm sea without an edge
+const DEEP = '#4fa6d3';                   // the wavy patch, a little deeper blue so it reads against the plinth's sea
+const TROUGH = '#2a6ca2';                 // a wave's trough, darker
+const FOAM = '#f4fbff';                   // a wave's crest, white with foam
+const LOWEST = -0.012;                    // the troughs stay this far down at most: above the plinth's flat sea
 const STREAKS = 8;
 const AFTER_LEAP = 0.3;                   // the leap spends the waves: the next one needs a real blow
 const FULL = 1 - 1e-9;
@@ -25,32 +28,39 @@ const FULL = 1 - 1e-9;
 /** The sea's height at a point: waves rolling along +x with the wind, flat at the rim so they meet the calm sea around. */
 export function waveHeight(x, z, time, strength) {
   const r = Math.hypot(x, z) / WAVE_R;
-  const edge = Math.max(0, 1 - r * r);
-  const roll = Math.sin(3.2 * x - 2.4 * time) + 0.35 * Math.sin(2.1 * z + 1.7 * x - 1.3 * time);
+  const edge = Math.max(0, 1 - r ** 4);
+  const roll = Math.sin(4.6 * x - 2.8 * time) + 0.35 * Math.sin(2.6 * z + 1.9 * x - 1.5 * time);
   return edge * (RIPPLE + WAVE_H * strength) * roll;
 }
 
-/** The wavy sea: a round grid whose points rise and fall, with foam on the high crests. */
+const clamp01 = (k) => Math.min(1, Math.max(0, k));
+
+/** The wavy sea: a round grid whose points rise and fall, darker in the troughs and white with foam on the crests. */
 function waves() {
-  const geometry = new THREE.RingGeometry(0.02, WAVE_R, 48, 14);
+  const geometry = new THREE.RingGeometry(0.02, WAVE_R, 96, 26);
   geometry.rotateX(-Math.PI / 2);
   const count = geometry.attributes.position.count;
   geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-  const mesh = new THREE.Mesh(geometry, mat('#ffffff', { roughness: 0.25, vertexColors: true }));
+  // pulled toward the camera in the depth test, so the low troughs never flicker against the plinth's sea just below
+  const mesh = new THREE.Mesh(geometry, mat('#ffffff', { roughness: 0.25, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   mesh.name = 'Waves';
   mesh.position.y = SEA_Y + 0.02;
   const position = geometry.attributes.position;
   const color = geometry.attributes.color;
-  const sea = softenColor(new THREE.Color(SEA_COLOR));      // vertex colours get the palette pass by hand (the material is white)
-  const foam = softenColor(new THREE.Color(FOAM));
+  const [sea, deep, trough, foam] = [SEA_COLOR, DEEP, TROUGH, FOAM].map((c) => softenColor(new THREE.Color(c)));   // vertex colours get the palette pass by hand (the material is white)
+  const base = Array.from({ length: count }, (_, i) => {   // the patch's own blue, fading to the plinth's sea at the rim
+    const r = Math.hypot(position.getX(i), position.getZ(i)) / WAVE_R;
+    return sea.clone().lerp(deep, clamp01((1 - r) / 0.3));
+  });
   const mix = new THREE.Color();
   const sheet = {
     mesh,
     set(time, strength) {
       for (let i = 0; i < count; i++) {
         const h = waveHeight(position.getX(i), position.getZ(i), time, strength);
-        position.setY(i, Math.max(h, -0.015));      // the troughs stay above the plinth's flat sea
-        mix.copy(sea).lerp(foam, Math.min(1, Math.max(0, (h - 0.09) / 0.06)));
+        position.setY(i, Math.max(h, LOWEST));
+        const k = h / WAVE_H;                         // the height as a share of a full wave: calm ripples hardly change colour
+        mix.copy(base[i]).lerp(trough, clamp01(-k / 0.6)).lerp(foam, clamp01((k - 0.45) / 0.4));
         color.setXYZ(i, mix.r, mix.g, mix.b);
       }
       position.needsUpdate = true;
@@ -62,7 +72,7 @@ function waves() {
   return sheet;
 }
 
-/** The island whale, with a pale belly that shows when it leaps. Its head is at −x, its tail at +x. */
+/** The island whale, with a pale belly that shows when it leaps. Its head is at −x; its tail stock runs from the body to the flukes at +x. */
 function whale() {
   const g = new THREE.Group();
   g.name = 'Whale';
@@ -71,9 +81,19 @@ function whale() {
   back.scale.set(1.6, 0.6, 0.8);
   const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat('#dfe8f5'));
   belly.scale.set(1.6, 0.45, 0.8);
-  const fluke = put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.2), skin), 0.85, 0.3, 0);
-  fluke.rotation.z = 0.35;
-  g.add(back, belly, fluke);
+  const stock = put(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.15, 0.5, 10), skin), 0.74, 0.08, 0);   // thick at the body, thin at the flukes
+  stock.rotation.z = -(Math.PI / 2 - 0.22);          // its thin end toward +x, a little up
+  stock.scale.z = 0.75;
+  stock.name = 'TailStock';
+  const fluke = put(new THREE.Group(), 0.98, 0.14, 0);
+  fluke.name = 'Fluke';
+  fluke.rotation.z = 0.22;
+  for (const side of [-1, 1]) {
+    const half = put(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 0.28), skin), 0.05, 0, side * 0.12);
+    half.rotation.y = side * 0.4;                    // out to each side from the stock's tip, swept back
+    fluke.add(half);
+  }
+  g.add(back, belly, stock, fluke);
   g.position.y = SEA_Y;
   return g;
 }
@@ -250,9 +270,9 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, no
       body.rotation.z = approach(body.rotation.z, -0.6 + 1.2 * s, dt, 12);   // it tips up out of its riding pose
       return;
     }
-    const rides = SEA_Y + 0.6 * waveHeight(0, 0, waveTime, shown);   // it rides the waves; after a leap it swims back to them
+    const rides = SEA_Y + 0.7 * Math.max(waveHeight(0, 0, waveTime, shown), 0);   // it rides up the crests and floats in the troughs; after a leap it swims back to them
     body.position.set(approach(body.position.x, 0, dt, 4), rides, 0);
-    body.rotation.z = approach(body.rotation.z, calm ? 0 : 0.6 * waveHeight(0.4, 0, waveTime, shown), dt, 4);
+    body.rotation.z = approach(body.rotation.z, calm ? 0 : 0.5 * waveHeight(0.4, 0, waveTime, shown), dt, 4);
   }
 
   return {

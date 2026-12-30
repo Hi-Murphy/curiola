@@ -158,6 +158,23 @@ describe('ocean toy', () => {
     expect(low).toBeGreaterThanOrEqual(-0.015);
   });
 
+  it('colours the waves: white crests and dark troughs once the wind blows, and a whale in one piece', () => {
+    const { ocean, tick, part } = make();
+    ocean.hold(true);
+    tick(2.5);
+    const { position, color } = part('Waves').geometry.attributes;
+    let top = 0;
+    let low = 0;
+    for (let i = 1; i < position.count; i++) {
+      if (position.getY(i) > position.getY(top)) top = i;
+      if (position.getY(i) < position.getY(low)) low = i;
+    }
+    const light = (i) => color.getX(i) + color.getY(i) + color.getZ(i);
+    expect(light(top)).toBeGreaterThan(light(low) + 0.8);
+    expect(part('TailStock')).toBeTruthy();
+    expect(part('Fluke').position.x).toBeLessThan(1.05);   // at the tail stock's tip, not floating behind it
+  });
+
   it('with reduced motion the whale spouts instead of leaping, and no wind streaks fly', () => {
     const { ocean, onDone, tick, part } = make({ reduceMotion: () => true });
     ocean.hold(true);
