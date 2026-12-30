@@ -135,6 +135,33 @@ export function createBurst({ name, count, colors, size = 0.05, rise = 1.5, spre
 }
 
 const wrap = (k) => ((k % 1) + 1) % 1;   // into [0, 1), even for negative k
+/**
+ * Rain: thin drops falling from `top` to `floor` over an area ([x0, x1, z0, z1]), again and again. Hidden until
+ * the toy shows it; call pose(time, pace) each frame while it rains (a smaller pace falls slower).
+ */
+export function createRain({ count = 40, area = [-0.5, 0.5, -0.4, 0.4], top = 2, floor = 0.03, color = '#8fc6f0', rand = Math.random } = {}) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.14, 0.018), mat(color, { roughness: 0.3 }), count);
+  mesh.name = 'Rain';
+  mesh.visible = false;
+  mesh.frustumCulled = false;                 // the drops fall outside the mesh's bounds
+  const [x0, x1, z0, z1] = area;
+  const drops = Array.from({ length: count }, () => ({ x: x0 + rand() * (x1 - x0), z: z0 + rand() * (z1 - z0), phase: rand(), speed: 0.9 + rand() * 0.4 }));
+  const dummy = new THREE.Object3D();
+  const rain = {
+    mesh,
+    pose(time, pace = 1) {
+      drops.forEach((d, i) => {
+        const k = wrap(time * d.speed * pace + d.phase);
+        dummy.position.set(d.x, floor + (top - floor) * (1 - k), d.z);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+  rain.pose(0);
+  return rain;
+}
 
 /** Dots that run along a path of [x, y, z] points again and again, to show something flowing. Evenly spaced and still with `still`. */
 export function flowDots(path, { count = 4, color = '#ffffff', size = 0.05, speed = 0.5 } = {}) {

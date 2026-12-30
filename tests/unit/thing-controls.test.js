@@ -215,6 +215,15 @@ describe('createThingControls', () => {
     });
   });
 
+  it('can change the toy button’s words, for a toy with stages', () => {
+    controls.show({ toy: { label: 'Rock cycle', icon: '🔄' } });
+    controls.relabel({ label: 'Press', icon: '💪' });
+    expect(button('Press')).toBeTruthy();
+    expect(button('Rock cycle')).toBeUndefined();
+    button('Press').click();
+    expect(handlers.onToy).toHaveBeenCalledWith('main');
+  });
+
   it('ignores a click on a hidden button', () => {
     controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
     controls.setMode('inside');

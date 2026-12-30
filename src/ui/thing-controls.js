@@ -180,5 +180,9 @@ ${toyButton('second')}
       meter.setAttribute('aria-valuenow', String(percent));
       fill.style.height = `${percent}%`;
     },
+    /** New words for the toy button, for a toy that moves through stages (the Rock's Break, Press, Heat). */
+    relabel(text) {
+      label(toy, text);
+    },
   };
 }

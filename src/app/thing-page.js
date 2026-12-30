@@ -13,12 +13,23 @@ function stepItems(panel) {
   }));
 }
 
+/** The toy's stage words from the page (`data-toy-stages`), or null. */
+function readStages(text) {
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null, reduceMotion = () => false, now = () => performance.now() }) {
   let quiz = null;
   let slug = null;
   let view = null;
   let mode = 'play';
   let lastHint = -Infinity;
+  let stages = null;           // the toy button's words for each stage, for a toy that moves through stages
+  let shownStage = null;       // the stage the button is named for
   const panel = () => doc.getElementById('panel');
   const facts = () => panel()?.querySelector('.facts');
 
@@ -47,6 +58,8 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       if (!view) return;
       const data = facts()?.dataset ?? {};
       const toy = view.hasToy;
+      stages = toy ? readStages(data.toyStages) : null;
+      shownStage = null;
       controls?.show({
         toy: toy ? { label: data.toyLabel, icon: data.toyIcon } : null,
         second: toy && view.toyKind === 'two' && data.toySecondLabel ? { label: data.toySecondLabel, icon: data.toySecondIcon } : null,
@@ -59,6 +72,7 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       mode = 'play';
       doc.body.dataset.mode = 'play';
       view.setMode('play');
+      if (stages) this.frame();        // name the button for the first stage at once
     },
     /**
      * The old stage is gone (a page change, or `lost`: WebGL died): drop the scene and its buttons,
@@ -104,9 +118,15 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       lastHint = now();
       bubble?.say(hint, { seconds: 3 });
     },
-    /** Every frame: keep the meter in step with the toy. */
+    /** Every frame: keep the meter, and a staged toy's button words, in step with the toy. */
     frame() {
-      if (view && view.meter !== null) controls?.setMeter(view.meter);
+      if (!view) return;
+      if (view.meter !== null) controls?.setMeter(view.meter);
+      const stage = stages ? view.toyStage : null;
+      if (stage !== null && stage !== shownStage && stages[stage]) {
+        shownStage = stage;
+        controls?.relabel(stages[stage]);
+      }
     },
     /** The scene says the toy is done: the sticker (once) and a cheer (each time, in play mode). */
     toyDone(doneSlug) {

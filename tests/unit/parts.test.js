@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { cutBlock, flat, strip, createBurst, flowDots, pop, approach, castShadows, GROUND, OLA_ON_BLOCK } from '../../src/things/parts.js';
+import { cutBlock, flat, strip, createBurst, createRain, flowDots, pop, approach, castShadows, GROUND, OLA_ON_BLOCK } from '../../src/things/parts.js';
 import { softenColor } from '../../src/core/soften.js';
 
 const box = (object) => new THREE.Box3().setFromObject(object);
@@ -133,5 +133,38 @@ describe('toy parts', () => {
     const raw = new THREE.Color('#e9a23b').getHSL({});
     expect(hsl.s).toBeCloseTo(raw.s * 0.8);
     expect(hsl.l).toBeCloseTo(raw.l + (1 - raw.l) * 0.08);
+  });
+});
+
+describe('createRain', () => {
+  it('drops fall from the top to the floor over the area, again and again', () => {
+    const rain = createRain({ count: 5, area: [-1, 1, -0.5, 0.5], top: 2, rand: () => 0.5 });
+    expect(rain.mesh.name).toBe('Rain');
+    expect(rain.mesh.visible).toBe(false);
+    const m = new THREE.Matrix4();
+    const at = (time) => {
+      rain.pose(time);
+      rain.mesh.getMatrixAt(0, m);
+      return new THREE.Vector3().setFromMatrixPosition(m);
+    };
+    const first = at(0);
+    expect(first.x).toBeCloseTo(0);
+    expect(first.z).toBeCloseTo(0);
+    expect(first.y).toBeLessThanOrEqual(2);
+    expect(first.y).toBeGreaterThanOrEqual(0.03);
+    expect(at(0.1).y).toBeLessThan(first.y);          // falling
+    expect(at(0.1 + 1 / 1.1).y).toBeCloseTo(at(0.1).y);   // round again: this drop falls the whole way in 1 / 1.1 s
+  });
+
+  it('falls slower with a smaller pace', () => {
+    const rain = createRain({ count: 1, top: 2, rand: () => 0.5 });
+    const m = new THREE.Matrix4();
+    const drop = (time, pace) => {
+      rain.pose(time, pace);
+      rain.mesh.getMatrixAt(0, m);
+      return new THREE.Vector3().setFromMatrixPosition(m).y;
+    };
+    const start = drop(0, 1);
+    expect(start - drop(0.1, 0.5)).toBeLessThan(start - drop(0.1, 1));
   });
 });
