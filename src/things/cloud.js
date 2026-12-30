@@ -9,16 +9,20 @@ export const STEPS = 6;                   // puffs of vapour until the cloud is 
 export const RAIN_SECONDS = 3;
 export const RAIN_DELAY = 0.9;            // the last puff's vapour reaches the cloud, then it rains
 export const CALM_RAIN_DELAY = 0.2;
-const CLOUD_Y = 2.1;
+const CLOUD_Y = 1.75;
 const SMALL = 0.65;                       // the cloud's size before any puff, as a share of its full size
 const SINK = 0.25;                        // a heavy cloud hangs a little lower
 const RAINED_OUT = 0.3;                   // after the rain the cloud is light and small again: this much grown
-const POND_R = 0.42;
-const PUFFS = [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3], [-0.12, 0.05, 0.25, 0.28]];   // [x, y, z, r] around the cloud's middle
+const POND_R = 0.52;
+const PUFF_SIZE = 1.4;
+const PUFFS = [[0, 0, 0, 0.42], [0.42, -0.06, 0, 0.32], [-0.42, -0.08, 0.05, 0.3], [0.15, 0.22, 0, 0.3], [-0.12, 0.05, 0.25, 0.28]]
+  .map((puff) => puff.map((v) => v * PUFF_SIZE));   // [x, y, z, r] around the cloud's middle
+const CLOUD_BOTTOM = 0.38 * PUFF_SIZE;    // how far the full-size cloud reaches below its middle
 const DROPLETS = 40;
 // The cut cloud on the block: its middle (x, y), and its puffs [x, y, r] from there.
-const CUT_CLOUD = [0.35, 1.55];
-const CUT_PUFFS = [[0, 0, 0.5], [0.55, -0.08, 0.38], [-0.55, -0.1, 0.36], [0.2, 0.28, 0.36]];
+const CUT_CLOUD = [0.7, 1.85];
+const CUT_PUFFS = [[0, 0, 0.65], [0.72, -0.1, 0.5], [-0.7, -0.13, 0.47], [0.26, 0.36, 0.47]];
+const CUT_POND = [1.65, -0.45];             // [x, z] on the block, right of the cloud
 
 /** The cut-away: half a cloud above the block, its cut face full of droplets; vapour rising from a pond; raindrops falling. */
 function cutAway(rand) {
@@ -35,7 +39,7 @@ function cutAway(rand) {
     });
     g.add(flat(rim, '#eef3f9'));
   }
-  const droplets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 6, 4), mat('#9fd3f5'), DROPLETS);
+  const droplets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 6, 4), mat('#9fd3f5'), DROPLETS);
   droplets.name = 'Droplets';
   const dummy = new THREE.Object3D();
   for (let i = 0; i < DROPLETS; i++) {
@@ -47,11 +51,12 @@ function cutAway(rand) {
     droplets.setMatrixAt(i, dummy.matrix);
   }
   g.add(droplets);
-  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.02, 20), mat('#7ccbe2', { roughness: 0.3 })), 1.35, GROUND + 0.01, -0.5));   // the pond
-  const vapour = flowDots([[1.35, GROUND + 0.05, -0.2], [1.2, 0.8, -0.1], [0.95, 1.3, 0.02]], { count: 4, color: '#ffffff', size: 0.04, speed: 0.35 });
+  const [px, pz] = CUT_POND;
+  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.02, 20), mat('#7ccbe2', { roughness: 0.3 })), px, GROUND + 0.01, pz));   // the pond
+  const vapour = flowDots([[px, GROUND + 0.05, pz + 0.2], [px + 0.1, 0.75, -0.1], [cx + 0.85, cy - 0.45, 0.02]], { count: 4, color: '#ffffff', size: 0.045, speed: 0.35 });   // up into the cloud's right puff
   vapour.group.name = 'VapourDots';
-  const drops = [0.05, 0.55].map((x) => {
-    const flow = flowDots([[cx + x - 0.3, cy - 0.45, 0.03], [cx + x - 0.35, GROUND + 0.05, 0.03]], { count: 3, color: '#6fb8e8', size: 0.05, speed: 0.6 });
+  const drops = [-0.3, 0.25].map((x) => {           // from the cloud's bottom down to the ground
+    const flow = flowDots([[cx + x, cy - 0.5, 0.03], [cx + x - 0.05, GROUND + 0.05, 0.03]], { count: 3, color: '#6fb8e8', size: 0.055, speed: 0.6 });
     flow.group.name = 'RainDots';
     return flow;
   });
@@ -61,7 +66,8 @@ function cutAway(rand) {
   return {
     group: g,
     flows,
-    steps: [new THREE.Vector3(1.3, 0.75, 0.05), new THREE.Vector3(cx, cy + 0.15, 0.05), new THREE.Vector3(cx - 0.35, 0.65, 0.05)],
+    // each label stands on its part: the vapour low on its way up, the cloud's top puffs, the rain under the cloud
+    steps: [new THREE.Vector3(px + 0.15, 0.5, 0.05), new THREE.Vector3(cx + 0.1, cy + 0.5, 0.05), new THREE.Vector3(cx - 0.05, 0.4, 0.05)],
     olaSpot: OLA_ON_BLOCK.clone(),
   };
 }
@@ -80,13 +86,13 @@ export function createThing({ rand = Math.random, reduceMotion = () => false, on
   cloud.position.y = CLOUD_Y;
   const pond = put(new THREE.Mesh(new THREE.CylinderGeometry(POND_R, POND_R, 0.02, 24), mat('#7ccbe2', { roughness: 0.3 })), 0, 0.01, 0);
   pond.name = 'Pond';
-  const sun = put(new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), mat('#ffd34d', { emissive: '#ffb81c', emissiveIntensity: 0.7 })), -1.0, 2.75, -0.8);
+  const sun = put(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), mat('#ffd34d', { emissive: '#ffb81c', emissiveIntensity: 0.7 })), -1.0, 2.05, 0.5);   // low, on the left: the stage can show the cloud big
   sun.name = 'Sun';
   model.add(cloud, pond, sun);
   const size = restingSize(model);                    // the cloud at its biggest: it starts small
   const vapour = createBurst({ name: 'Vapour', count: 8, colors: ['#ffffff', '#eef6ff'], size: 0.06, rise: 2.2, spread: 0.25, gravity: 0, seconds: 1.4, rand });
   const splash = createBurst({ name: 'Splash', count: 14, colors: ['#ffffff', '#bfe6ff'], size: 0.035, rise: 0.8, spread: 0.6, gravity: 3, seconds: 0.9, rand });
-  const rain = createRain({ count: 36, area: [-0.55, 0.55, -0.35, 0.35], top: CLOUD_Y - SINK - 0.25, rand });
+  const rain = createRain({ count: 36, area: [-0.65, 0.65, -0.42, 0.42], top: CLOUD_Y - SINK - CLOUD_BOTTOM + 0.15, rand });   // from just inside the heavy cloud's bottom
   model.add(vapour.mesh, splash.mesh, rain.mesh);
   soften(model);
   castShadows(model);
