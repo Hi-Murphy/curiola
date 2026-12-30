@@ -20,9 +20,13 @@ export function createBubble(container, { setTimer = setTimeout, clearTimer = cl
       clearTimer(timer);
       hide();
     },
-    /** Where the bubble is over the stage ({ left, top, right, bottom }), or null when hidden or docked. */
+    /** Where the bubble is over the stage ({ left, top, right, bottom }), or null when hidden. */
     rect() {
-      if (!spot || el.classList.contains('is-hidden') || el.classList.contains('docked')) return null;
+      if (el.classList.contains('is-hidden')) return null;
+      if (!spot) {   // docked in the corner, where the stylesheet puts it
+        const left = el.offsetLeft, top = el.offsetTop;
+        return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+      }
       const left = spot.x - el.offsetWidth * 0.22;
       const bottom = spot.y - 2;   // 10px above Ola's head, less the 7px tail (and a pixel of air)
       return { left, top: bottom - el.offsetHeight, right: left + el.offsetWidth, bottom };

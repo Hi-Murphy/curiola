@@ -1,24 +1,54 @@
 // HTML labels over the 3D world (spec §15: real buttons and links, reachable by Tab).
 
+const UP = 0.6;   // moving up costs less than other ways: labels stack upwards, away from the thing they name
+
+const covers = (rect, p, gap) =>
+  rect.left < p.right + gap && rect.right > p.left - gap && rect.top < p.bottom + gap && rect.bottom > p.top - gap;
+
+/** Slide a box up until it covers none of `placed` (each step clears a box for good, so this ends). */
+function slideUp(rect, placed, gap) {
+  for (let hit = placed.find((p) => covers(rect, p, gap)); hit; hit = placed.find((p) => covers(rect, p, gap))) {
+    const dy = hit.top - gap - rect.bottom;
+    rect = { ...rect, top: rect.top + dy, bottom: rect.bottom + dy };
+  }
+  return rect;
+}
+
+/** The nearest spot for `start` that covers none of `placed` and stays inside `bounds`: beside, above or below the boxes in its way. */
+function nearestFree(start, placed, gap, bounds) {
+  if (!placed.some((p) => covers(start, p, gap))) return start;
+  const w = start.right - start.left, h = start.bottom - start.top;
+  const lefts = [start.left, ...placed.flatMap((p) => [p.right + gap, p.left - gap - w])].filter((x) => x >= gap && x + w <= bounds.width - gap);
+  const tops = [start.top, ...placed.flatMap((p) => [p.bottom + gap, p.top - gap - h])].filter((y) => y >= gap && y + h <= bounds.height - gap);
+  const spots = [];
+  for (const left of lefts) {
+    for (const top of tops) {
+      const dy = top - start.top;
+      spots.push({ left, top, cost: Math.abs(left - start.left) + (dy < 0 ? -dy * UP : dy) });
+    }
+  }
+  spots.sort((a, b) => a.cost - b.cost);
+  for (const { left, top } of spots) {
+    const rect = { left, top, right: left + w, bottom: top + h };
+    if (!placed.some((p) => covers(rect, p, gap))) return rect;
+  }
+  return slideUp(start, placed, gap);   // no room anywhere: up, as before
+}
+
 /**
- * Push overlapping labels up so none cover another, or a fixed box (Ola's bubble: { left, top, right, bottom }).
- * Boxes are anchored at their bottom centre: { x, y, w, h } in pixels. Returns a y offset (≤ 0) per box.
+ * Move overlapping labels so none cover another, or a fixed box (Ola's bubble, the quest card, buttons: { left, top, right, bottom }).
+ * Boxes are anchored at their bottom centre: { x, y, w, h } in pixels. Returns an offset { dx, dy } per box:
+ * the nearest free spot inside `bounds`, going up when that is about as near.
  */
-export function deoverlap(boxes, gap = 4, fixed = []) {
+export function deoverlap(boxes, gap = 4, fixed = [], bounds = { width: Infinity, height: Infinity }) {
   const order = boxes.map((_, i) => i).sort((a, b) => boxes[b].y - boxes[a].y);
-  const offsets = boxes.map(() => 0);
+  const offsets = boxes.map(() => ({ dx: 0, dy: 0 }));
   const placed = [...fixed];
   for (const i of order) {
     const b = boxes[i];
-    let rect = { left: b.x - b.w / 2, right: b.x + b.w / 2, top: b.y - b.h, bottom: b.y };
-    for (let tries = 0; tries < 6; tries++) {
-      const hit = placed.find((p) =>
-        rect.left < p.right + gap && rect.right > p.left - gap && rect.top < p.bottom + gap && rect.bottom > p.top - gap);
-      if (!hit) break;
-      const dy = rect.bottom - hit.top + gap;
-      rect = { ...rect, top: rect.top - dy, bottom: rect.bottom - dy };
-      offsets[i] -= dy;
-    }
+    const start = { left: b.x - b.w / 2, right: b.x + b.w / 2, top: b.y - b.h, bottom: b.y };
+    const rect = nearestFree(start, placed, gap, bounds);
+    offsets[i] = { dx: rect.left - start.left, dy: rect.top - start.top };
     placed.push(rect);
   }
   return offsets;
@@ -78,7 +108,7 @@ function makeTag(item, onSoon, onFocus, onFeather) {
  * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog|feather|step, text, href?, found? });
  * things and open places are links; a found thing gets a ★ and the `found` class.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
- * `place(points, { avoid })` keeps labels out of the `avoid` boxes.
+ * `place(points, { avoid })` keeps labels out of the `avoid` boxes (the bubble and the buttons over the stage).
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
  * the focused label is never away. onFocus(id) fires when a label gets focus, onFocus(null) when it loses it.
  */
@@ -128,10 +158,12 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
         const left = Math.round(x - entry.w / 2);
         return root.clientWidth > 0 ? Math.max(4, Math.min(left, root.clientWidth - entry.w - 4)) : left;
       });
-      const offsets = deoverlap(shown.map(({ entry, y }, i) => ({ x: lefts[i] + entry.w / 2, y: y - (entry.h ? 8 : 0), w: entry.w, h: entry.h })), 4, avoid);
+      const bounds = { width: root.clientWidth || Infinity, height: root.clientHeight || Infinity };
+      const offsets = deoverlap(shown.map(({ entry, y }, i) => ({ x: lefts[i] + entry.w / 2, y: y - (entry.h ? 8 : 0), w: entry.w, h: entry.h })), 4, avoid, bounds);
       shown.forEach(({ entry, y }, i) => {
-        const top = Math.max(4, Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i]));
-        entry.el.style.transform = `translate(${lefts[i]}px, ${top}px)`;
+        const left = Math.round(lefts[i] + offsets[i].dx);
+        const top = Math.max(4, Math.round(y - entry.h - (entry.h ? 8 : 0) + offsets[i].dy));
+        entry.el.style.transform = `translate(${left}px, ${top}px)`;
       });
     },
     glow(id, on = true) {

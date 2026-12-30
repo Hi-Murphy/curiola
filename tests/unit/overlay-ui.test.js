@@ -6,14 +6,16 @@ import { createPassport, passportSummary } from '../../src/ui/passport.js';
 import { createProgress } from '../../src/state/progress.js';
 
 describe('createBubble', () => {
-  it('tells where it is above Ola, and nothing when hidden or docked', () => {
+  it('tells where it is above Ola or in its corner, and nothing when hidden', () => {
     const bubble = createBubble(document.createElement('div'));
     bubble.place({ x: 120, y: 80, visible: true });
     expect(bubble.rect()).toBeNull();                      // hidden
     bubble.say('Hi!');
     expect(bubble.rect()).toEqual({ left: 120, top: 78, right: 120, bottom: 78 });   // jsdom has no sizes; the box ends 2px above Ola's head, tail included
     bubble.place(null);
-    expect(bubble.rect()).toBeNull();                      // docked
+    expect(bubble.rect()).toEqual({ left: 0, top: 0, right: 0, bottom: 0 });   // docked: where the stylesheet puts it
+    bubble.hide();
+    expect(bubble.rect()).toBeNull();
   });
 
   it('says something politely, then hides after a while', () => {

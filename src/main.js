@@ -250,11 +250,25 @@ async function boot() {
       if (!view.anchors || !stage) return;
       const points = view.anchors(stage.size());
       bubble.place(points.find((p) => p.id === 'ola'));
-      const bubbleBox = bubble.rect();
-      labels.place(points, { avoid: bubbleBox ? [bubbleBox] : [] });
+      labels.place(points, { avoid: overlayBoxes() });
       if (view.altitude) altitude.set(view.altitude);
       if (view.heading !== undefined) rotate.setHeading(view.heading);
     });
+  }
+
+  /** What labels must not cover: Ola's bubble, and the cards and buttons over the stage ({ left, top, right, bottom } in stage pixels). */
+  function overlayBoxes() {
+    const boxes = [];
+    const bubbleBox = bubble.rect();
+    if (bubbleBox) boxes.push(bubbleBox);
+    const origin = overlay.getBoundingClientRect();
+    for (const ui of [questCard, rotate, altitude, skyControl, thingControls]) {
+      if (ui.element.hidden) continue;
+      const r = ui.element.getBoundingClientRect();
+      if (!r.width) continue;
+      boxes.push({ left: r.left - origin.left, top: r.top - origin.top, right: r.right - origin.left, bottom: r.bottom - origin.top });
+    }
+    return boxes;
   }
 
   /** Save what opening this page means. Runs before any 3D, so leaving early still counts. */
