@@ -63,3 +63,23 @@ describe('mergeByMaterial with paint', () => {
     expect(mergeByMaterial(new THREE.Group().add(box(std('#ff0000')), box(std('#0000ff')))).children).toHaveLength(2);
   });
 });
+
+describe('mergeByMaterial with different attributes', () => {
+  it('paints a box and a position-only triangle into one mesh with normals', () => {
+    const triangle = new THREE.BufferGeometry();
+    triangle.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+    const group = new THREE.Group().add(box(std('#ff0000')), new THREE.Mesh(triangle, std('#0000ff')));
+    const merged = mergeByMaterial(group, { paint: true });
+    expect(merged.children).toHaveLength(1);
+    const geo = merged.children[0].geometry;
+    expect(geo.getAttribute('normal').count).toBe(geo.getAttribute('position').count);
+    expect(geo.getAttribute('position').count).toBe(36 + 3);
+  });
+
+  it('says which material has meshes with different attributes', () => {
+    const odd = box(std('#ff0000'), 2);
+    odd.geometry.setAttribute('band', new THREE.BufferAttribute(new Float32Array(24), 1));
+    const group = new THREE.Group().add(box(std('#ff0000')), odd);
+    expect(() => mergeByMaterial(group)).toThrow(/different attributes/);
+  });
+});

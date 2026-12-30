@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const LOOKS = ['snow', 'rainGrey', 'nightGlow', 'sway', 'pulse', 'shimmer'];
 
 const materialKey = (m) =>
-  [m.type, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.flatShading, m.transparent, m.opacity, m.side, JSON.stringify({ s: m.userData.snow, r: m.userData.rainGrey, n: m.userData.nightGlow, w: m.userData.sway, p: m.userData.pulse, h: m.userData.shimmer })].join('|');
+  [m.type, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.flatShading, m.transparent, m.opacity, m.side, JSON.stringify({ s: m.userData.snow, r: m.userData.rainGrey, n: m.userData.nightGlow, w: m.userData.sway, p: m.userData.pulse, h: typeof m.userData.shimmer === 'object' ? 'bands' : m.userData.shimmer })].join('|');
 
 /** A material whose look is just its colour, and nothing changes it later: no look tags, glow, see-through or own shader. */
 export function isPlain(m) {
@@ -28,6 +28,16 @@ function paintVertices(geo, material) {
     colors[i * 3 + 2] = b * (old ? old.getZ(i) : 1);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+/** Painted geometries share a mesh, so they must all have the same attributes: keep position, normal and colour. */
+function trimToPainted(geo) {
+  for (const name of Object.keys(geo.attributes)) {
+    if (!['position', 'normal', 'color'].includes(name)) geo.deleteAttribute(name);
+  }
+  if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+  geo.morphAttributes = {};
+  geo.clearGroups();
 }
 
 /** The material of a painted mesh: the same look in white, coloured by its vertices. */
@@ -53,14 +63,19 @@ export function mergeByMaterial(group, { shadows = false, paint = false } = {}) 
     const key = painted ? paintKey(object.material) : materialKey(object.material);
     let geo = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry.clone();
     geo.deleteAttribute('uv');
-    if (painted) paintVertices(geo, object.material);
+    if (painted) {
+      paintVertices(geo, object.material);
+      trimToPainted(geo);
+    }
     geo = geo.applyMatrix4(object.matrixWorld);
     if (!buckets.has(key)) buckets.set(key, { material: painted ? paintedLook(object.material) : object.material, geometries: [] });
     buckets.get(key).geometries.push(geo);
   });
   const merged = new THREE.Group();
-  for (const { material, geometries } of buckets.values()) {
-    const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
+  for (const [key, { material, geometries }] of buckets) {
+    const geometry = mergeGeometries(geometries);
+    if (!geometry) throw new Error(`mergeByMaterial: the meshes for "${key}" have different attributes`);
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.castShadow = shadows;
     mesh.receiveShadow = shadows;
     merged.add(mesh);
