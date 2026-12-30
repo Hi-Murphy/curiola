@@ -95,6 +95,15 @@ test('holding Push! raises the Mountain and earns its sticker', async ({ page })
   await expect.poll(() => saved(page, 'stickers')).toContain('mountain');
 });
 
+test('puffing the Mushroom pops up babies and earns its sticker', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/mushroom/');
+  const puff = page.getByRole('button', { name: 'Puff!' });
+  await expect(puff).toBeVisible();
+  for (let i = 0; i < 5; i++) await puff.click();
+  await expect(page.locator('.sticker')).toContainText('New sticker! You spread the spores.', { timeout: 45_000 });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('the toy still works', async ({ page }) => {
