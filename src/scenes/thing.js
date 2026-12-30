@@ -1,6 +1,6 @@
 // A thing's page (spec §8): the thing on a small piece of island, Ola beside it, a toy and a cut-away.
 import * as THREE from 'three';
-import { thingModel, restingBox } from '../island/models.js';
+import { thingModel, restingSize } from '../island/models.js';
 import { SEA_Y } from '../island/shape.js';
 import { createIdle } from '../island/idle.js';
 import { buildPlinth } from '../things/plinth.js';
@@ -32,35 +32,15 @@ const SEA_BELOW = SEA_Y + 0.05;               // a resting box down at the sea i
 const STAGE_TURN = { rainbow: 90, river: 90, ocean: 90 };
 const OLA_HEAD = new THREE.Vector3(0, 1.0, 0);
 
-const isRoaming = (child) => child.userData.motion === 'circle' || child.userData.motion === 'flutter';
-
-/** How far the model's resting pieces reach from its middle (the spin axis), from their vertices. */
-function restingRadius(model) {
-  model.updateMatrixWorld(true);
-  const p = new THREE.Vector3();
-  let radius = 0;
-  for (const child of model.children) {
-    if (isRoaming(child)) continue;
-    child.traverse((o) => {
-      const pos = o.isMesh && !o.isInstancedMesh ? o.geometry.attributes.position : null;
-      for (let i = 0; i < (pos?.count ?? 0); i++) {
-        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-        radius = Math.max(radius, Math.hypot(p.x, p.z));
-      }
-    });
-  }
-  return radius;
-}
-
-/** The scale that fits a model (standing at the origin, not scaled) to the stage, and whether it lives in the sea. */
-export function fitModel(model) {
-  const box = restingBox(model);
-  const radius = restingRadius(model);
-  const height = box.max.y - Math.min(0, box.min.y);
-  const sea = box.min.y < SEA_BELOW;
+/**
+ * The scale that fits a model (standing at the origin, not scaled) to the stage, and whether it lives in the sea.
+ * `size` is the module's full-grown size, for a toy that starts small or adds pieces later.
+ */
+export function fitModel(model, size = restingSize(model)) {
+  const sea = size.bottom < SEA_BELOW;
   const reach = sea ? SEA_MAX_RADIUS : MAX_RADIUS;
-  const scale = Math.min(MAX_SCALE, TARGET_HEIGHT / Math.max(height, 1e-3), reach / Math.max(radius, 1e-3));
-  return { scale, radius: radius * scale, sea };
+  const scale = Math.min(MAX_SCALE, TARGET_HEIGHT / Math.max(size.height, 1e-3), reach / Math.max(size.radius, 1e-3));
+  return { scale, radius: size.radius * scale, sea };
 }
 
 let motionQuery;
@@ -97,7 +77,7 @@ export function createScene({
 
   const made = thing?.createThing?.({ rand: seeded(17), reduceMotion, onDone: () => onToyDone(slug) }) ?? null;
   const model = made?.model ?? thingModel(slug);
-  const fit = fitModel(model);
+  const fit = fitModel(model, made?.size);
   // Ola stands in front of the thing, pushed out along the same line when the thing is wide
   const olaSpot = OLA_SPOT.clone();
   if (fit.radius + OLA_CLEAR > olaSpot.length()) olaSpot.setLength(fit.radius + OLA_CLEAR);

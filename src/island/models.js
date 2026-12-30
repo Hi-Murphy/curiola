@@ -224,14 +224,38 @@ function sign() {
 
 const MODELS = { volcano, mountain, rainbow, tree, mushroom, crystal, rock, river, cloud, ocean };
 
+const isRoaming = (child) => child.userData.motion === 'circle' || child.userData.motion === 'flutter';
+
 /** The box of a model's resting pieces: moving visitors (the bird, the butterfly) roam outside it. */
 export function restingBox(model) {
   model.updateWorldMatrix(true, false);
   const box = new THREE.Box3();
   for (const child of model.children) {
-    if (child.userData.motion !== 'circle' && child.userData.motion !== 'flutter') box.expandByObject(child);
+    if (!isRoaming(child)) box.expandByObject(child);
   }
   return box;
+}
+
+/**
+ * How big a model's resting pieces are: its height (from the ground, or from its lowest point when that is lower),
+ * how far it reaches from its middle (the spin axis, from its vertices) and its lowest point.
+ */
+export function restingSize(model) {
+  const box = restingBox(model);
+  model.updateMatrixWorld(true);
+  const p = new THREE.Vector3();
+  let radius = 0;
+  for (const child of model.children) {
+    if (isRoaming(child)) continue;
+    child.traverse((o) => {
+      const pos = o.isMesh && !o.isInstancedMesh ? o.geometry.attributes.position : null;
+      for (let i = 0; i < (pos?.count ?? 0); i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        radius = Math.max(radius, Math.hypot(p.x, p.z));
+      }
+    });
+  }
+  return { height: box.max.y - Math.min(0, box.min.y), radius, bottom: box.min.y };
 }
 
 /** A moving part, merged on its own around its pivot so idle.js can turn and move it. */

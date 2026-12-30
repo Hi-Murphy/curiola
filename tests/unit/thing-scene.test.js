@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { createScene } from '../../src/scenes/thing.js';
 import { buildPlinth } from '../../src/things/plinth.js';
-import { restingBox } from '../../src/island/models.js';
+import { restingBox, restingSize } from '../../src/island/models.js';
 import { SEA_Y } from '../../src/island/shape.js';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -113,6 +113,30 @@ describe('thing scene', () => {
     model.scale.setScalar(0.5);
     run(view, 0.5);
     expect(model.scale.x).toBe(0.5);
+  });
+
+  it('measures a model’s resting size: height, reach from the middle and its lowest point', () => {
+    const model = new THREE.Group();
+    const block = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshStandardMaterial());
+    block.position.y = 1;
+    model.add(block);
+    const size = restingSize(model);
+    expect(size.height).toBeCloseTo(2);
+    expect(size.radius).toBeCloseTo(Math.SQRT1_2);
+    expect(size.bottom).toBeCloseTo(0);
+  });
+
+  it('fits a module’s model by the size the module gives (a toy that starts small)', () => {
+    const tinyModel = () => {
+      const model = new THREE.Group();
+      model.name = 'Thing:tiny';
+      model.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshStandardMaterial()));
+      return model;
+    };
+    const sized = { createThing: () => ({ model: tinyModel(), size: { height: 3, radius: 1, bottom: 0 } }) };
+    expect(make({ slug: 'tree', thing: sized }).thingScale).toBeCloseTo(1);
+    const plain = { createThing: () => ({ model: tinyModel() }) };
+    expect(make({ slug: 'tree', thing: plain }).thingScale).toBeCloseTo(1.9);
   });
 
   it('shows a sea thing above the sea, on a plinth with no land', () => {
