@@ -60,7 +60,17 @@ describe('thingModel', () => {
   it('tags the lava to pulse and the rainbow bands to shimmer', () => {
     const materials = (model) => meshesOf(model).map((m) => m.material);
     expect(materials(thingModel('volcano')).some((m) => m.userData.pulse)).toBe(true);
-    expect(materials(thingModel('rainbow')).map((m) => m.userData.shimmer).sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    const bands = materials(thingModel('rainbow')).filter((m) => m.userData.shimmer);
+    expect(bands).toHaveLength(1);
+    expect(bands[0].vertexColors).toBe(true);
+  });
+
+  it('draws the rainbow in one call, each band keeping its colour', () => {
+    const rainbow = thingModel('rainbow');
+    expect(drawCalls(rainbow)).toBe(1);
+    let geo;
+    rainbow.traverse((o) => { if (o.isMesh) geo = o.geometry; });
+    expect(new Set(geo.getAttribute('band').array)).toEqual(new Set([0, 1, 2, 3, 4, 5]));
   });
 
   it('makes the volcano the tallest thing on the ground', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import { thingModel } from '../../src/island/models.js';
-import { createIdle } from '../../src/island/idle.js';
+import { createIdle, shimmerBands } from '../../src/island/idle.js';
 import { seeded } from '../../src/core/random.js';
 import { SEA_Y } from '../../src/island/shape.js';
 import { standSpot } from '../../src/island/travel.js';
@@ -53,14 +53,15 @@ describe('createIdle', () => {
     const rainbow = thingModel('rainbow');
     const idle = createIdle([volcano, rainbow], { rand: seeded(1) });
     const lava = materialWith(volcano, 'pulse');
+    const band = materialWith(rainbow, 'shimmer');
+    expect(band.userData.shimmer.uShimmerOn.value).toBe(0);
     idle.update(0);
     const before = lava.emissiveIntensity;
     idle.update(0.8);
     expect(lava.emissiveIntensity).not.toBeCloseTo(before);
-    const band = materialWith(rainbow, 'shimmer');
-    expect(band.emissive.getHex()).toBe(band.color.getHex());
     idle.update(0.4);
-    expect(band.emissiveIntensity).toBeGreaterThan(0);
+    expect(band.userData.shimmer.uShimmerOn.value).toBe(1);
+    expect(band.userData.shimmer.uShimmerTime.value).toBe(0.4);
   });
 
   it('bobs the whale and keeps the butterfly near its rock', () => {
@@ -147,7 +148,7 @@ describe('createIdle', () => {
     idle.reset();
     expect(poses()).toEqual(before);
     expect(lava.emissiveIntensity).toBe(glow);
-    expect(band.emissiveIntensity).toBe(0);
+    expect(band.userData.shimmer.uShimmerOn.value).toBe(0);
   });
 
   it('leaves things without moving parts alone', () => {
@@ -158,18 +159,17 @@ describe('createIdle', () => {
     const plain = new THREE.MeshStandardMaterial();
     const pulse = new THREE.MeshStandardMaterial({ emissive: '#ff4400', emissiveIntensity: 0.5 });
     pulse.userData.pulse = { min: 0.2, max: 1, speed: 2 };
-    const shimmer = new THREE.MeshStandardMaterial({ color: '#ff0000' });
-    shimmer.userData.shimmer = 1;
+    const shimmer = shimmerBands(new THREE.MeshStandardMaterial({ color: '#ff0000' }));
     const group = new THREE.Group();
     group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [plain, pulse, shimmer]));
     const idle = createIdle([group]);
-    expect(shimmer.emissiveIntensity).toBe(0);
+    expect(shimmer.userData.shimmer.uShimmerOn.value).toBe(0);
     idle.update(0.5);
     expect(pulse.emissiveIntensity).toBeCloseTo(0.2 + 0.8 * (0.5 + 0.5 * Math.sin(1)));
-    expect(shimmer.emissiveIntensity).toBeGreaterThan(0);
+    expect(shimmer.userData.shimmer.uShimmerOn.value).toBe(1);
     expect(plain.emissiveIntensity).toBe(1);          // a plain material is left alone
     idle.reset();
     expect(pulse.emissiveIntensity).toBe(0.5);
-    expect(shimmer.emissiveIntensity).toBe(0);
+    expect(shimmer.userData.shimmer.uShimmerOn.value).toBe(0);
   });
 });
