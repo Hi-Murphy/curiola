@@ -75,6 +75,6 @@ describe('volcano toy', () => {
   it('is loaded as its own module', async () => {
     const module = await loadThing('volcano');
     expect(typeof module.createThing).toBe('function');
-    expect(await loadThing('rock')).toBeNull();
+    expect(await loadThing('castle')).toBeNull();
   });
 });

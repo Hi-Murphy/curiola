@@ -40,7 +40,16 @@ test('?nowebgl falls back to the picture', async ({ page }) => {
   await page.goto('things/volcano/?nowebgl');
   await expect(page.locator('html')).toHaveClass(/no-webgl/);
   await expect(page.locator('#stage canvas')).toHaveCount(0);
-  await expect(page.getByRole('img', { name: 'Volcano' })).toBeVisible();
+  const picture = page.getByRole('img', { name: 'Volcano' });
+  await expect(picture).toBeVisible();
+  await expect.poll(() => picture.evaluate((img) => img.naturalWidth)).toBe(800);
+});
+
+test('?shot shows the island model with no toy, for the picture script', async ({ page }) => {
+  await page.goto('things/volcano/?shot');
+  await expect(page.locator('html')).toHaveAttribute('data-scene', 'thing');
+  await expect(page.getByRole('button', { name: 'Spin' })).toBeVisible();
+  await expect(page.locator('[data-act="toy"]')).toBeHidden();
 });
 
 test('links travel inside the app and Back returns', async ({ page }) => {

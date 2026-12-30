@@ -71,11 +71,12 @@ describe('createThingPage (facts)', () => {
   });
 });
 
-function fakeView({ toy = true, kind = 'tap' } = {}) {
+function fakeView({ toy = true, kind = 'tap', stage = null } = {}) {
   return {
     mode: 'play',
     hasToy: toy,
     toyKind: toy ? kind : null,
+    toyStage: stage,
     meter: toy ? 0.3 : null,
     setMode: vi.fn(function setMode(next) { this.mode = next; }),
     spin: vi.fn(() => true),
@@ -111,6 +112,81 @@ describe('createThingPage (stage)', () => {
     expect(button('Erupt!')).toBeTruthy();
     expect(overlay.querySelector('.meter-label').textContent).toBe('Pressure');
     expect([...overlay.querySelectorAll('.tag.step')].map((t) => t.textContent)).toEqual(['1Magma', '2The pipe', '3Lava!']);
+  });
+
+  it('names the toy button by the toy’s stage, and renames it when the stage moves on', () => {
+    panel().querySelector('.facts').dataset.toyStages = JSON.stringify([
+      { label: 'Break', icon: '🔨' }, { label: 'Press', icon: '💪' }, { label: 'Heat', icon: '🔥' },
+    ]);
+    const view = fakeView({ stage: 0 });
+    stagePage.enter(VOLCANO, view);
+    expect(button('Break')).toBeTruthy();
+    expect(button('Erupt!')).toBeUndefined();
+    view.toyStage = 1;
+    stagePage.frame();
+    expect(button('Press')).toBeTruthy();
+    expect(button('Break')).toBeUndefined();
+  });
+
+  describe('the toy button’s live region', () => {
+    const STAGES = [{ label: 'Break', icon: '🔨' }, { label: 'Press', icon: '💪' }, { label: 'Heat', icon: '🔥' }];
+    const live = () => overlay.querySelector('[aria-live="polite"]');
+    beforeEach(() => { panel().querySelector('.facts').dataset.toyStages = JSON.stringify(STAGES); });
+
+    it('says nothing on entering the page, and forgets the last visit’s words', () => {
+      const first = fakeView({ stage: 0 });
+      stagePage.enter(VOLCANO, first);
+      first.toyStage = 1;
+      stagePage.frame();
+      expect(live().textContent).toBe('Press');
+      stagePage.enter(VOLCANO, fakeView({ stage: 0 }));
+      expect(button('Break')).toBeTruthy();
+      expect(live().textContent).toBe('');
+      stagePage.frame();
+      expect(live().textContent).toBe('');
+    });
+
+    it('starts the button on the toy’s current stage, silently', () => {
+      stagePage.enter(VOLCANO, fakeView({ stage: 2 }));
+      expect(button('Heat')).toBeTruthy();
+      expect(live().textContent).toBe('');
+    });
+
+    it('says the new words when the stage moves on in play', () => {
+      const view = fakeView({ stage: 0 });
+      stagePage.enter(VOLCANO, view);
+      view.toyStage = 1;
+      stagePage.frame();
+      expect(live().textContent).toBe('Press');
+    });
+
+    it('stays quiet in Look inside, and the button is right after coming back to play', () => {
+      const view = fakeView({ stage: 0 });
+      stagePage.enter(VOLCANO, view);
+      button('Look inside').click();
+      view.toyStage = 1;
+      stagePage.frame();
+      expect(live().textContent).toBe('');
+      expect(button('Break')).toBeTruthy();            // hidden, not yet renamed
+      button('Look inside').click();
+      stagePage.frame();
+      expect(button('Press')).toBeTruthy();
+      expect(button('Break')).toBeUndefined();
+      expect(live().textContent).toBe('Press');
+    });
+  });
+
+  it('ignores stage words that are not a list', () => {
+    panel().querySelector('.facts').dataset.toyStages = JSON.stringify('Break');
+    stagePage.enter(VOLCANO, fakeView({ stage: 0 }));
+    stagePage.frame();
+    expect(button('Erupt!')).toBeTruthy();
+  });
+
+  it('keeps the toy button’s words for a toy without stages', () => {
+    stagePage.enter(VOLCANO, fakeView());
+    stagePage.frame();
+    expect(button('Erupt!')).toBeTruthy();
   });
 
   it('switches the page and the scene between play and Look inside', () => {

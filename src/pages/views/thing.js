@@ -27,6 +27,7 @@ export function thingView(route, content, base) {
     ['toy-slider-to', t.toy.slider?.to],
     ['toy-meter', t.toy.meter],
     ['toy-hint', t.toy.hint],
+    ['toy-stages', t.toy.stages && JSON.stringify(t.toy.stages)],
     ['cheer', t.toy.cheer],
     ['done', t.toy.done],
   ].filter(([, value]) => value).map(([key, value]) => ` data-${key}="${esc(value)}"`).join('');
@@ -48,7 +49,8 @@ export function thingView(route, content, base) {
       { label: t.name },
     ]),
     actions: `<a class="pill back" href="${esc(sectionHref)}">↩ Back to ${esc(s.name)}</a>`,
-    body: `<figure class="fallback"><span class="fallback-art" role="img" aria-label="${esc(t.name)}">${esc(t.emoji)}</span></figure>
+    // lazy: while WebGL works the figure is hidden, so the picture is never fetched
+    body: `<figure class="fallback"><img class="fallback-pic" src="${esc(base)}fallback/${esc(t.slug)}.webp" width="800" height="800" loading="lazy" alt="${esc(t.name)} on its little island, with Ola the owl"></figure>
 <article class="facts"${toyData}>
 <span class="kicker">${esc(s.emoji)} ${esc(s.name)}</span>
 <h1>${esc(t.name)}</h1>

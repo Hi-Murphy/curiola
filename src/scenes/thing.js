@@ -196,6 +196,8 @@ export function createScene({
     get hasToy() { return typeof made?.press === 'function'; },
     /** How the toy is played: 'tap', 'hold', 'two' (two buttons) or 'slide' (with a slider); null without a toy. */
     get toyKind() { return typeof made?.press === 'function' ? made.kind ?? 'tap' : null; },
+    /** Which of the page's toy stages the toy is at (0, 1, …), or null for a toy without stages. */
+    get toyStage() { return typeof made?.stage === 'number' ? made.stage : null; },
     get hasInside() { return Boolean(inside); },
     /** The toy's meter 0..1, or null when it has none. */
     get meter() { return made && 'meter' in made ? made.meter : null; },

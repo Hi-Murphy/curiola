@@ -58,6 +58,20 @@
           }
         },
         "hint": { "$ref": "#/definitions/text" },
+        "stages": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "icon"],
+            "properties": {
+              "label": { "$ref": "#/definitions/text" },
+              "icon": { "$ref": "#/definitions/text" }
+            }
+          }
+        },
         "cheer": { "$ref": "#/definitions/text" },
         "done": { "type": "string", "pattern": "^You " }
       }

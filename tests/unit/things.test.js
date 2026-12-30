@@ -27,5 +27,7 @@ describe('thing modules', () => {
     expect('meter' in toy, 'meter').toBe(Boolean(text.meter));
     expect(toy.model.name).toBe(`Thing:${slug}`);
     expect(toy.inside.steps).toHaveLength(3);
+    expect(typeof toy.stage === 'number', 'stages').toBe(Boolean(text.stages));
+    if (text.stages) expect(toy.stage).toBe(0);
   });
 });

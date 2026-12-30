@@ -13,12 +13,24 @@ function stepItems(panel) {
   }));
 }
 
+/** The toy's stage words from the page (`data-toy-stages`), or null. */
+function readStages(text) {
+  try {
+    const stages = text ? JSON.parse(text) : null;
+    return Array.isArray(stages) ? stages : null;     // anything else would break the stage lookup
+  } catch {
+    return null;
+  }
+}
+
 export function createThingPage({ doc = document, progress, controls = null, labels = null, bubble = null, reduceMotion = () => false, now = () => performance.now() }) {
   let quiz = null;
   let slug = null;
   let view = null;
   let mode = 'play';
   let lastHint = -Infinity;
+  let stages = null;           // the toy button's words for each stage, for a toy that moves through stages
+  let shownStage = null;       // the stage the button is named for
   const panel = () => doc.getElementById('panel');
   const facts = () => panel()?.querySelector('.facts');
 
@@ -47,8 +59,10 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       if (!view) return;
       const data = facts()?.dataset ?? {};
       const toy = view.hasToy;
+      stages = toy ? readStages(data.toyStages) : null;
+      shownStage = toy && stages ? view.toyStage : null;     // the button starts named for this stage: no announcement on entry
       controls?.show({
-        toy: toy ? { label: data.toyLabel, icon: data.toyIcon } : null,
+        toy: toy ? stages?.[view.toyStage ?? 0] ?? { label: data.toyLabel, icon: data.toyIcon } : null,
         second: toy && view.toyKind === 'two' && data.toySecondLabel ? { label: data.toySecondLabel, icon: data.toySecondIcon } : null,
         hold: toy && view.toyKind === 'hold',
         slider: toy && view.toyKind === 'slide' && data.toySliderLabel ? { label: data.toySliderLabel, from: data.toySliderFrom, to: data.toySliderTo } : null,
@@ -104,9 +118,16 @@ export function createThingPage({ doc = document, progress, controls = null, lab
       lastHint = now();
       bubble?.say(hint, { seconds: 3 });
     },
-    /** Every frame: keep the meter in step with the toy. */
+    /** Every frame: keep the meter, and a staged toy's button words, in step with the toy (the button catches up after Look inside). */
     frame() {
-      if (view && view.meter !== null) controls?.setMeter(view.meter);
+      if (!view) return;
+      if (view.meter !== null) controls?.setMeter(view.meter);
+      if (mode !== 'play') return;
+      const stage = stages ? view.toyStage : null;
+      if (stage !== null && stage !== shownStage && stages[stage]) {
+        shownStage = stage;
+        controls?.relabel(stages[stage]);
+      }
     },
     /** The scene says the toy is done: the sticker (once) and a cheer (each time, in play mode). */
     toyDone(doneSlug) {

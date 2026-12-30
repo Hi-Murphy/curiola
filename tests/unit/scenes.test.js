@@ -20,6 +20,14 @@ describe('loadScene', () => {
     view.dispose();
   });
 
+  it('can load a thing scene without its toy, for the fallback pictures (?shot)', async () => {
+    const create = await loadScene('thing', { level: 'thing', section: 'nature', slug: 'tree' }, { toys: false });
+    const view = create({ width: 800, height: 600, level: 'thing', slug: 'tree' });
+    expect(view.hasToy).toBe(false);
+    expect(view.scene.getObjectByName('Thing:tree')).toBeTruthy();   // the island tree, full grown
+    view.dispose();
+  });
+
   it('loads the island for a section', async () => {
     const create = await loadScene('section');
     const view = create({ width: 800, height: 600, level: 'section', section: 'nature' });

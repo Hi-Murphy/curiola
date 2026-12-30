@@ -134,6 +134,15 @@ describe('thing scene', () => {
     expect(size.bottom).toBeCloseTo(0);
   });
 
+  it('says which stage a staged toy is at, and null for other things', () => {
+    const model = new THREE.Group();
+    model.name = 'Thing:staged';
+    model.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshStandardMaterial()));
+    const staged = { createThing: () => ({ model, press: () => true, stage: 1 }) };
+    expect(make({ slug: 'volcano', thing: staged }).toyStage).toBe(1);
+    expect(make({ slug: 'tree' }).toyStage).toBeNull();
+  });
+
   it('fits a module’s model by the size the module gives (a toy that starts small)', () => {
     const tinyModel = () => {
       const model = new THREE.Group();

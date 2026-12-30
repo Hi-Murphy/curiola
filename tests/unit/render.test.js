@@ -70,7 +70,7 @@ describe('renderPage', () => {
     expect(html).toContain('Super hot');
     for (const step of ['Magma', 'The pipe', 'Lava!']) expect(html).toContain(`<b>${step}</b>`);
     expect(html).toContain('Under the ground, melted rock is called…');
-    expect(html).toContain('role="img" aria-label="Volcano"');
+    expect(html).toContain('<img class="fallback-pic" src="/curiola/fallback/volcano.webp" width="800" height="800" loading="lazy" alt="Volcano on its little island, with Ola the owl">');
     expect(html).toContain('href="https://www.usgs.gov/programs/VHP"');
     expect(html).toContain('Next to explore');
     expect(html).toContain('href="/curiola/things/mountain/"');
@@ -107,6 +107,17 @@ describe('renderPage', () => {
     const volcano = render(route('thing'));
     expect(volcano).not.toContain('data-toy-second');
     expect(volcano).not.toContain('data-toy-hint');
+  });
+
+  it('gives a toy that moves through stages its stage words', () => {
+    const rock = render(routes.find((r) => r.kind === 'thing' && r.slug === 'rock'));
+    const facts = new JSDOM(rock).window.document.querySelector('.facts');
+    expect(JSON.parse(facts.dataset.toyStages)).toEqual([
+      { label: 'Break', icon: '🔨' },
+      { label: 'Press', icon: '💪' },
+      { label: 'Heat', icon: '🔥' },
+    ]);
+    expect(render(route('thing'))).not.toContain('data-toy-stages');
   });
 
   it('keeps the thing page balanced: inside, sticker and next sit directly in the facts', () => {

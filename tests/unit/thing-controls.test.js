@@ -215,6 +215,26 @@ describe('createThingControls', () => {
     });
   });
 
+  it('can change the toy button’s words, for a toy with stages', () => {
+    controls.show({ toy: { label: 'Rock cycle', icon: '🔄' } });
+    controls.relabel({ label: 'Press', icon: '💪' });
+    expect(button('Press')).toBeTruthy();
+    expect(button('Rock cycle')).toBeUndefined();
+    button('Press').click();
+    expect(handlers.onToy).toHaveBeenCalledWith('main');
+  });
+
+  it('says the new words in a polite live region when relabelled, and clears it when shown', () => {
+    controls.show({ toy: { label: 'Rock cycle', icon: '🔄' } });
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live.classList.contains('sr-only')).toBe(true);
+    expect(live.textContent).toBe('');
+    controls.relabel({ label: 'Press', icon: '💪' });
+    expect(live.textContent).toBe('Press');
+    controls.show({ toy: { label: 'Heat', icon: '🔥' } });
+    expect(live.textContent).toBe('');
+  });
+
   it('ignores a click on a hidden button', () => {
     controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
     controls.setMode('inside');

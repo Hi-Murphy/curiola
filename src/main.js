@@ -62,6 +62,8 @@ async function boot() {
   thingPage = createThingPage({ progress, controls: thingControls, labels, bubble, reduceMotion });
 
   const forceFallback = new URLSearchParams(location.search).has('nowebgl');
+  // ?shot is for that script only: read once at boot, and it sticks through in-app navigation, like ?nowebgl
+  const shot = new URLSearchParams(location.search).has('shot');   // island models only, for scripts/fallback-pictures.js
   let stage = null;
   let director = null;
   let router = null;
@@ -159,7 +161,7 @@ async function boot() {
   if (stage) {
     director = createDirector({
       stage,
-      loadScene,
+      loadScene: shot ? (level, route) => loadScene(level, route, { toys: false }) : loadScene,
       world: document.querySelector('.world'),
       reduceMotion,
       sceneOptions: (route) => ({

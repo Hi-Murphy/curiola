@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
 import { thingModel } from '../../src/island/models.js';
 import { createIdle } from '../../src/island/idle.js';
@@ -151,5 +152,24 @@ describe('createIdle', () => {
 
   it('leaves things without moving parts alone', () => {
     expect(() => createIdle([thingModel('castle'), thingModel('river')]).update(1)).not.toThrow();
+  });
+
+  it('copes with a mesh that has one material per face group, and still animates their glow', () => {
+    const plain = new THREE.MeshStandardMaterial();
+    const pulse = new THREE.MeshStandardMaterial({ emissive: '#ff4400', emissiveIntensity: 0.5 });
+    pulse.userData.pulse = { min: 0.2, max: 1, speed: 2 };
+    const shimmer = new THREE.MeshStandardMaterial({ color: '#ff0000' });
+    shimmer.userData.shimmer = 1;
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [plain, pulse, shimmer]));
+    const idle = createIdle([group]);
+    expect(shimmer.emissiveIntensity).toBe(0);
+    idle.update(0.5);
+    expect(pulse.emissiveIntensity).toBeCloseTo(0.2 + 0.8 * (0.5 + 0.5 * Math.sin(1)));
+    expect(shimmer.emissiveIntensity).toBeGreaterThan(0);
+    expect(plain.emissiveIntensity).toBe(1);          // a plain material is left alone
+    idle.reset();
+    expect(pulse.emissiveIntensity).toBe(0.5);
+    expect(shimmer.emissiveIntensity).toBe(0);
   });
 });
