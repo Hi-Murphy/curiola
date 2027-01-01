@@ -109,6 +109,7 @@ export function createHerd(animals, { met = [], sky, rand = Math.random } = {}) 
     },
     /** The animal hit by a ray, or null (only animals that are out). */
     pick(raycaster) {
+      mesh.computeBoundingSphere();   // fliers circle and animals pop or grow, so the sphere goes stale
       const hit = raycaster.intersectObject(mesh, false).find((h) => byId.get(h.batchId)?.out > 0.5);
       return hit ? byId.get(hit.batchId).slug : null;
     },

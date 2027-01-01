@@ -20,13 +20,13 @@ export function idlePose(moves, t, phase, { still = false } = {}) {
       dx: Math.cos(a) * r,
       dy: moves === 'fly' ? FLY_HEIGHT + Math.sin(time * 2 + phase) * 0.05 : Math.sin(time * 1.4 + phase) * 0.015,
       dz: Math.sin(a) * r,
-      yaw: -a - Math.PI,                      // faces along the circle (it turns anticlockwise seen from above)
+      yaw: -a - Math.PI / 2,                  // faces along the circle: bodies face +x, yaw θ points them along (cos θ, −sin θ)
       sy: 1,
     };
   }
   if (moves === 'hop') {
     const k = ((time * 0.4 + phase / (2 * Math.PI)) % 1) * 4;   // one hop in every 2.5 s
-    return { dx: 0, dy: k < 1 ? Math.sin(k * Math.PI) * 0.09 : 0, dz: 0, yaw: 0, sy: 1 };
+    return { dx: 0, dy: !still && k < 1 ? Math.sin(k * Math.PI) * 0.09 : 0, dz: 0, yaw: 0, sy: 1 };
   }
   return {
     dx: 0,

@@ -62,6 +62,14 @@ describe('createHerd', () => {
     expect(herd.pick(down(owl.x, owl.z))).toBeNull();
   });
 
+  it('refreshes its bounding sphere when picking, as fliers circle and animals grow', () => {
+    const herd = make();
+    herd.update(0);
+    herd.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(1e3, 1e3, 1e3), 0.01);   // stale
+    const lion = herd.animals.find((a) => a.slug === 'lion');
+    expect(herd.pick(down(lion.x, lion.z))).toBe('lion');
+  });
+
   it('gives a label point just above each animal', () => {
     const herd = make();
     const lion = herd.animals.find((a) => a.slug === 'lion');

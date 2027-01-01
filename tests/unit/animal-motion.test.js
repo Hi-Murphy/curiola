@@ -30,6 +30,27 @@ describe('idlePose', () => {
     expect(heights.filter((h) => h === 0).length).toBeGreaterThan(20);
   });
 
+  it('faces fliers and swimmers the way they travel, not sideways', () => {
+    for (const moves of ['fly', 'swim']) {
+      for (const phase of [0, 1, 2.5, 4, 6]) {
+        for (const t of [0, 0.7, 3, 11.2]) {
+          const a = idlePose(moves, t, phase);
+          const b = idlePose(moves, t + 0.01, phase);
+          const len = Math.hypot(b.dx - a.dx, b.dz - a.dz);
+          const travel = [(b.dx - a.dx) / len, (b.dz - a.dz) / len];
+          const facing = [Math.cos(a.yaw), -Math.sin(a.yaw)];   // bodies face +x; yaw θ points it along (cos θ, −sin θ)
+          expect(facing[0] * travel[0] + facing[1] * travel[1], `${moves} t=${t} phase=${phase}`).toBeGreaterThan(0.9);
+        }
+      }
+    }
+  });
+
+  it('puts hoppers on the ground with reduced motion, whatever their phase', () => {
+    for (const phase of [0, 0.5, 1, 1.6, 2.5, 3.2, 4, 5, 6]) {
+      expect(idlePose('hop', 5, phase, { still: true }).dy, `phase=${phase}`).toBe(0);
+    }
+  });
+
   it('rests with reduced motion: the same pose at every time', () => {
     for (const moves of ['stand', 'hop', 'fly', 'swim']) {
       expect(idlePose(moves, 3, 1, { still: true }), moves).toEqual(idlePose(moves, 9, 1, { still: true }));
