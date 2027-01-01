@@ -55,10 +55,19 @@ export function createDirector({
     await wait(reduceMotion() ? REDUCED_COVER_MS : COVER_MS);
   }
 
-  /** Build the scene for a route. Never throws: resolves to { view } or { error }. */
-  async function build(route, extra = {}) {
+  /** Load the scene code for a route. Never throws: resolves to { create } (null when the level has no 3D) or { error }. */
+  async function load(route) {
     try {
-      const create = await loadScene(route.level, route);
+      return { create: await loadScene(route.level, route) };
+    } catch (error) {
+      return { error };
+    }
+  }
+
+  /** Build a route's scene from its loaded code. Never throws: returns { view } or { error }. */
+  function make(route, { create, error }, extra = {}) {
+    if (error) return { error };
+    try {
       if (!create) return { view: null };
       const view = create({
         ...activeStage.size(),
@@ -69,10 +78,13 @@ export function createDirector({
         ...extra,
       });
       return { view };
-    } catch (error) {
-      return { error };
+    } catch (failure) {
+      return { error: failure };
     }
   }
+
+  /** Load and build the scene for a route. Never throws: resolves to { view } or { error }. */
+  const build = async (route, extra = {}) => make(route, await load(route), extra);
 
   const discard = (result) => result?.view?.dispose();
 
@@ -109,12 +121,13 @@ export function createDirector({
   }
 
   async function dive(to, swap, stale) {
-    const loading = build(to, { start: { dive: true } });
+    const loading = load(to);   // the code loads during the dive; building waits for the cover, as a slow build would stutter it
     await play(current.view.dive(to.section), 'dive');
-    if (stale()) return discard(await loading);
+    if (stale()) return;
     await setCover(true);
-    const result = await loading;
-    if (stale()) return discard(result);
+    const loaded = await loading;
+    if (stale()) return;
+    const result = make(to, loaded, { start: { dive: true } });
     swap();
     mount(to, result);
   }
