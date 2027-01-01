@@ -2,13 +2,18 @@ import { esc, crumbTrail } from '../html.js';
 
 export function sectionView(route, content, base) {
   const s = content.sections[route.section];
-  const things = s.things
-    .map((slug) => content.things[slug])
-    .map(
-      (t) =>
-        `<li><a class="thing-link" href="${esc(base)}things/${esc(t.slug)}/"><span aria-hidden="true">${esc(t.emoji)}</span> ${esc(t.name)}</a></li>`,
-    )
-    .join('');
+  // A habitats island lists its habitats; other islands list their things.
+  const things = s.island?.kind === 'habitats'
+    ? s.island.habitats
+      .map((h) => `<li><a class="thing-link" href="${esc(base)}${esc(s.id)}/${esc(h.id)}/"><span aria-hidden="true">${esc(h.emoji)}</span> ${esc(h.name)}</a></li>`)
+      .join('')
+    : s.things
+      .map((slug) => content.things[slug])
+      .map(
+        (t) =>
+          `<li><a class="thing-link" href="${esc(base)}things/${esc(t.slug)}/"><span aria-hidden="true">${esc(t.emoji)}</span> ${esc(t.name)}</a></li>`,
+      )
+      .join('');
   return {
     title: `${s.name} · Curiola`,
     description: s.intro,

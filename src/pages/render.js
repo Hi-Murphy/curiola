@@ -1,6 +1,7 @@
 import { layout } from './layout.js';
 import { earthView } from './views/earth.js';
 import { sectionView } from './views/section.js';
+import { habitatView } from './views/habitat.js';
 import { thingView } from './views/thing.js';
 import { listView } from './views/list.js';
 import { notFoundView } from './views/not-found.js';
@@ -8,6 +9,7 @@ import { notFoundView } from './views/not-found.js';
 const VIEWS = {
   earth: earthView,
   section: sectionView,
+  habitat: habitatView,
   thing: thingView,
   list: listView,
   'not-found': notFoundView,

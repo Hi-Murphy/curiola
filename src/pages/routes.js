@@ -6,7 +6,10 @@ export const NOT_FOUND = Object.freeze({ kind: 'not-found', path: '/404.html' })
 export function listRoutes(content) {
   const routes = [{ kind: 'earth', path: '/' }];
   for (const s of sectionsInOrder(content.sections)) {
-    if (s.status === 'open') routes.push({ kind: 'section', path: `/${s.id}/`, section: s.id });
+    if (s.status !== 'open') continue;
+    routes.push({ kind: 'section', path: `/${s.id}/`, section: s.id });
+    if (s.island?.kind !== 'habitats') continue;
+    for (const h of s.island.habitats) routes.push({ kind: 'habitat', path: `/${s.id}/${h.id}/`, section: s.id, slug: h.id });
   }
   for (const t of Object.values(content.things)) {
     routes.push({ kind: 'thing', path: `/things/${t.slug}/`, section: t.section, slug: t.slug });
