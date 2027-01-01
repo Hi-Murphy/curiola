@@ -195,6 +195,73 @@ describe('createDirector', () => {
     expect(built[0].goTo).toHaveBeenCalledWith(null);
   });
 
+  describe('on the Animals island', () => {
+    const ANIMALS = { level: 'section', section: 'animals' };
+    const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+    const DESERT = { level: 'habitat', section: 'animals', slug: 'desert' };
+    const cover = () => world.querySelector('.cover');
+
+    it('lifts the cover for a glide that starts while the screen is covered', async () => {
+      let release;
+      const gate = new Promise((r) => { release = r; });
+      const d = make();
+      await d.show(ANIMALS);
+      const trip = fakeTrip();
+      built[0].goTo = vi.fn(() => trip);
+      loadScene.mockImplementationOnce(async (level) => { await gate; return (opts) => makeView(level, opts); });
+      const rising = d.travel(SAVANNA, EARTH, vi.fn());   // rise: cover on, Earth still loading
+      await vi.waitFor(() => expect(cover().classList.contains('on')).toBe(true));
+      const gliding = d.travel(SAVANNA, ANIMALS, vi.fn());   // Back pressed meanwhile
+      await vi.waitFor(() => expect(root().dataset.trip).toBe('glide'));
+      expect(cover().classList.contains('on')).toBe(false);
+      trip.finish();
+      release();
+      await Promise.all([rising, gliding]);
+    });
+
+    it('ends on the new habitat when another navigation cuts a glide short', async () => {
+      const onScene = vi.fn();
+      const d = make({ onScene });
+      await d.show(ANIMALS);
+      const first = fakeTrip();
+      built[0].goTo = vi.fn((slug) => (slug === 'savanna' ? first : (() => { const t = fakeTrip(); t.finish(); return t; })()));
+      const toSavanna = d.travel(ANIMALS, SAVANNA, vi.fn());
+      await vi.waitFor(() => expect(root().dataset.trip).toBe('glide'));
+      await d.travel(SAVANNA, DESERT, vi.fn());
+      await toSavanna;
+      expect(first.skip).toHaveBeenCalled();
+      expect(built[0].goTo).toHaveBeenLastCalledWith('desert');
+      expect(onScene).toHaveBeenLastCalledWith(DESERT, built[0]);
+      expect(root().dataset.scene).toBe('habitat');
+      expect(root().dataset.lastTrip).toBe('glide');
+      expect(root().dataset.trip).toBeUndefined();
+    });
+
+    it('goes to a habitat by a fade, rebuilding the scene there, when motion is reduced', async () => {
+      const swap = vi.fn();
+      const d = make({ reduceMotion: () => true });
+      await d.show(ANIMALS);
+      built[0].goTo = vi.fn();
+      await d.travel(ANIMALS, SAVANNA, swap);
+      expect(built[0].goTo).not.toHaveBeenCalled();
+      expect(built).toHaveLength(2);
+      expect(built[1].level).toBe('habitat');
+      expect(built[1].opts.slug).toBe('savanna');
+      expect(swap).toHaveBeenCalledOnce();
+      expect(root().dataset.lastTrip).toBe('fade');
+    });
+
+    it('does not glide to a habitat in another section', async () => {
+      const d = make();
+      await d.show(NATURE);
+      built[0].goTo = vi.fn();
+      await d.travel(NATURE, SAVANNA, vi.fn());
+      expect(built[0].goTo).not.toHaveBeenCalled();
+      expect(built[1].level).toBe('habitat');
+      expect(root().dataset.lastTrip).toBe('fade');
+    });
+  });
+
   it('rises from a section back to Earth', async () => {
     const swap = vi.fn();
     const d = make();

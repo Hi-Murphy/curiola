@@ -147,6 +147,7 @@ export function createDirector({
     current = { key: sceneKey(to), view: current.view };
     root.dataset.scene = to.level;
     onScene(to, current.view);
+    setCover(false);   // a glide can start under the cover (Back pressed during a rise or fade)
     await play(trip, 'glide');
   }
 
