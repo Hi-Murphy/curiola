@@ -285,7 +285,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .guide-animals li.unknown { color: var(--ink2); font-weight: 700; }
 @media (max-width: 899px) {
   .field-guide { right: 12px; bottom: auto; top: 172px; }
-  .guide-panel { order: 1; width: min(300px, calc(100vw - 24px)); max-height: min(460px, calc(100dvh - 240px)); }
+  .guide-panel { order: 1; width: min(300px, calc(100vw - 24px)); max-height: min(460px, calc(100dvh - 320px)); }
 }
 
 /* island turn control: ⟲ compass ⟳ */
