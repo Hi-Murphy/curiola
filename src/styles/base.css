@@ -273,6 +273,21 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .tag.pin .pin-name { transition: none; }
 }
 
+/* Field guide (Animals island): a pill above the turn control, and its panel (over the altitude bar while open) */
+.field-guide { position: absolute; right: 16px; bottom: 92px; z-index: 4; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.field-guide[hidden] { display: none; }
+.guide-panel { order: -1; width: 280px; max-height: min(60vh, 460px); overflow: auto; padding: 14px 16px; background: var(--cream); color: var(--ink); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(20, 24, 52, 0.25); }
+.guide-panel h2 { font-size: 16px; margin: 0; }
+.guide-panel h3 { font-size: 14px; margin: 12px 0 4px; }
+.guide-animals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-animals li { padding: 4px 10px; border-radius: 999px; background: #f1ede4; font-size: 13px; font-weight: 800; }
+.guide-animals li.met { background: var(--sun-bg); }
+.guide-animals li.unknown { color: var(--ink2); font-weight: 700; }
+@media (max-width: 899px) {
+  .field-guide { right: 12px; bottom: auto; top: 172px; }
+  .guide-panel { order: 1; width: min(300px, calc(100vw - 24px)); }
+}
+
 /* island turn control: ⟲ compass ⟳ */
 .rot {
   position: absolute; right: 16px; bottom: 16px; z-index: 2; pointer-events: auto;

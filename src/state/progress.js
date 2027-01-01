@@ -5,7 +5,7 @@ export const PROGRESS_KEY = 'curiola:progress';
 const VERSION = 1;
 
 const empty = () => ({
-  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], sky: { ...DEFAULT_SKY }, last: null,
+  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], met: [], sky: { ...DEFAULT_SKY }, last: null,
 });
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -18,7 +18,8 @@ function valid(data) {
     && (data.lastThing === undefined || isPlainObject(data.lastThing))
     && (data.quests === undefined || (isPlainObject(data.quests) && Object.values(data.quests).every(Array.isArray)))
     && (data.feathers === undefined || Array.isArray(data.feathers))
-    && (data.stickers === undefined || Array.isArray(data.stickers));
+    && (data.stickers === undefined || Array.isArray(data.stickers))
+    && (data.met === undefined || Array.isArray(data.met));
 }
 
 /** localStorage if it works (it can throw in private modes), else null. */
@@ -86,6 +87,14 @@ export function createProgress({ storage = browserStorage() } = {}) {
     },
     hasThing: (slug) => state.things.includes(slug),
     lastThingIn: (section) => (Object.hasOwn(state.lastThing, section) ? state.lastThing[section] : null),
+    /** Remember where Ola was on a section's island (a habitat), without visiting a thing. */
+    setLastIn(section, id) {
+      state.lastThing[section] = id;
+      save();
+    },
+    /** An animal was met (found or tapped on the island). True the first time (it joins the Field guide). */
+    meet: (slug) => addOnce(state.met, slug),
+    hasMet: (slug) => state.met.includes(slug),
     sky: () => ({ ...state.sky }),
     setSky(next) {
       if (!isSky(next)) return;
