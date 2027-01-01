@@ -54,8 +54,12 @@ describe('Ola’s spot', () => {
 });
 
 describe('props', () => {
-  const keepOut = [...spots.values()].flat().map((s) => ({ ...s, r: 0.45 }));
-  const props = buildProps(land, { rand: seeded(5), keepOut });
+  const realistic = [
+    ...[...spots.values()].flat().map((a) => ({ x: a.x, z: a.z, r: 0.45 })),
+    ...[...olas.values()].map((o) => ({ x: o.x, z: o.z, r: 0.55 })),
+    ...section.feathers.map((f) => ({ x: f.x, z: f.z, r: 0.3 })),
+  ];
+  const props = buildProps(land, { rand: seeded(5), keepOut: realistic });
 
   it('merge into at most three meshes that whiten in snow', () => {
     const meshes = props.group.children;
@@ -69,11 +73,6 @@ describe('props', () => {
   });
 
   it('give every habitat with props at least half its count, with the animals, Ola and feathers in the way', () => {
-    const realistic = [
-      ...[...spots.values()].flat().map((a) => ({ x: a.x, z: a.z, r: 0.45 })),
-      ...[...olas.values()].map((o) => ({ x: o.x, z: o.z, r: 0.55 })),
-      ...section.feathers.map((f) => ({ x: f.x, z: f.z, r: 0.3 })),
-    ];
     for (const seed of [5, 42, 99]) {
       const built = buildProps(land, { rand: seeded(seed), keepOut: realistic });
       for (const h of land.habitats.filter((x) => x.props)) {
@@ -92,7 +91,22 @@ describe('props', () => {
       }
       expect(land.weightOf(h.id, p.x, p.z), h.id).toBeGreaterThanOrEqual(0.8);
       expect((p.x - h.x) + (p.z - h.z), h.id).toBeLessThanOrEqual(0.15);
-      for (const k of keepOut) expect(Math.hypot(k.x - p.x, k.z - p.z)).toBeGreaterThan(k.r);
+      for (const k of realistic) expect(Math.hypot(k.x - p.x, k.z - p.z), h.id).toBeGreaterThan(k.r + p.r);
+    }
+  });
+
+  it('keep wide-crowned trees a crown apart, so no two tops run into each other', () => {
+    for (const seed of [5, 42, 99]) {
+      const built = buildProps(land, { rand: seeded(seed), keepOut: realistic });
+      for (const h of land.habitats.filter((x) => x.props === 'acacia' || x.props === 'jungle')) {
+        const trees = built.spots.filter((p) => p.habitat === h.id);
+        expect(trees.length, `${h.id} (seed ${seed})`).toBeGreaterThanOrEqual(3);
+        for (let i = 0; i < trees.length; i++) {
+          for (let j = i + 1; j < trees.length; j++) {
+            expect(Math.hypot(trees[i].x - trees[j].x, trees[i].z - trees[j].z), `${h.id} (seed ${seed})`).toBeGreaterThanOrEqual(0.4);
+          }
+        }
+      }
     }
   });
 });
