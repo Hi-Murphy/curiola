@@ -55,6 +55,19 @@ describe('tripKind', () => {
     expect(tripKind(VOLCANO, { level: 'section', section: 'animals' }, { reduce: false })).toBe('fade');
   });
 
+  it('glides between the whole island and its habitats when the scene can', () => {
+    const ANIMALS = { level: 'section', section: 'animals' };
+    const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+    const DESERT = { level: 'habitat', section: 'animals', slug: 'desert' };
+    expect(tripKind(ANIMALS, SAVANNA, { reduce: false, canGlide: true })).toBe('glide');
+    expect(tripKind(SAVANNA, ANIMALS, { reduce: false, canGlide: true })).toBe('glide');
+    expect(tripKind(SAVANNA, DESERT, { reduce: false, canGlide: true })).toBe('glide');
+    expect(tripKind(ANIMALS, SAVANNA, { reduce: true, canGlide: true })).toBe('fade');
+    expect(tripKind(ANIMALS, SAVANNA, { reduce: false })).toBe('fade');
+    expect(tripKind(NATURE, SAVANNA, { reduce: false, canGlide: true })).toBe('fade');
+    expect(tripKind(SAVANNA, EARTH, { reduce: false })).toBe('rise');
+  });
+
   it('keys scenes by level, section and slug', () => {
     expect(sceneKey(VOLCANO)).toBe('thing|nature|volcano');
     expect(sceneKey(EARTH)).toBe('earth||');
@@ -154,6 +167,32 @@ describe('createDirector', () => {
     expect(root().dataset.lastTrip).toBe('dive');
     expect(root().dataset.scene).toBe('section');
     expect(world.querySelector('.cover').classList.contains('on')).toBe(false);
+  });
+
+  it('glides into a habitat on the same scene: no rebuild, one swap, the new level', async () => {
+    const ANIMALS = { level: 'section', section: 'animals' };
+    const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+    const swap = vi.fn();
+    const onScene = vi.fn();
+    const d = make({ onScene });
+    await d.show(ANIMALS);
+    const trip = fakeTrip();
+    built[0].goTo = vi.fn(() => trip);
+    const going = d.travel(ANIMALS, SAVANNA, swap);
+    await Promise.resolve();
+    expect(built[0].goTo).toHaveBeenCalledWith('savanna');
+    expect(swap).toHaveBeenCalledTimes(1);
+    expect(root().dataset.trip).toBe('glide');
+    trip.finish();
+    await going;
+    expect(loadScene).toHaveBeenCalledTimes(1);
+    expect(root().dataset.scene).toBe('habitat');
+    expect(root().dataset.lastTrip).toBe('glide');
+    expect(onScene).toHaveBeenLastCalledWith(SAVANNA, built[0]);
+    built[0].goTo.mockClear();
+    const out = d.travel(SAVANNA, ANIMALS, vi.fn());
+    await out;
+    expect(built[0].goTo).toHaveBeenCalledWith(null);
   });
 
   it('rises from a section back to Earth', async () => {

@@ -64,6 +64,19 @@ describe('tripHops', () => {
   });
 });
 
+describe('habitats', () => {
+  const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+  it('gives a habitat its page', () => {
+    expect(hrefFor(SAVANNA, '/curiola/')).toBe('/curiola/animals/savanna/');
+  });
+
+  it('leaves a habitat for its whole island, or climbs to Earth for another section', () => {
+    expect(tripHops(SAVANNA, ANIMALS)).toEqual([ANIMALS]);
+    expect(tripHops(SAVANNA, NATURE)).toEqual([EARTH, NATURE]);
+    expect(tripHops(SAVANNA, EARTH)).toEqual([EARTH]);
+  });
+});
+
 describe('hrefFor', () => {
   it('gives each level its page', () => {
     expect(hrefFor(EARTH, '/curiola/')).toBe('/curiola/');

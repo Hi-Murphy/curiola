@@ -6,11 +6,14 @@ const REDUCED_COVER_MS = 150;
 
 export const sceneKey = (route) => `${route.level}|${route.section ?? ''}|${route.slug ?? ''}`;
 
+const onIsland = (route) => route.level === 'section' || route.level === 'habitat';
+
 /** Which trip a page change gets. */
-export function tripKind(from, to, { reduce, canDive = false, canTravel = false }) {
+export function tripKind(from, to, { reduce, canDive = false, canTravel = false, canGlide = false }) {
   if (reduce) return 'fade';
+  if (onIsland(from) && onIsland(to) && from.section === to.section && canGlide) return 'glide';
   if (from.level === 'earth' && to.level === 'section' && canDive) return 'dive';
-  if (from.level === 'section' && to.level === 'earth') return 'rise';
+  if (onIsland(from) && to.level === 'earth') return 'rise';
   if (from.level === 'section' && to.level === 'thing' && canTravel) return 'travel';
   if (from.level === 'thing' && to.level === 'section' && to.section === from.section) return 'back';
   return 'fade';
@@ -137,6 +140,16 @@ export function createDirector({
     await fade(to, swap, stale, loading);
   }
 
+  /** Whole island ↔ habitat on the same island: the scene stays; the camera glides and Ola flies. */
+  async function glide(to, swap) {
+    const trip = current.view.goTo(to.level === 'habitat' ? to.slug : null);
+    swap();
+    current = { key: sceneKey(to), view: current.view };
+    root.dataset.scene = to.level;
+    onScene(to, current.view);
+    await play(trip, 'glide');
+  }
+
   /** Thing → its island: the island starts zoomed on the thing, then zooms out. */
   async function back(from, to, swap, stale) {
     await setCover(true);
@@ -185,12 +198,14 @@ export function createDirector({
         reduce: reduceMotion(),
         canDive: Boolean(current.view?.dive),
         canTravel: Boolean(current.view?.travelTo),
+        canGlide: Boolean(current.view?.goTo),
       });
       root.dataset.arrive = kind;   // CSS slides the new layout in after a travel
       if (kind === 'dive') await dive(to, swap, stale);
       else if (kind === 'rise') await rise(from, to, swap, stale);
       else if (kind === 'back') await back(from, to, swap, stale);
       else if (kind === 'travel') await travelOnIsland(to, swap, stale);
+      else if (kind === 'glide') await glide(to, swap);
       else await fade(to, swap, stale);
       if (stale()) return;
       await setCover(false);

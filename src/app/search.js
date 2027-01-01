@@ -7,6 +7,7 @@ const words = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 export function hrefFor(route, base) {
   if (route.level === 'thing') return `${base}things/${route.slug}/`;
   if (route.level === 'section') return `${base}${route.section}/`;
+  if (route.level === 'habitat') return `${base}${route.section}/${route.slug}/`;
   return base;
 }
 
@@ -67,7 +68,7 @@ const same = (a, b) => a.level === b.level && a.section === b.section && a.slug 
  */
 export function tripHops(from, target) {
   if (same(from, target)) return [];
-  if (!['earth', 'section', 'thing'].includes(from.level)) return [target];
+  if (!['earth', 'section', 'habitat', 'thing'].includes(from.level)) return [target];
   const hops = [];
   let here = from;
   const go = (route) => {
@@ -75,7 +76,8 @@ export function tripHops(from, target) {
     here = route;
   };
   if (here.level === 'thing') go({ level: 'section', section: here.section });
-  if (here.level === 'section' && (target.level === 'earth' || here.section !== target.section)) go({ level: 'earth' });
+  if (here.level === 'habitat' && target.level !== 'earth' && here.section === target.section) go({ level: 'section', section: here.section });
+  if ((here.level === 'section' || here.level === 'habitat') && (target.level === 'earth' || here.section !== target.section)) go({ level: 'earth' });
   if (here.level === 'earth' && target.level !== 'earth') go({ level: 'section', section: target.section });
   if (target.level === 'thing') go(target);
   return hops;
