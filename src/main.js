@@ -186,7 +186,14 @@ async function boot() {
       labels.set(view.labelItems);
       paintSky(view, { ease: true });
     }
-    bubble.say(cameOut(before, sky) ?? skyLine(before, sky));
+    let line = cameOut(before, sky) ?? skyLine(before, sky);
+    const route = routeOf(document.body);
+    if (route.level === 'habitat') {   // the new sky can make the habitat on screen count ("make it rain, then visit the Pond")
+      const visit = recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky, progress });
+      if (visit.step) showQuest(route.section);
+      if (visit.completed) line = `${line} ${QUEST_DONE}`;
+    }
+    bubble.say(line);
   }
 
   /** In a habitat, a sky change can bring animals out: Ola names them. */

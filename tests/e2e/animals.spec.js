@@ -35,7 +35,9 @@ test('finding a hidden animal: Ola says how it hides, and the Field guide counts
   await page.addInitScript(returning);
   await page.goto('animals/savanna/');
   await expect(html(page)).toHaveAttribute('data-scene', 'habitat');
-  await page.locator('.tags button.tag.peek').click({ force: true });   // it bobs
+  const peek = page.locator('.tags button.tag.peek:not(.away)');
+  await expect(peek).toBeVisible();   // placed over the scene, not still at the corner
+  await peek.dispatchEvent('click');   // it bobs, so a pointer click never sees it settle
   await expect(page.locator('.bubble')).toHaveText('You found the Meerkat! It pops out of its burrow to look around.');
   await expect(page.locator('.tags button.tag.animal', { hasText: 'Meerkat' })).toBeVisible();
   await expect(page.locator('.guide-btn')).toHaveText(/Field guide 1\/47/);
@@ -53,10 +55,25 @@ test('tapping an animal tells its fact', async ({ page }) => {
 test('night brings the Owl out in the Woodland', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('animals/woodland/');
+  await expect(html(page)).toHaveAttribute('data-scene', 'habitat');
+  await expect(page.locator('.tags button.tag.animal', { hasText: 'Deer' })).toBeVisible();   // the scene is up
   await expect(page.locator('.tags button.tag.animal', { hasText: 'Owl' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Night' }).click();
   await expect(page.locator('.bubble')).toHaveText('🌙 Look who came out: the Owl!');
   await expect(page.locator('.tags button.tag.animal', { hasText: 'Owl' })).toBeVisible();
+});
+
+test('making it rain while already in the Pond counts for the rain quest', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('curiola:progress', JSON.stringify({
+    v: 1, stamps: ['nature', 'animals'], seen: ['greet:earth', 'greet:nature', 'greet:animals'], things: [], lastThing: {}, last: 'animals',
+    feathers: ['quest:animals:hidden', 'quest:animals:night'],
+  })));
+  await page.goto('animals/pond/');
+  await expect(html(page)).toHaveAttribute('data-scene', 'habitat');
+  await expect(page.locator('.quest-text')).toContainText('Make it rain, then visit the Pond.');
+  await page.getByRole('button', { name: 'Rain' }).click();
+  await expect(page.locator('.bubble')).toContainText('Quest done! You earned a golden feather');
+  await expect(page.locator('.quest-text')).not.toContainText('Make it rain, then visit the Pond.');
 });
 
 test('Earth dives into the Animals island', async ({ page }) => {
