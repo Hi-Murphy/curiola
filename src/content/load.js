@@ -76,6 +76,7 @@ export function loadContent(root) {
       if (again) errors.push(`${file}: habitat "${again}" is listed twice`);
       if (!ids.includes(s.island.home.habitat)) errors.push(`${file}: home habitat "${s.island.home.habitat}" is not on the island`);
       for (const h of habitats) {
+        if (animals[h.id]) errors.push(`${file}: habitat "${h.id}" has the same id as an animal`);   // quest steps name both
         for (const slug of h.animals) {
           if (!animals[slug]) errors.push(`${file}: habitat "${h.id}" lists unknown animal "${slug}"`);
           else if (homeOf.has(slug)) errors.push(`${file}: animal "${slug}" is in "${homeOf.get(slug)}" and "${h.id}"`);
@@ -136,7 +137,9 @@ export function loadContent(root) {
     }
   }
 
-  for (const slug of Object.keys(animals)) {
+  // Without a loaded habitats island (one broken file) every animal would look homeless.
+  const anyIsland = Object.values(sections).some((s) => s.island?.kind === 'habitats');
+  for (const slug of anyIsland ? Object.keys(animals) : []) {
     if (!homeOf.has(slug)) errors.push(`animals/${slug}.json: no habitat lists this animal`);
   }
 

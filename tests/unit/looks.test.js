@@ -103,5 +103,9 @@ describe('paintSnow', () => {
     expect(shader.uniforms.uPaintSnow).toBe(m.userData.paintSnow.uniform);
     expect(shader.fragmentShader).toContain('mix(diffuseColor.rgb');
     expect(m.customProgramCacheKey()).toBe('paint-snow');
+    // the fake shader above stands in for three's: these are the chunks paintSnow hooks into
+    const real = THREE.ShaderLib.standard.fragmentShader;
+    expect(real).toContain('#include <common>');
+    expect(real).toContain('#include <color_fragment>');
   });
 });

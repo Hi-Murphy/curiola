@@ -306,6 +306,20 @@ describe('habitats islands', () => {
     expect(() => loadContent(dir)).toThrow('animals/goose.json: no habitat lists this animal');
   });
 
+  it('refuses a habitat with the same id as an animal (quest steps would be ambiguous)', () => {
+    writeZoo(zoo([{ ...pond(), id: 'duck' }]));
+    expect(() => loadContent(dir)).toThrow('habitat "duck" has the same id as an animal');
+  });
+
+  it('does not call every animal homeless when no habitats island loaded', () => {
+    const { relief, ...flat } = pond();
+    writeZoo(zoo([flat]), [duck(), duck('goose')]);
+    let message = '';
+    try { loadContent(dir); } catch (err) { message = err.message; }
+    expect(message).toMatch(/relief/);
+    expect(message).not.toMatch(/no habitat lists/);
+  });
+
   it('needs its home habitat on the island, and land habitats need ground and a shape', () => {
     writeZoo({ ...zoo([pond()]), island: { kind: 'habitats', home: { habitat: 'reef' }, habitats: [pond()] } });
     expect(() => loadContent(dir)).toThrow('home habitat "reef" is not on the island');
