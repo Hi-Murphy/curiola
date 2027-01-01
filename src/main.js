@@ -315,18 +315,18 @@ async function boot() {
       thingPage.frame();
       if (!view.anchors || !stage) return;
       const points = view.anchors(stage.size());
-      bubble.place(points.find((p) => p.id === 'ola'));
-      labels.place(points, { avoid: overlayBoxes() });
+      const ui = uiBoxes();
+      bubble.place(points.find((p) => p.id === 'ola'), { avoid: ui });
+      const bubbleBox = bubble.rect();
+      labels.place(points, { avoid: bubbleBox ? [bubbleBox, ...ui] : ui });
       if (view.altitude) altitude.set(view.altitude);
       if (view.heading !== undefined) rotate.setHeading(view.heading);
     });
   }
 
-  /** What labels must not cover: Ola's bubble, and the cards and buttons over the stage ({ left, top, right, bottom } in stage pixels). */
-  function overlayBoxes() {
+  /** The cards and buttons over the stage ({ left, top, right, bottom } in stage pixels): labels and Ola's bubble keep off them. */
+  function uiBoxes() {
     const boxes = [];
-    const bubbleBox = bubble.rect();
-    if (bubbleBox) boxes.push(bubbleBox);
     const origin = overlay.getBoundingClientRect();
     for (const ui of [questCard, rotate, altitude, skyControl, thingControls, guide]) {
       if (ui.element.hidden) continue;

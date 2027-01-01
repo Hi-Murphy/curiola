@@ -182,6 +182,7 @@ html[data-trip] .tag { pointer-events: none; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none; transition: opacity 200ms ease;
 }
 .bubble::before { content: ""; position: absolute; left: 22%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+.bubble.to-left::before { left: auto; right: 22%; }   /* opens to Ola's left: the tail sits near its right end */
 .bubble.docked { left: 16px; top: 16px; padding-left: 44px; }
 /* docked away from Ola: a small owl shows who is talking (the empty alt text keeps screen readers quiet about it) */
 .bubble.docked::before {

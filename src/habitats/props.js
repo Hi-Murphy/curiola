@@ -4,6 +4,7 @@ import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
 import { paintSnow } from '../island/looks.js';
 import { SEA_Y } from '../island/shape.js';
+import { frontOf, viewOffset } from './land.js';
 
 const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true });
 const S = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
@@ -76,68 +77,100 @@ export const PROP_KINDS = {
   },
   coral: (g, rand) => add(g, S(0.13, 6, 5), ['#f7a3b4', '#f6bd6a', '#c7a6f0', '#f28b7e'][Math.floor(rand() * 4)], [0, 0.05, 0], [1, 0.7 + rand() * 0.8, 1]),
   floe: (g, rand) => add(g, C(0.34, 0.38, 0.08, 7), '#f4f8fb', [0, 0, 0], [1, 1, 0.8 + rand() * 0.3], [0, rand() * 3, 0]),
+  fern: (g, rand) => {                 // low jungle plants between the few giant trees
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + rand();
+      add(g, K(0.09, 0.3, 5), i ? '#4d9d52' : '#3d8a48', [Math.cos(a) * 0.07, 0.12, Math.sin(a) * 0.07], [1, 1, 1], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]);
+    }
+  },
 };
 
 // How many of each kind a habitat gets, and how far from its centre they may stand.
-// acacia and jungle counts are capacity-limited: only about this many wide crowns fit, so more never got reached.
-export const COUNTS = { coral: 14, floe: 5, reeds: 9, acacia: 3, jungle: 4 };
-const RING = { reeds: [0.7, 1.3], coral: [0.6, 1.4], floe: [0.2, 1.1], acacia: [0.4, 1.9], jungle: [0.4, 1.9] };
+// acacia and jungle counts are capacity-limited: only about this many wide crowns fit without hiding an animal.
+export const COUNTS = { coral: 14, floe: 5, reeds: 9, acacia: 3, jungle: 2, fern: 6 };
+// A second, smaller kind that fills in where the first is too tall to fit.
+export const FILL = { jungle: 'fern' };
+const RING = { reeds: [0.7, 1.3], coral: [0.6, 1.4], floe: [0.2, 1.1], acacia: [0.4, 1.9], jungle: [0.4, 1.9], fern: [0.4, 1.9] };
 // Room a prop takes from the animals, Ola and feathers: its trunk or body, so props squeeze in between them.
-const FOOTPRINT = { coral: 0.1, reeds: 0.1, cactus: 0.12, acacia: 0.1, jungle: 0.1, floe: 0.3 };
+const FOOTPRINT = { coral: 0.1, reeds: 0.1, cactus: 0.12, acacia: 0.1, jungle: 0.1, floe: 0.3, fern: 0.1 };
 // Room a prop takes from other props: wide crowns need to stand apart (two trees stand at least crown + crown apart).
 const CROWN = { acacia: 0.2, jungle: 0.2 };
+// How far in front of an animal or Ola each kind would hide it: the camera looks down at 35°, so about 1.4 × the
+// prop's height, a little more for a wide crown. A prop may not stand in that strip (0.3 wide each side, plus its own size).
+const REACH = { ice: 0.4, snowpine: 1.3, rock: 0.3, oak: 1.2, bamboo: 1.6, reeds: 0.65, jungle: 1.7, acacia: 1.1, mangrove: 0.95, cactus: 0.65, gum: 1.2, coral: 0.3, floe: 0.3, fern: 0.45 };
+const SIGHT_WIDTH = 0.3;
+// Behind a keep-out circle (as the camera sees it) a prop may stand closer: the animal or Ola stays in front of it.
+const BEHIND = 0.6;
+
+/** Whether a prop of `kind` and size `c` at (x, z) would hide point `p` (an animal, Ola): it stands just in front of it, for a view `front`. */
+export function blocksView(kind, x, z, c, p, front = frontOf(0)) {
+  const { along, across } = viewOffset(front, p, x, z);
+  return along > 0 && along < (REACH[kind] ?? 1.4) && Math.abs(across) < SIGHT_WIDTH + c;
+}
+
+/** The room a keep-out circle `k` needs from a prop at (x, z): less when the prop stands behind it, for a view `front`. */
+const roomFrom = (k, x, z, front) => (viewOffset(front, k, x, z).along < -0.15 ? k.r * BEHIND : k.r);
 
 /**
- * Props for every habitat that has a `props` kind, placed by these rules:
- * land props stand well inside their habitat (weight ≥ 0.8), on land, in its back half as the camera first sees it
- * (so they never hide the animals), and clear of `keepOut` circles; sea props float in their habitat's water.
+ * Props for every habitat that has a `props` kind, placed by these rules, all as the camera first sees the island
+ * (turned `turn` degrees clockwise): land props stand well inside their habitat (weight ≥ 0.8), on land, in its back half
+ * where they fit (else anywhere in it), clear of `keepOut` circles (closer behind them), and never just in front of one
+ * of a `seen` point (the animals and Ola's spots of every habitat), so no prop hides them; sea props float in their
+ * habitat's water.
  * Each spot keeps `r` (room it needs from animals, Ola and feathers) and `c` (room from other props; wide crowns stand apart).
- * @returns {{ group: THREE.Group, spots: { habitat, x, z, r, c }[] }} the merged props and where they stand
+ * A habitat whose kind has a `FILL` kind gets those too, placed the same way after the first.
+ * @returns {{ group: THREE.Group, spots: { habitat, kind, x, z, r, c }[] }} the merged props and where they stand
  */
-export function buildProps(land, { rand, keepOut = [] }) {
+export function buildProps(land, { rand, keepOut = [], seen = [], turn = 0 }) {
+  const front = frontOf(turn);
   const loose = new THREE.Group();
   const spots = [];
-  const clear = (x, z, r, c, mine) => keepOut.every((k) => Math.hypot(k.x - x, k.z - z) > k.r + r)
+  const clear = (kind, x, z, r, c, mine) => keepOut.every((k) => Math.hypot(k.x - x, k.z - z) > roomFrom(k, x, z, front) + r)
     && spots.every((k) => Math.hypot(k.x - x, k.z - z) > k.c + c)
-    && mine.every((k) => Math.hypot(k.x - x, k.z - z) > 2 * c);
-  // One random try at filling a habitat; random packing can jam early, so the caller may try again.
-  const scatter = (h, count, r, c) => {
-    const [near, far] = RING[h.props] ?? [0.8, 1.7];
+    && mine.every((k) => Math.hypot(k.x - x, k.z - z) > 2 * c)
+    && !seen.some((p) => blocksView(kind, x, z, c, p, front));
+  // One random try at filling a habitat, back half first; random packing can jam early, so the caller may try again.
+  const scatter = (h, kind, count, r, c) => {
+    const [near, far] = RING[kind] ?? [0.8, 1.7];
     const mine = [];
-    for (let tries = 0; mine.length < count && tries < 2000; tries++) {
-      const a = rand() * Math.PI * 2;
-      const d = near + rand() * (far - near);
-      const x = h.x + Math.cos(a) * d;
-      const z = h.z + Math.sin(a) * d;
-      if (h.sea) {
-        if (land.inland(x, z) > -0.35 || land.habitatAt(x, z) !== h) continue;
-      } else {
-        if (land.inland(x, z) < 0.5 || land.weightOf(h.id, x, z) < 0.8) continue;
-        if ((x - h.x) + (z - h.z) > 0.15) continue;     // back half: the camera looks from +x, +z
+    for (const backOnly of [true, false]) {
+      for (let tries = 0; mine.length < count && tries < 1000; tries++) {
+        const a = rand() * Math.PI * 2;
+        const d = near + rand() * (far - near);
+        const x = h.x + Math.cos(a) * d;
+        const z = h.z + Math.sin(a) * d;
+        if (h.sea) {
+          if (land.inland(x, z) > -0.35 || land.habitatAt(x, z) !== h) continue;
+        } else {
+          if (land.inland(x, z) < 0.5 || land.weightOf(h.id, x, z) < 0.8) continue;
+          if (backOnly && viewOffset(front, h, x, z).along > 0.1) continue;     // back half
+        }
+        if (clear(kind, x, z, r, c, mine)) mine.push({ x, z });
       }
-      if (clear(x, z, r, c, mine)) mine.push({ x, z });
     }
     return mine;
   };
   for (const h of land.habitats) {
-    const build = PROP_KINDS[h.props];
-    if (!build) continue;
-    const count = COUNTS[h.props] ?? 8;
-    const r = FOOTPRINT[h.props] ?? 0.15;
-    const c = CROWN[h.props] ?? r;
-    let best = [];
-    for (let attempt = 0; attempt < 20 && best.length < count; attempt++) {
-      const mine = scatter(h, count, r, c);
-      if (mine.length > best.length) best = mine;
-    }
-    for (const { x, z } of best) {
-      const prop = new THREE.Group();
-      build(prop, rand);
-      const y = h.sea ? SEA_Y + (h.props === 'floe' ? 0.02 : -0.05) : land.heightAt(x, z);   // coral pokes out of the water
-      prop.position.set(x, y, z);
-      prop.rotation.y = rand() * Math.PI * 2;
-      loose.add(prop);
-      spots.push({ habitat: h.id, x, z, r, c });
+    for (const kind of [h.props, FILL[h.props]]) {
+      const build = PROP_KINDS[kind];
+      if (!build) continue;
+      const count = COUNTS[kind] ?? 8;
+      const r = FOOTPRINT[kind] ?? 0.15;
+      const c = CROWN[kind] ?? r;
+      let best = [];
+      for (let attempt = 0; attempt < 20 && best.length < count; attempt++) {
+        const mine = scatter(h, kind, count, r, c);
+        if (mine.length > best.length) best = mine;
+      }
+      for (const { x, z } of best) {
+        const prop = new THREE.Group();
+        build(prop, rand);
+        const y = h.sea ? SEA_Y + (kind === 'floe' ? 0.02 : -0.05) : land.heightAt(x, z);   // coral pokes out of the water
+        prop.position.set(x, y, z);
+        prop.rotation.y = rand() * Math.PI * 2;
+        loose.add(prop);
+        spots.push({ habitat: h.id, kind, x, z, r, c });
+      }
     }
   }
   const group = mergeByMaterial(soften(loose), { shadows: true, paint: true });

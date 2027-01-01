@@ -111,6 +111,22 @@ describe('gliding into a habitat', () => {
   });
 });
 
+describe('Ola in a habitat', () => {
+  it('has her bubble open away from the habitat’s middle, over open ground', () => {
+    for (const slug of ['savanna', 'desert', 'reef']) {
+      const view = make({ level: 'habitat', slug });
+      view.update(0);
+      const h = land.byId.get(slug);
+      const [middleX] = screenOf(view, h.x, 0, h.z);
+      const ola = view.anchors(SIZE).find((p) => p.id === 'ola');
+      expect(ola.side, slug).toBe(ola.x < middleX ? 'left' : 'right');
+    }
+    const island = make();
+    island.update(0);
+    expect(island.anchors(SIZE).find((p) => p.id === 'ola').side).toBeUndefined();   // on the whole island: as before
+  });
+});
+
 describe('changes mid-session', () => {
   const olaAt = (view) => view.anchors(SIZE).find((p) => p.id === 'ola');
   const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

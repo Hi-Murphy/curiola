@@ -10,6 +10,21 @@ export const COAST_R = 5.25;   // a smaller island than Nature's, so the sea hab
 /** A habitat centre from its data `at`: [north–south, west–east]. North is up on screen (the camera looks from +x, +z). */
 export const habitatCentre = ([u, v]) => ({ x: (u + v) * R2, z: (u - v) * R2 });
 
+/**
+ * Toward the camera, as a unit { x, z } in island space, when the island starts turned `turn` degrees clockwise
+ * (the camera looks from +x, +z; a turned island brings another side to the front).
+ */
+export function frontOf(turn = 0) {
+  const a = Math.PI / 4 - (turn * Math.PI) / 180;
+  return { x: Math.cos(a), z: Math.sin(a) };
+}
+
+/** How far (x, z) stands in front of `from` (toward the camera) and to its right on screen, for a view `front`. */
+export function viewOffset(front, from, x, z) {
+  const dx = x - from.x, dz = z - from.z;
+  return { along: dx * front.x + dz * front.z, across: dx * front.z - dz * front.x };
+}
+
 /** A gentle wobble, different per habitat, so borders curve. */
 const wobble = (x, z, i) => 0.26 * Math.sin(x * 2.27 + z * 1.2 + i) + 0.19 * Math.sin(z * 3.07 - x * 1.47 + i * 2);
 

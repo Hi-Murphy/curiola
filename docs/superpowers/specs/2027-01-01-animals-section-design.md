@@ -79,11 +79,21 @@ island look, icon pins, zoom, hidden and night animals). Shots:
 - **Coast:** the beach fades softly into the sea. The Animals island is a little smaller than Nature's
   (coast radius 5.25 against 5.85) so the two sea habitats have water around them. Sea habitats have no land; their
   animals swim in slow loops.
-- **Props** stand only where their habitat's weight is high (well inside it) and only
-  in the back half of the habitat as seen from the default camera, so they never hide
-  the animals. Each prop also keeps a small footprint clear of animals, Ola and golden
-  feathers, and wide trees keep a gap between their crowns, so a habitat holds only as
-  many as fit (the Savanna about 3 acacias, the Rainforest about 4 jungle trees).
+- **Props** stand only where their habitat's weight is high (well inside it), in the back
+  half of the habitat as the camera first sees the island where they fit (else anywhere in
+  it), and never in the strip just in front of any animal or Ola spot, of any habitat (as
+  deep as the prop would hide, about 1.4 × its height, a little more for wide crowns), so
+  no prop hides an animal or Ola. "First sees" follows the starting turn: narrow screens
+  start the island turned, and their props and Ola spots are placed for that view. Each
+  prop also keeps a small footprint clear of animals, Ola and golden feathers (smaller
+  behind them), and wide trees keep a gap between their crowns, so a habitat holds only as
+  many as fit (the Savanna 3 acacias; the Rainforest, which stands right in front of the
+  Woodland, only 1 or 2 giant jungle trees, filled in with low ferns).
+- **Ola** stands beside a habitat's animals as the camera first sees them (to their
+  right or left, not in front or behind), where she can with her own habitat in front of
+  her so no neighbour's trees hide her. In a habitat her bubble opens away from the
+  habitat's middle, over open ground, not over the animals; if that side runs into a
+  card or button it opens the other way.
 
 ### 4.2 Labels: icon pins
 

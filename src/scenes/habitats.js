@@ -93,13 +93,15 @@ export function createScene({
       placed.push({ ...a, slug: s, habitat: h.id, x: spots[i].x, z: spots[i].z, ground: land.heightAt(spots[i].x, spots[i].z), hidden: Boolean(a.hidden) });
     });
   }
-  const olaSpots = new Map(land.habitats.map((h) => [h.id, olaSpot(land, h, placed.filter((a) => a.habitat === h.id))]));
+  // Ola and the props are placed for the way the island is first seen (narrow screens start it turned).
+  const turn = startTurn(width / height, data.island);
+  const olaSpots = new Map(land.habitats.map((h) => [h.id, olaSpot(land, h, placed.filter((a) => a.habitat === h.id), { turn })]));
   const keepOut = [
     ...placed.map((a) => ({ x: a.x, z: a.z, r: 0.45 })),
     ...[...olaSpots.values()].map((p) => ({ x: p.x, z: p.z, r: 0.55 })),
     ...(data.feathers ?? []).map((f) => ({ x: f.x, z: f.z, r: 0.3 })),
   ];
-  world.add(buildProps(land, { rand: seeded(5), keepOut }).group);
+  world.add(buildProps(land, { rand: seeded(5), keepOut, seen: [...placed, ...olaSpots.values()], turn }).group);
   const metSet = new Set(met);                             // the scene's own copy: the caller's array stays as it was
   const herd = createHerd(placed, { met: metSet, sky: startSky, rand: seeded(17) });
   world.add(herd.mesh);
@@ -193,7 +195,6 @@ export function createScene({
     return { zoom: HABITAT_ZOOM, look: new THREE.Vector3(h.x, y, h.z).applyMatrix4(world.matrixWorld) };
   }
 
-  const turn = startTurn(width / height, data.island);
   let turnOnLanding = start?.dive ? turn : 0;
   if (!start?.dive) {
     angles.yaw = -THREE.MathUtils.degToRad(turn);
@@ -318,7 +319,15 @@ export function createScene({
       if (!model.visible) continue;
       points.push({ id: `feather:${id}`, position: model.position.clone().add(new THREE.Vector3(0, 0.45, 0)).applyMatrix4(world.matrixWorld), visible: true });
     }
-    return projectAnchors(points, camera, size);
+    const projected = projectAnchors(points, camera, size);
+    if (current && !flyer.visible) {
+      // Ola's bubble opens away from the habitat's middle, over open ground instead of over the animals.
+      const h = land.byId.get(current);
+      const [middle] = projectAnchors([{ id: 'middle', position: new THREE.Vector3(h.x, 0, h.z).applyMatrix4(world.matrixWorld), visible: true }], camera, size);
+      const olaPoint = projected.find((p) => p.id === 'ola');
+      olaPoint.side = olaPoint.x < middle.x ? 'left' : 'right';
+    }
+    return projected;
   }
 
   // ---------- taps ----------
