@@ -92,14 +92,19 @@ function quad(g, o) {
     if (ear === 'flap') add(g, S(hr * 0.8, 10, 8), earColor, [hx - hr * 0.45, hy, s * hr * 0.95], [0.25, 1, 1]);
   });
   if (o.antlers) {
-    const k = o.antlers === 'big' ? 1.6 : 1;
+    const big = o.antlers === 'big';
+    const k = big ? 1.6 : 1;
     sides((s) => {
       const base = [hx - hr * 0.2, hy + hr * 0.75, s * hr * 0.45];
-      const big = o.antlers === 'big';
-      const top = [hx - hr * 0.35, hy + hr + (big ? 0.09 : 0.16), s * (hr * 0.6 + (big ? 0.2 : 0.09))];
+      if (big) {                                       // a short sturdy beam into a palm that rises outward
+        const palm = [hx - hr * 0.4, hy + hr * 0.95, s * (hr * 0.55 + 0.12)];
+        stick(g, 0.028, 0.022, base, palm, '#d8c39a', 6);
+        add(g, S(1, 8, 6), '#d8c39a', palm, [0.09, 0.03, 0.12], [-s * 0.65, 0, 0]);
+        return;
+      }
+      const top = [hx - hr * 0.35, hy + hr + 0.16, s * (hr * 0.6 + 0.09)];
       stick(g, 0.016, 0.011, base, top, '#d8c39a', 5);
       stick(g, 0.011, 0.008, [(base[0] + top[0]) / 2, (base[1] + top[1]) / 2, (base[2] + top[2]) / 2], [hx + 0.04 * k, hy + hr + 0.12 * k, s * (hr * 0.55 + 0.04 * k)], '#d8c39a', 5);
-      if (big) add(g, S(1, 8, 6), '#d8c39a', top, [0.08, 0.035, 0.13], [s * 0.35, 0, 0]);
     });
   }
   if (o.horns) sides((s) => add(g, K(0.024, 0.16, 5), o.horns, [hx - hr * 0.3, hy + hr * 0.95, s * hr * 0.32], [1, 1, 1], [0, 0, 0.7]));
