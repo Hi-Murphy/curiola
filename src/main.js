@@ -4,7 +4,7 @@ import { hasWebGL } from './core/webgl.js';
 import { createRouter, fadeSwap, routeOf } from './router.js';
 import { wireSayIt } from './ui/say-it.js';
 import { loadScene } from './scenes/index.js';
-import { SECTIONS, THINGS } from './content/client.js';
+import { SECTIONS, THINGS, ANIMALS } from './content/client.js';
 import { sectionsInOrder } from './content/order.js';
 import { createProgress } from './state/progress.js';
 import { createDirector, sceneKey } from './app/director.js';
@@ -22,6 +22,8 @@ import { createThingPage } from './app/thing-page.js';
 import { createThingControls } from './ui/thing-controls.js';
 import { searchItems, tripHops, hrefFor } from './app/search.js';
 import { createSearch } from './ui/search.js';
+import { createFieldGuide } from './ui/field-guide.js';
+import { habitatState, habitatGreeting, meetText, foundText, cameOutText, fieldGuide } from './app/animals.js';
 
 const root = document.documentElement;
 const base = import.meta.env.BASE_URL;
@@ -49,10 +51,12 @@ async function boot() {
     onSoon: (id) => bubble.say(soonText(SECTIONS[id])),
     onFocus: (id) => director?.view?.focusPlace?.(id),
     onFeather: (id) => collect(id),
+    onAnimal: (id) => pick(id),
   });
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
   const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
   const questCard = createQuestCard(overlay);
+  const guide = createFieldGuide(overlay);
   let thingPage = null;
   const thingControls = createThingControls(overlay, {
     onSpin: () => thingPage.spin(),
@@ -182,7 +186,39 @@ async function boot() {
       labels.set(view.labelItems);
       paintSky(view, { ease: true });
     }
-    bubble.say(skyLine(before, sky));
+    bubble.say(cameOut(before, sky) ?? skyLine(before, sky));
+  }
+
+  /** In a habitat, a sky change can bring animals out: Ola names them. */
+  function cameOut(before, sky) {
+    const route = routeOf(document.body);
+    if (route.level !== 'habitat') return null;
+    const habitat = SECTIONS[route.section].island.habitats.find((h) => h.id === route.slug);
+    const { met } = progress.get();
+    const was = habitatState(habitat, ANIMALS, { met, sky: before }).out;
+    const fresh = habitatState(habitat, ANIMALS, { met, sky }).out.filter((slug) => !was.includes(slug));
+    return fresh.length ? cameOutText(fresh.map((slug) => ANIMALS[slug]), sky) : null;
+  }
+
+  /** The Field guide pill: on a habitats island only. */
+  function showGuide(route) {
+    const section = SECTIONS[route.section];
+    const on = (route.level === 'section' || route.level === 'habitat') && section?.island?.kind === 'habitats';
+    guide.show(on);
+    if (on) guide.set(fieldGuide(section, ANIMALS, progress.get()));
+  }
+
+  /** An animal was met on the island (tapped, or found): the Field guide and the quest count it. */
+  function meetAnimal(slug, text) {
+    const view = director?.view;
+    const route = routeOf(document.body);
+    progress.meet(slug);
+    view?.meet?.(slug);
+    const visit = recordVisit({ section: SECTIONS[route.section], slug, sky: progress.sky(), progress });
+    if (view) labels.set(view.labelItems);
+    showGuide(route);
+    showQuest(route.section);
+    bubble.say(visit.completed ? `${text} ${QUEST_DONE}` : text);
   }
 
   function collect(labelId) {
@@ -210,6 +246,19 @@ async function boot() {
       collect(id);
       return;
     }
+    const [kind, key] = id.split(':');
+    if (kind === 'habitat') {
+      router.navigate(`${base}${director.view.section}/${key}/`);
+      return;
+    }
+    if (kind === 'animal') {
+      meetAnimal(key, meetText(ANIMALS[key]));
+      return;
+    }
+    if (kind === 'peek') {
+      if (director?.view?.find?.(key)) meetAnimal(key, foundText(ANIMALS[key]));
+      return;
+    }
     if (THINGS[id]) {
       router.navigate(`${base}things/${id}/`);
       return;
@@ -232,8 +281,9 @@ async function boot() {
         onToyDone: (slug) => thingPage.toyDone(slug),
         onToyHint: (slug) => thingPage.toyHint(slug),
         reduceMotion,
-        at: route.level === 'section' ? progress.lastThingIn(route.section) : null,
+        at: route.level === 'section' || route.level === 'habitat' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,
+        met: progress.get().met,
         sky: progress.sky(),
         feathersFound: progress.get().feathers,
       }),
@@ -246,8 +296,9 @@ async function boot() {
         skyControl.show(Boolean(view?.setSky));
         skyControl.set(progress.sky());
         paintSky(view);
-        if (route.level === 'section') showQuest(route.section);
+        if (route.level === 'section' || route.level === 'habitat') showQuest(route.section);
         else questCard.show(null);
+        showGuide(route);
       },
       onFail: fallBack,
     });
@@ -268,7 +319,7 @@ async function boot() {
     const bubbleBox = bubble.rect();
     if (bubbleBox) boxes.push(bubbleBox);
     const origin = overlay.getBoundingClientRect();
-    for (const ui of [questCard, rotate, altitude, skyControl, thingControls]) {
+    for (const ui of [questCard, rotate, altitude, skyControl, thingControls, guide]) {
       if (ui.element.hidden) continue;
       const r = ui.element.getBoundingClientRect();
       if (!r.width) continue;
@@ -283,9 +334,13 @@ async function boot() {
       progress.visit(route.slug, route.section);
       return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
     }
-    if (route.level === 'section') {
+    if (route.level === 'section' || route.level === 'habitat') {
       progress.stamp(route.section);
       progress.setLast(route.section);
+    }
+    if (route.level === 'habitat') {
+      progress.setLastIn(route.section, route.slug);
+      return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
     }
     return null;
   }
@@ -301,6 +356,12 @@ async function boot() {
     thingPage.leave();
     if (quiet) {             // a stop on a search trip: no hello until the end
       bubble.hide();
+      return;
+    }
+    if (route.level === 'habitat') {
+      const habitat = SECTIONS[route.section].island.habitats.find((h) => h.id === route.slug);
+      const hello = habitatGreeting(habitat, habitatState(habitat, ANIMALS, { met: progress.get().met, sky: progress.sky() }));
+      bubble.say(visit?.completed ? `${hello} ${QUEST_DONE}` : hello);
       return;
     }
     if (route.level === 'section') {

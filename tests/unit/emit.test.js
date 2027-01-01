@@ -9,6 +9,9 @@ describe('buildPageFiles', () => {
     expect(files.map((f) => f.fileName)).toEqual([
       'index.html',
       'nature/index.html',
+      'animals/index.html',
+      ...['arctic', 'taiga', 'mountains', 'woodland', 'bamboo', 'pond', 'rainforest', 'savanna', 'mangrove', 'desert', 'outback', 'antarctica', 'polarsea', 'reef']
+        .map((id) => `animals/${id}/index.html`),
       'things/cloud/index.html',
       'things/crystal/index.html',
       'things/mountain/index.html',

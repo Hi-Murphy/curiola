@@ -15,7 +15,8 @@ describe('searchItems', () => {
     expect(items.filter((i) => i.kind === 'thing')).toHaveLength(10);
     expect(items[0]).toMatchObject({ kind: 'thing', id: 'volcano', section: 'nature', name: 'Volcano', note: 'Nature', href: '/curiola/things/volcano/' });
     expect(items.find((i) => i.id === 'nature')).toMatchObject({ kind: 'place', open: true, note: 'Place', href: '/curiola/nature/' });
-    expect(items.find((i) => i.id === 'animals')).toMatchObject({ kind: 'place', open: false, note: 'Soon', href: null });
+    expect(items.find((i) => i.id === 'animals')).toMatchObject({ kind: 'place', open: true, note: 'Place', href: '/curiola/animals/' });
+    expect(items.find((i) => i.id === 'city')).toMatchObject({ kind: 'place', open: false, note: 'Soon', href: null });
   });
 });
 

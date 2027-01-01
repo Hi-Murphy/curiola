@@ -2,7 +2,7 @@
   "id": "animals",
   "name": "Animals",
   "emoji": "🐾",
-  "status": "soon",
+  "status": "open",
   "intro": "Polar bears, pandas, penguins and more. Visit their homes all over the world!",
   "order": 2,
   "realm": "earth",
