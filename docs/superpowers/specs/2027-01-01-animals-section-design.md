@@ -88,7 +88,8 @@ island look, icon pins, zoom, hidden and night animals). Shots:
   prop also keeps a small footprint clear of animals, Ola and golden feathers (smaller
   behind them), and wide trees keep a gap between their crowns, so a habitat holds only as
   many as fit (the Savanna 3 acacias; the Rainforest, which stands right in front of the
-  Woodland, only 1 or 2 giant jungle trees, filled in with low ferns).
+  Woodland, only 1 or 2 giant jungle trees, filled in with low ferns). Sea props stay
+  0.6 inside the tile's edge, so none hangs over the slab or shadows its side.
 - **Ola** stands beside a habitat's animals as the camera first sees them (to their
   right or left, not in front or behind), where she can with her own habitat in front of
   her so no neighbour's trees hide her. In a habitat her bubble opens away from the

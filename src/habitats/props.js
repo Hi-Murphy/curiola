@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
 import { paintSnow } from '../island/looks.js';
-import { SEA_Y } from '../island/shape.js';
+import { SEA_Y, TILE } from '../island/shape.js';
 import { frontOf, viewOffset } from './land.js';
 
 const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true });
@@ -99,6 +99,8 @@ const CROWN = { acacia: 0.2, jungle: 0.2 };
 // prop's height, a little more for a wide crown. A prop may not stand in that strip (0.3 wide each side, plus its own size).
 const REACH = { ice: 0.4, snowpine: 1.3, rock: 0.3, oak: 1.2, bamboo: 1.6, reeds: 0.65, jungle: 1.7, acacia: 1.1, mangrove: 0.95, cactus: 0.65, gum: 1.2, coral: 0.3, floe: 0.3, fern: 0.45 };
 const SIGHT_WIDTH = 0.3;
+// Sea props keep this far inside the tile's edge, so none hangs over the slab or casts a shadow down its side.
+const EDGE = 0.6;
 // Behind a keep-out circle (as the camera sees it) a prop may stand closer: the animal or Ola stays in front of it.
 const BEHIND = 0.6;
 
@@ -116,7 +118,7 @@ const roomFrom = (k, x, z, front) => (viewOffset(front, k, x, z).along < -0.15 ?
  * (turned `turn` degrees clockwise): land props stand well inside their habitat (weight ≥ 0.8), on land, in its back half
  * where they fit (else anywhere in it), clear of `keepOut` circles (closer behind them), and never just in front of one
  * of a `seen` point (the animals and Ola's spots of every habitat), so no prop hides them; sea props float in their
- * habitat's water.
+ * habitat's water, well inside the tile's edge.
  * Each spot keeps `r` (room it needs from animals, Ola and feathers) and `c` (room from other props; wide crowns stand apart).
  * A habitat whose kind has a `FILL` kind gets those too, placed the same way after the first.
  * @returns {{ group: THREE.Group, spots: { habitat, kind, x, z, r, c }[] }} the merged props and where they stand
@@ -141,6 +143,7 @@ export function buildProps(land, { rand, keepOut = [], seen = [], turn = 0 }) {
         const z = h.z + Math.sin(a) * d;
         if (h.sea) {
           if (land.inland(x, z) > -0.35 || land.habitatAt(x, z) !== h) continue;
+          if (Math.max(Math.abs(x), Math.abs(z)) > TILE / 2 - EDGE) continue;
         } else {
           if (land.inland(x, z) < 0.5 || land.weightOf(h.id, x, z) < 0.8) continue;
           if (backOnly && viewOffset(front, h, x, z).along > 0.1) continue;     // back half

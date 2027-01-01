@@ -4,6 +4,7 @@ import { SECTIONS, ANIMALS } from '../../src/content/client.js';
 import { createLand, frontOf, viewOffset } from '../../src/habitats/land.js';
 import { animalSpots, olaSpot } from '../../src/habitats/layout.js';
 import { buildProps, blocksView, COUNTS, FILL } from '../../src/habitats/props.js';
+import { TILE } from '../../src/island/shape.js';
 import { seeded } from '../../src/core/random.js';
 
 const section = SECTIONS.animals;
@@ -123,6 +124,12 @@ describe('props', () => {
     }
     const duck = spots.get('pond')[section.island.habitats.find((h) => h.id === 'pond').animals.indexOf('duck')];
     expect(blocksView('cactus', duck.x + 0.4, duck.z + 0.4, 0.12, duck)).toBe(true);   // a cactus just in front of the Duck would
+  });
+
+  it('keep sea props well inside the tile, off its edge', () => {
+    const sea = props.spots.filter((p) => land.byId.get(p.habitat).sea);
+    expect(sea.length).toBeGreaterThan(0);
+    for (const p of sea) expect(Math.max(Math.abs(p.x), Math.abs(p.z)), p.habitat).toBeLessThanOrEqual(TILE / 2 - 0.6);
   });
 
   it('keep wide-crowned trees a crown apart, so no two tops run into each other', () => {
