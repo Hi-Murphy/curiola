@@ -1,4 +1,5 @@
 import { esc, crumbTrail } from '../html.js';
+import { place } from '../../app/animals.js';
 
 /** A habitat on a habitats island (spec Animals §3): what it is like, and who lives there. */
 export function habitatView(route, content, base) {
@@ -11,7 +12,7 @@ export function habitatView(route, content, base) {
     .join('');
   return {
     title: `${h.name} · ${s.name} · Curiola`,
-    description: `${h.about} Meet the animals that live in the ${h.name}.`,
+    description: `${h.about} Meet the animals that live in ${place(h)}.`,
     crumbs: crumbTrail([
       { icon: '🌍', label: 'Earth', href: base },
       { icon: s.emoji, label: s.name, href: sectionHref },

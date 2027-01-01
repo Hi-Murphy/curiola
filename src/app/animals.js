@@ -13,7 +13,7 @@ export function habitatState(habitat, animals, { met, sky }) {
 }
 
 /** "the Savanna", but "Antarctica" (a habitat with `the: false`). */
-const place = (h) => (h.the === false ? h.name : `the ${h.name}`);
+export const place = (h) => (h.the === false ? h.name : `the ${h.name}`);
 
 /** Ola's hello on arriving in a habitat. */
 export function habitatGreeting(habitat, { hiding, waiting }) {
