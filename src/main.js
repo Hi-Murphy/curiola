@@ -201,6 +201,7 @@ async function boot() {
     const route = routeOf(document.body);
     if (route.level !== 'habitat') return null;
     const habitat = SECTIONS[route.section].island.habitats.find((h) => h.id === route.slug);
+    if (!habitat) return null;   // old cached page, new script
     const { met } = progress.get();
     const was = habitatState(habitat, ANIMALS, { met, sky: before }).out;
     const fresh = habitatState(habitat, ANIMALS, { met, sky }).out.filter((slug) => !was.includes(slug));
@@ -367,6 +368,11 @@ async function boot() {
     }
     if (route.level === 'habitat') {
       const habitat = SECTIONS[route.section].island.habitats.find((h) => h.id === route.slug);
+      if (!habitat) {
+        bubble.hide();
+        return;
+      }
+      if (visit?.step) showQuest(route.section);   // a glide or fade counted this visit after the card was drawn
       const hello = habitatGreeting(habitat, habitatState(habitat, ANIMALS, { met: progress.get().met, sky: progress.sky() }));
       bubble.say(visit?.completed ? `${hello} ${QUEST_DONE}` : hello);
       return;

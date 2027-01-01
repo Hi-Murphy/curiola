@@ -76,6 +76,20 @@ test('making it rain while already in the Pond counts for the rain quest', async
   await expect(page.locator('.quest-text')).not.toContainText('Make it rain, then visit the Pond.');
 });
 
+test('gliding into the Pond in the rain updates the quest card', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('curiola:progress', JSON.stringify({
+    v: 1, stamps: ['nature', 'animals'], seen: ['greet:earth', 'greet:nature', 'greet:animals'], things: [], lastThing: {}, last: 'animals',
+    feathers: ['quest:animals:hidden', 'quest:animals:night'], sky: { weather: 'rain', time: 'day' },
+  })));
+  await page.goto('animals/');
+  await expect(html(page)).toHaveAttribute('data-scene', 'section');
+  await expect(page.locator('.quest-text')).toContainText('Make it rain, then visit the Pond.');
+  await pin(page, 'Pond').click();
+  await expect(html(page)).toHaveAttribute('data-scene', 'habitat');
+  await expect(page.locator('.bubble')).toContainText('Quest done! You earned a golden feather');
+  await expect(page.locator('.quest-text')).not.toContainText('Make it rain, then visit the Pond.');
+});
+
 test('Earth dives into the Animals island', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('');
