@@ -77,8 +77,10 @@ export const PROP_KINDS = {
 };
 
 // How many of each kind a habitat gets, and how far from its centre they may stand.
-const COUNTS = { coral: 14, floe: 5, reeds: 9, peaks: 0 };
-const RING = { reeds: [0.75, 1.15], coral: [0.2, 1.0], floe: [0.2, 1.1] };
+export const COUNTS = { coral: 14, floe: 5, reeds: 9 };
+const RING = { reeds: [0.7, 1.3], coral: [0.6, 1.4], floe: [0.2, 1.1] };
+// How much room one prop takes: small ones squeeze between the animals, wide ones need space.
+const FOOTPRINT = { coral: 0.1, reeds: 0.1, cactus: 0.12, acacia: 0.1, jungle: 0.1, floe: 0.3 };
 
 /**
  * Props for every habitat that has a `props` kind, placed by these rules:
@@ -95,7 +97,8 @@ export function buildProps(land, { rand, keepOut = [] }) {
     if (!build) continue;
     const count = COUNTS[h.props] ?? 8;
     const [near, far] = RING[h.props] ?? [0.8, 1.7];
-    for (let made = 0, tries = 0; made < count && tries < 600; tries++) {
+    const r = FOOTPRINT[h.props] ?? 0.15;
+    for (let made = 0, tries = 0; made < count && tries < 2000; tries++) {
       const a = rand() * Math.PI * 2;
       const d = near + rand() * (far - near);
       const x = h.x + Math.cos(a) * d;
@@ -106,14 +109,14 @@ export function buildProps(land, { rand, keepOut = [] }) {
         if (land.inland(x, z) < 0.5 || land.weightOf(h.id, x, z) < 0.8) continue;
         if ((x - h.x) + (z - h.z) > 0.15) continue;     // back half: the camera looks from +x, +z
       }
-      if (!clear(x, z, 0.25)) continue;
+      if (!clear(x, z, r)) continue;
       const prop = new THREE.Group();
       build(prop, rand);
       const y = h.sea ? SEA_Y + (h.props === 'floe' ? 0.02 : -0.05) : land.heightAt(x, z);   // coral pokes out of the water
       prop.position.set(x, y, z);
       prop.rotation.y = rand() * Math.PI * 2;
       loose.add(prop);
-      spots.push({ habitat: h.id, x, z, r: 0.25 });
+      spots.push({ habitat: h.id, x, z, r });
       made++;
     }
   }

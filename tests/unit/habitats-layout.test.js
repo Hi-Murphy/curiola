@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { SECTIONS, ANIMALS } from '../../src/content/client.js';
 import { createLand } from '../../src/habitats/land.js';
 import { animalSpots, olaSpot } from '../../src/habitats/layout.js';
-import { buildProps } from '../../src/habitats/props.js';
+import { buildProps, COUNTS } from '../../src/habitats/props.js';
 import { seeded } from '../../src/core/random.js';
 
 const section = SECTIONS.animals;
@@ -66,6 +66,21 @@ describe('props', () => {
 
   it('give every habitat some props', () => {
     for (const h of land.habitats) expect(props.spots.some((p) => p.habitat === h.id), h.id).toBe(true);
+  });
+
+  it('give every habitat with props at least half its count, with the animals, Ola and feathers in the way', () => {
+    const realistic = [
+      ...[...spots.values()].flat().map((a) => ({ x: a.x, z: a.z, r: 0.45 })),
+      ...[...olas.values()].map((o) => ({ x: o.x, z: o.z, r: 0.55 })),
+      ...section.feathers.map((f) => ({ x: f.x, z: f.z, r: 0.3 })),
+    ];
+    for (const seed of [5, 42, 99]) {
+      const built = buildProps(land, { rand: seeded(seed), keepOut: realistic });
+      for (const h of land.habitats.filter((x) => x.props)) {
+        const got = built.spots.filter((p) => p.habitat === h.id).length;
+        expect(got, `${h.id} (seed ${seed})`).toBeGreaterThanOrEqual((COUNTS[h.props] ?? 8) / 2);
+      }
+    }
   });
 
   it('stand well inside their habitat, in its back half, clear of the animals', () => {
