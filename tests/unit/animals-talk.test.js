@@ -20,6 +20,7 @@ describe('what Ola says', () => {
       .toBe('Welcome to the Woodland! Leafy trees that change colour in autumn. 1 animal is hiding. Can you find it? 🌙 Someone only comes out at night.');
     expect(habitatGreeting(habitat('pond'), { hiding: 0, waiting: [{ weather: 'rain' }] }))
       .toBe('Welcome to the Pond! Still, fresh water with reeds all around. 🌧️ Someone only comes out in the rain.');
+    expect(habitatGreeting(habitat('antarctica'), { hiding: 0, waiting: [] })).toBe('Welcome to Antarctica! The coldest place on Earth, all ice.');
     expect(habitatGreeting(habitat('savanna'), { hiding: 2, waiting: [] })).toContain('2 animals are hiding. Can you find them?');
   });
 
@@ -29,8 +30,9 @@ describe('what Ola says', () => {
   });
 
   it('names the animals that came out', () => {
-    expect(cameOutText([ANIMALS.owl], NIGHT)).toBe('🌙 Look who came out: the Owl!');
-    expect(cameOutText([ANIMALS.frog], { weather: 'rain', time: 'day' })).toBe('🌧️ Look who came out: the Frog!');
+    expect(cameOutText([ANIMALS.owl])).toBe('🌙 Look who came out: the Owl!');
+    expect(cameOutText([ANIMALS.frog])).toBe('🌧️ Look who came out: the Frog!');
+    expect(cameOutText([ANIMALS.lion])).toBe('👀 Look who came out: the Lion!');
   });
 });
 
@@ -53,5 +55,7 @@ describe('fieldGuide', () => {
     expect(clueFor(ANIMALS.frog, habitat('pond'))).toBe('Comes out in the rain');
     expect(clueFor(ANIMALS['arctic-fox'], habitat('arctic'))).toBe('Hiding in the Arctic');
     expect(clueFor(ANIMALS.walrus, habitat('arctic'))).toBe('Lives in the Arctic');
+    expect(clueFor({ name: 'Seal' }, habitat('antarctica'))).toBe('Lives in Antarctica');
+    expect(clueFor({ name: 'Petrel', hidden: {} }, habitat('antarctica'))).toBe('Hiding in Antarctica');
   });
 });

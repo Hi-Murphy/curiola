@@ -197,7 +197,7 @@ async function boot() {
     const { met } = progress.get();
     const was = habitatState(habitat, ANIMALS, { met, sky: before }).out;
     const fresh = habitatState(habitat, ANIMALS, { met, sky }).out.filter((slug) => !was.includes(slug));
-    return fresh.length ? cameOutText(fresh.map((slug) => ANIMALS[slug]), sky) : null;
+    return fresh.length ? cameOutText(fresh.map((slug) => ANIMALS[slug])) : null;
   }
 
   /** The Field guide pill: on a habitats island only. */

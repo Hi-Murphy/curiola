@@ -229,6 +229,7 @@
       {
         "id": "antarctica",
         "name": "Antarctica",
+        "the": false,
         "emoji": "🐧",
         "at": [
           3.74,

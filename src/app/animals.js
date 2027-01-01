@@ -12,9 +12,12 @@ export function habitatState(habitat, animals, { met, sky }) {
   };
 }
 
+/** "the Savanna", but "Antarctica" (a habitat with `the: false`). */
+const place = (h) => (h.the === false ? h.name : `the ${h.name}`);
+
 /** Ola's hello on arriving in a habitat. */
 export function habitatGreeting(habitat, { hiding, waiting }) {
-  const parts = [`Welcome to the ${habitat.name}! ${habitat.about}`];
+  const parts = [`Welcome to ${place(habitat)}! ${habitat.about}`];
   if (hiding === 1) parts.push('1 animal is hiding. Can you find it?');
   if (hiding > 1) parts.push(`${hiding} animals are hiding. Can you find them?`);
   if (waiting.some((w) => w?.time === 'night')) parts.push('🌙 Someone only comes out at night.');
@@ -28,16 +31,16 @@ export const meetText = (animal) => `${animal.emoji} ${animal.line}`;
 /** Finding a hidden animal: how it hides. */
 export const foundText = (animal) => `You found the ${animal.name}! ${animal.hidden.hint}`;
 
-/** The sky changed and animals came out. */
-export const cameOutText = (animals, sky) =>
-  `${sky.time === 'night' ? '🌙' : sky.weather === 'rain' ? '🌧️' : '👀'} Look who came out: the ${animals.map((a) => a.name).join(' and the ')}!`;
+/** The sky changed and animals came out (the emoji is what brought them out). */
+export const cameOutText = (animals) =>
+  `${animals.some((a) => a.when?.weather === 'rain') ? '🌧️' : animals.some((a) => a.when?.time === 'night') ? '🌙' : '👀'} Look who came out: the ${animals.map((a) => a.name).join(' and the ')}!`;
 
 /** A clue for an animal not met yet (the Field guide). */
 export function clueFor(animal, habitat) {
   if (animal.when?.time === 'night') return 'Comes out at night';
   if (animal.when?.weather === 'rain') return 'Comes out in the rain';
-  if (animal.hidden) return `Hiding in the ${habitat.name}`;
-  return `Lives in the ${habitat.name}`;
+  if (animal.hidden) return `Hiding in ${place(habitat)}`;
+  return `Lives in ${place(habitat)}`;
 }
 
 /** The Field guide (spec Animals §4.7): a row per habitat, a tile per animal, and the count. */

@@ -18,6 +18,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/slug" },
         "name": { "type": "string", "minLength": 1 },
+        "the": { "type": "boolean" },
         "emoji": { "type": "string", "minLength": 1 },
         "at": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": -6, "maximum": 6 } },
         "about": { "type": "string", "minLength": 1, "maxLength": 100 },

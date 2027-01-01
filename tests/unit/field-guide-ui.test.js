@@ -25,8 +25,49 @@ describe('createFieldGuide', () => {
     button.click();
     expect(panel.hidden).toBe(false);
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect([...panel.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['🦁 Lion 🌟', '❔ Hiding in the Savanna']);
+    expect([...panel.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['🦁 Lion 🌟sticker', '❔ Hiding in the Savanna']);
     ui.show(false);
     expect(panel.hidden).toBe(true);
+  });
+
+  it('marks a sticker with a star for the eyes and a word for screen readers', () => {
+    const container = document.createElement('div');
+    const ui = createFieldGuide(container);
+    ui.set(guide);
+    const li = container.querySelector('li.met');
+    expect(li.querySelectorAll('[aria-hidden="true"]')[1].textContent).toBe('🌟');
+    expect(li.querySelector('.sr-only').textContent).toBe('sticker');
+  });
+
+  it('closes with a second tap on the pill', () => {
+    const container = document.createElement('div');
+    const ui = createFieldGuide(container);
+    ui.set(guide);
+    const button = container.querySelector('.guide-btn');
+    button.click();
+    button.click();
+    expect(container.querySelector('.guide-panel').hidden).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes with Escape (focus back on the pill) and with a tap outside, not inside', () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const ui = createFieldGuide(container);
+    ui.show(true);
+    ui.set(guide);
+    const button = container.querySelector('.guide-btn');
+    const panel = container.querySelector('.guide-panel');
+    button.click();
+    panel.querySelector('li').click();
+    expect(panel.hidden).toBe(false);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(panel.hidden).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+    button.click();
+    document.body.click();
+    expect(panel.hidden).toBe(true);
+    container.remove();
   });
 });

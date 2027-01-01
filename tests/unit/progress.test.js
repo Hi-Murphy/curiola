@@ -160,6 +160,9 @@ describe('createProgress', () => {
     expect(bad.get().stamps).toEqual([]);
     expect(bad.hasStamp('x')).toBe(false);
     expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":0,"stamps":["x"]}' }) }).get().stamps).toEqual([]);
+    const corrupt = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":1,"stamps":["nature"],"met":"x"}' }) });
+    expect(corrupt.get().stamps).toEqual([]);
+    expect(corrupt.get().met).toEqual([]);
   });
 
   it('keeps working in memory when storage is missing or throws', () => {
