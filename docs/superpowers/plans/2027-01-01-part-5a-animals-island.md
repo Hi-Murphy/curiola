@@ -3815,8 +3815,8 @@ export function createFieldGuide(container) {
 - [ ] **Step 5: Style the Field guide.** In `src/styles/base.css`, add before `/* island turn control: ⟲ compass ⟳ */`:
 
 ```css
-/* Field guide (Animals island): a pill above the turn control, and its panel */
-.field-guide { position: absolute; right: 16px; bottom: 92px; z-index: 2; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+/* Field guide (Animals island): a pill above the turn control, and its panel (over the altitude bar while open) */
+.field-guide { position: absolute; right: 16px; bottom: 92px; z-index: 4; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .field-guide[hidden] { display: none; }
 .guide-panel { order: -1; width: 280px; max-height: min(60vh, 460px); overflow: auto; padding: 14px 16px; background: var(--cream); color: var(--ink); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(20, 24, 52, 0.25); }
 .guide-panel h2 { font-size: 16px; margin: 0; }
