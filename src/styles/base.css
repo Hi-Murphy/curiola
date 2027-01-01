@@ -287,6 +287,8 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 @media (max-width: 899px) {
   .field-guide { right: 12px; bottom: auto; top: 172px; }
   .guide-panel { order: 1; width: min(300px, calc(100vw - 24px)); max-height: min(460px, calc(100dvh - 320px)); }
+  /* the open panel fills most of the stage: its animal tags would crowd up under the buttons, so they wait until it closes */
+  body.guide-open .tags { visibility: hidden; }
 }
 
 /* island turn control: ⟲ compass ⟳ */

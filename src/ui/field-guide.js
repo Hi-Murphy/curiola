@@ -13,6 +13,7 @@ export function createFieldGuide(container, doc = document) {
   const open = (on) => {
     panel.hidden = !on;
     button.setAttribute('aria-expanded', String(on));
+    doc.body.classList.toggle('guide-open', on);   // narrow screens hide the 3D tags under the open panel (base.css)
   };
   button.addEventListener('click', () => open(panel.hidden));
   doc.addEventListener('keydown', (e) => {

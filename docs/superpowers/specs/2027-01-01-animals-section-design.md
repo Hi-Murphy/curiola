@@ -157,6 +157,8 @@ island look, icon pins, zoom, hidden and night animals). Shots:
 - It opens a panel (it closes with Escape, the pill again, or a tap outside it): one
   row per habitat, one tile per animal. Met animals show their emoji and name (linked to their page from Part 5b); not-yet-met animals show ❔ and a
   clue ("Comes out at night", "Hiding in the Arctic", "Lives in the Savanna").
+- On narrow screens (under 900 px) the 3D name tags hide while the panel is open; it
+  covers most of the stage, and the tags would crowd up under the buttons.
 - Sticker stars show on tiles whose toy was finished.
 - The Explorer passport shows the Field guide count next to stickers and feathers.
 

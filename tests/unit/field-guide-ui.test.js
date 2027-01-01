@@ -39,6 +39,17 @@ describe('createFieldGuide', () => {
     expect(li.querySelector('.sr-only').textContent).toBe('sticker');
   });
 
+  it('marks the page while open, so narrow screens can hide the 3D tags under it', () => {
+    const container = document.createElement('div');
+    const ui = createFieldGuide(container);
+    ui.show(true);
+    ui.set(guide);
+    container.querySelector('.guide-btn').click();
+    expect(document.body.classList.contains('guide-open')).toBe(true);
+    ui.show(false);
+    expect(document.body.classList.contains('guide-open')).toBe(false);
+  });
+
   it('closes with a second tap on the pill', () => {
     const container = document.createElement('div');
     const ui = createFieldGuide(container);
