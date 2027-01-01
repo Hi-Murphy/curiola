@@ -1,0 +1,569 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>Curiola Animals: raw prototype</title>
+<style>
+  body { margin: 0; font-family: var(--font-sans, ui-rounded, system-ui, sans-serif); color: var(--foreground, #171717); background: var(--background, #fff); }
+  .note { font-size: 13px; color: var(--muted-foreground, #666); margin: 0 0 8px; }
+  .stage { position: relative; height: 600px; border-radius: 16px; overflow: hidden; background: linear-gradient(#bfe3f2, #e8f5fa); color: #2b3a55; user-select: none; touch-action: none; }
+  .stage.night { background: linear-gradient(#1d2747, #3a4a78); }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  .tags { position: absolute; inset: 0; pointer-events: none; }
+  .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: auto; white-space: nowrap;
+    border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; font-weight: 800; color: #2b3a55;
+    background: #fffdf8; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; }
+  .tag.zone { font-size: 13px; padding: 5px 10px; }
+  .tag.pin { display: flex; align-items: center; gap: 6px; height: 34px; min-width: 34px; padding: 0 8px; justify-content: center; font-size: 18px; margin-top: -7px; }
+  .tag.pin::after { content: ""; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fffdf8; }
+  .tag.pin .nm { display: none; font-size: 13px; }
+  .tag.pin:hover, .tag.pin:focus-visible { z-index: 2; padding-right: 12px; }
+  .tag.pin:hover .nm, .tag.pin:focus-visible .nm { display: inline; }
+  .tag.key { transform: none; font-size: 13px; padding: 5px 10px; }
+  .tag.key:hover, .tag.key.hot { background: #fff3c4; }
+  .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .lines line { stroke: #fffdf8; stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
+  .lines circle { fill: #fffdf8; stroke: #2b3a55; stroke-width: 2; }
+  .modes { display: flex; gap: 0; border-radius: 999px; background: #fffdf8; box-shadow: 0 3px 0 rgba(0,0,0,.18); padding: 3px; }
+  .modes button { border: 0; background: none; font: inherit; font-weight: 800; font-size: 13px; color: #2b3a55; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+  .modes button[aria-pressed="true"] { background: #2b3a55; color: #fff; }
+  .modes[hidden] { display: none; }
+  .tag.found { background: #fff3c4; }
+  .tag.peek { background: #2b3a55; color: #fff; animation: bob 1.2s ease-in-out infinite; }
+  @keyframes bob { 50% { margin-top: -4px; } }
+  .hud { position: absolute; left: 14px; top: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 800; font-size: 14px; color: #2b3a55; background: #fffdf8; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; }
+  .pill.back { background: #3f8f5a; color: #fff; }
+  .pill[hidden] { display: none; }
+  .guide { position: absolute; right: 14px; top: 14px; }
+  .bubble { position: absolute; left: 14px; bottom: 14px; max-width: 360px; padding: 10px 14px 10px 44px; border-radius: 16px; background: #fffdf8; font-weight: 800; line-height: 1.35; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .bubble::before { content: "🦉"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 22px; }
+  .card { position: absolute; right: 14px; bottom: 14px; width: 230px; padding: 12px 14px; border-radius: 16px; background: #fffdf8; box-shadow: 0 6px 18px rgba(0,0,0,.2); font-size: 14px; }
+  .card[hidden] { display: none; }
+  .card b { font-size: 17px; }
+  .card small { display: block; margin-top: 6px; color: #6b7280; }
+</style>
+</head><body>
+<p class="note">Raw prototype: shapes and colours are placeholders. Drag to turn the island · tap a habitat to zoom in · tap 👀 to find a hidden animal · try 🌙 night.</p>
+<div class="stage" id="stage">
+  <svg class="lines" id="lines"></svg>
+  <div class="tags" id="tags"></div>
+  <div class="hud">
+    <button class="pill back" id="back" hidden>↩ Whole island</button>
+    <button class="pill" id="sky">🌙 Night</button>
+  </div>
+  <button class="pill guide" id="guide">📖 Field guide 0/0</button>
+  <p class="bubble" id="bubble">Animals live all over the world. Tap a place to see who lives there!</p>
+  <div class="card" id="card" hidden></div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- data: habitats laid out like a tiny Earth (cold top and bottom, hot middle) ----------
+// u runs top→bottom of the screen, v left→right (the camera looks along the diagonal)
+const R2 = Math.SQRT1_2;
+const at = (u, v) => ({ x: (u + v) * R2, z: (u - v) * R2 });
+const ZONES = [
+  { id: 'arctic', name: '🧊 Arctic', ...at(-5.3, -1.2), ground: '#f4f8fb', props: 'ice' },
+  { id: 'taiga', name: '🌲 Snowy forest', ...at(-4.0, 2.8), ground: '#d3e0d3', props: 'snowpine' },
+  { id: 'mountains', name: '🏔️ Mountains', ...at(-2.3, -4.4), ground: '#aaa59c', props: 'peaks', lift: 1.3 },
+  { id: 'woodland', name: '🍂 Woodland', ...at(-2.0, -0.8), ground: '#93c771', props: 'oak' },
+  { id: 'bamboo', name: '🎋 Bamboo forest', ...at(-1.4, 3.8), ground: '#a9d077', props: 'bamboo' },
+  { id: 'pond', name: '🪷 Pond', ...at(0.8, -4.9), ground: '#82c06c', props: 'pond' },
+  { id: 'rainforest', name: '🌴 Rainforest', ...at(1.0, -1.7), ground: '#4f9d50', props: 'jungle' },
+  { id: 'savanna', name: '🌾 Savanna', ...at(0.9, 1.9), ground: '#dcc66c', props: 'acacia' },
+  { id: 'mangrove', name: '🌿 Mangrove', ...at(1.4, 5.4), ground: '#74ae7c', props: 'mangrove' },
+  { id: 'desert', name: '🏜️ Desert', ...at(3.3, -3.0), ground: '#eed59c', props: 'cactus' },
+  { id: 'outback', name: '🪨 Outback', ...at(3.7, 1.1), ground: '#d98c52', props: 'gum' },
+  { id: 'antarctica', name: '🐧 Antarctica', ...at(5.5, -0.5), ground: '#eef4f8', props: 'ice' },
+  { id: 'polarsea', name: '🐋 Cold sea', ...at(-8.2, 3.2), sea: true },
+  { id: 'reef', name: '🐠 Coral reef', ...at(4.8, 7.4), sea: true, props: 'coral' },
+];
+// kind: built from a few simple bodies. hidden: find it. night: only out at night.
+const ANIMALS = {
+  arctic: [['Polar bear', 'bear', '#f3f1e8', 1.1], ['Arctic fox', 'fox', '#f7f7f4', 0.8, { hidden: true }], ['Walrus', 'seal', '#9b7a63', 1]],
+  taiga: [['Moose', 'deer', '#6b4a33', 1.2, { antlers: 'big' }], ['Wolf', 'fox', '#8d8f96', 1, { night: true }], ['Lynx', 'cat', '#c8a77d', 0.8, { hidden: true }]],
+  mountains: [['Mountain goat', 'goat', '#f1ede4', 0.9], ['Snow leopard', 'cat', '#dcdad2', 0.9, { hidden: true }], ['Eagle', 'flyer', '#6a4b32', 1]],
+  woodland: [['Deer', 'deer', '#b77a45', 1], ['Red fox', 'fox', '#e27b35', 0.85], ['Hedgehog', 'hedgehog', '#7b6049', 0.7, { hidden: true }], ['Owl', 'owl', '#9c7a55', 0.8, { night: true }]],
+  bamboo: [['Giant panda', 'panda', '#f5f3ee', 1.1], ['Red panda', 'cat', '#c3532d', 0.7, { hidden: true }]],
+  pond: [['Duck', 'duck', '#6c8f4e', 0.8], ['Frog', 'frog', '#69b84a', 0.7, { hidden: true }], ['Turtle', 'turtle', '#5f8a4a', 0.8], ['Dragonfly', 'flyer', '#3fb6c9', 0.5]],
+  rainforest: [['Monkey', 'monkey', '#8a5a36', 0.9], ['Toucan', 'bird', '#1f2328', 0.8, { beak: '#ff9f1c' }], ['Sloth', 'monkey', '#a39072', 0.9, { hidden: true }], ['Jaguar', 'cat', '#e0a640', 1, { night: true }]],
+  savanna: [['Lion', 'cat', '#d9a24e', 1.15, { mane: true }], ['Giraffe', 'giraffe', '#e8b65a', 1.2], ['Elephant', 'elephant', '#9a9a9f', 1.3], ['Zebra', 'zebra', '#f4f4f2', 1], ['Meerkat', 'meerkat', '#c9a46e', 0.6, { hidden: true }]],
+  mangrove: [['Crocodile', 'croc', '#5a7a3e', 1, { hidden: true }], ['Crab', 'crab', '#e0543c', 0.6], ['Kingfisher', 'bird', '#2a8fd6', 0.6, { beak: '#ff8a3c' }]],
+  desert: [['Camel', 'camel', '#d3a868', 1.2], ['Fennec fox', 'fox', '#f0cf98', 0.75, { night: true }], ['Lizard', 'lizard', '#c79b55', 0.6, { hidden: true }]],
+  outback: [['Kangaroo', 'roo', '#c08250', 1.1], ['Koala', 'koala', '#9a9aa2', 0.7, { hidden: true }], ['Emu', 'emu', '#5b4a3c', 1]],
+  antarctica: [['Emperor penguin', 'penguin', '#1f2328', 0.9], ['Penguin chick', 'penguin', '#9aa0a8', 0.6, { hidden: true }], ['Seal', 'seal', '#7d8794', 1]],
+  polarsea: [['Whale', 'whale', '#4b6584', 1.6], ['Narwhal', 'narwhal', '#9aa7b5', 1, { hidden: true }]],
+  reef: [['Clownfish', 'fish', '#ff7a2e', 0.6], ['Sea turtle', 'turtle', '#4f8a6a', 1], ['Octopus', 'octopus', '#d65a8a', 0.8, { hidden: true }], ['Shark', 'shark', '#7d8b99', 1.3]],
+};
+
+// ---------- helpers ----------
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const mats = new Map();
+const mat = (c, extra = {}) => {
+  const key = c + JSON.stringify(extra);
+  if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true, ...extra }));
+  return mats.get(key);
+};
+const mesh = (geo, m, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => {
+  const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m);
+  o.position.set(...p); o.scale.set(...s); o.rotation.set(...r);
+  o.castShadow = true; o.receiveShadow = true;
+  return o;
+};
+const S = (r = 1, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
+const C = (rt, rb, h, n = 8) => new THREE.CylinderGeometry(rt, rb, h, n);
+const K = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n);
+const B = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+
+// ---------- island shape and ground ----------
+const coast = (a) => 7.6 + 0.45 * Math.sin(3 * a + 0.5) + 0.3 * Math.sin(5 * a + 2) + 0.18 * Math.sin(7 * a);
+const land = ZONES.filter((z) => !z.sea);
+const wave = (x, z, i = 0) => 0.35 * Math.sin(x * 1.7 + z * 0.9 + i) + 0.25 * Math.sin(z * 2.3 - x * 1.1 + i * 2);
+// The habitat whose centre is nearest (with a wobble, so borders curve).
+function zoneAt(x, z, list = land) {
+  let best = null, bd = Infinity;
+  list.forEach((zn, i) => { const d = Math.hypot(x - zn.x, z - zn.z) + wave(x, z, i); if (d < bd) { bd = d; best = zn; } });
+  return best;
+}
+// How much each habitat counts at a point: 1 deep inside it, fading over about a unit at the borders,
+// so ground colour and hills melt into each other.
+const BLEND = 2.1;
+function weights(x, z) {
+  const ds = land.map((zn, i) => Math.hypot(x - zn.x, z - zn.z) + wave(x, z, i));
+  const min = Math.min(...ds);
+  const ws = ds.map((d) => Math.exp(-(d - min) * BLEND * 2));
+  const sum = ws.reduce((a, b) => a + b, 0);
+  return ws.map((w) => w / sum);
+}
+function inland(x, z) { return coast(Math.atan2(z, x)) - Math.hypot(x, z); }   // >0 on land
+const smooth = (a, b, t) => { const k = Math.min(Math.max((t - a) / (b - a), 0), 1); return k * k * (3 - 2 * k); };
+// Each habitat's own land shape: icy plateaus, rolling hills, a peak, a pond bowl, flat plains, dunes, wet lowland.
+const RELIEF = {
+  arctic: (x, z) => 0.46 + 0.04 * Math.sin(x * 3 + z * 2),
+  taiga: (x, z) => 0.5 + 0.2 * Math.sin(x * 1.4) * Math.cos(z * 1.2),
+  mountains: (x, z, d) => 0.35 + 1.35 * Math.exp(-(d * d) / 1.8) * (0.85 + 0.15 * Math.sin(x * 3 + z * 2)),
+  woodland: (x, z) => 0.28 + 0.16 * Math.sin(x * 1.3 + 1) * Math.cos(z * 1.1),
+  bamboo: (x, z) => 0.55 + 0.28 * Math.sin(x * 1.6) * Math.sin(z * 1.4 + 0.5),
+  pond: (x, z, d) => 0.14 - 0.62 * Math.exp(-(d * d) / 0.55),
+  rainforest: (x, z) => 0.2 + 0.1 * Math.sin(x * 2.6) * Math.sin(z * 2.2),
+  savanna: (x, z) => 0.1 + 0.025 * Math.sin(x * 1.1 + z),
+  mangrove: (x, z) => 0.02 + 0.06 * Math.sin(x * 3.1) * Math.sin(z * 2.7),
+  desert: (x, z) => 0.12 + 0.2 * Math.sin(x * 1.6 + z * 0.6) ** 2,
+  outback: (x, z) => 0.14 + 0.07 * Math.sin(x * 1.9 - z),
+  antarctica: (x, z) => 0.42 + 0.04 * Math.sin(x * 2.5 - z * 2),
+};
+function landHeight(x, z, ws = weights(x, z)) {
+  let h = 0;
+  land.forEach((zn, i) => { if (ws[i] > 0.002) h += ws[i] * RELIEF[zn.id](x, z, Math.hypot(x - zn.x, z - zn.z)); });
+  return h;
+}
+function heightAt(x, z, ws) {
+  const e = inland(x, z);
+  if (e < 0) return Math.max(-0.05 + e * 0.25, -0.7);   // the beach runs on under the water, then the seabed
+  return -0.05 + e * 0.25 + (landHeight(x, z, ws) - (-0.05 + e * 0.25)) * smooth(0.3, 1.5, e);
+}
+
+const world = new THREE.Group();
+{
+  const N = 200, SIZE = 20;
+  const geo = new THREE.PlaneGeometry(SIZE, SIZE, N, N).rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+  const tint = new THREE.Color(), white = new THREE.Color('#ffffff');
+  const sand = new THREE.Color('#e9dab2'), bed = new THREE.Color('#b9dde3'), deep = new THREE.Color('#86bcd0'), reefBed = new THREE.Color('#f1dcae');
+  const reef = ZONES.find((z) => z.id === 'reef');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), e = inland(x, z);
+    const ws = e > 0 ? weights(x, z) : null;
+    const y = heightAt(x, z, ws);
+    pos.setY(i, y);
+    if (e < 0) {
+      c.copy(bed).lerp(deep, Math.min(-e / 2.5, 1));
+      const dr = Math.hypot(x - reef.x, z - reef.z);
+      if (dr < 2.2) c.lerp(reefBed, 1 - dr / 2.2);
+      c.lerp(sand, smooth(-0.5, 0, e));
+    } else {
+      c.setRGB(0, 0, 0);
+      land.forEach((zn, k) => { if (ws[k] > 0.002) c.add(tint.set(zn.ground).multiplyScalar(ws[k])); });
+      const snow = smooth(0.95, 1.25, y);
+      if (snow) c.lerp(white, snow);
+      c.multiplyScalar(1 + 0.04 * Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // a little mottling
+      c.lerp(sand, 1 - smooth(0.2, 0.75, e));
+    }
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const ground = mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  ground.name = 'ground';
+  world.add(ground);
+  // the tile: soil block under a glassy sea
+  const tile = mesh(B(SIZE, 1.6, SIZE), '#9b7a5a', [0, -2.05, 0]);
+  const rock = mesh(B(SIZE + 0.02, 0.4, SIZE + 0.02), '#c8b48f', [0, -1.05, 0]);
+  const sea = new THREE.Mesh(B(SIZE, 0.84, SIZE), new THREE.MeshStandardMaterial({ color: '#7fc3dc', transparent: true, opacity: 0.55, roughness: 0.2, depthWrite: false }));
+  sea.position.y = -0.42;
+  world.add(tile, rock, sea);
+}
+
+// ---------- props per habitat ----------
+const PROPS = {
+  ice: () => mesh(B(0.5, 0.35, 0.4), '#ffffff', [0, 0.17, 0], [1, 1, 1], [0, rand() * 3, 0]),
+  snowpine: () => { const g = new THREE.Group(); g.add(mesh(K(0.32, 0.9), '#2f6b4a', [0, 0.6, 0]), mesh(K(0.18, 0.35), '#ffffff', [0, 1.0, 0]), mesh(C(0.05, 0.05, 0.2), '#6b4a33', [0, 0.1, 0])); return g; },
+  peaks: () => { const g = new THREE.Group(); g.add(mesh(K(0.5, 1.0, 5), '#8f8a82', [0, 0.45, 0]), mesh(K(0.2, 0.38, 5), '#ffffff', [0, 0.82, 0])); return g; },
+  oak: () => { const g = new THREE.Group(); const c = ['#6fae4f', '#e0913a', '#d9b23c'][Math.floor(rand() * 3)]; g.add(mesh(C(0.06, 0.08, 0.5), '#6b4a33', [0, 0.25, 0]), mesh(S(0.34), c, [0, 0.65, 0])); return g; },
+  bamboo: () => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) g.add(mesh(C(0.035, 0.035, 1.1 + rand() * 0.4, 6), '#7fb34a', [(rand() - 0.5) * 0.3, 0.6, (rand() - 0.5) * 0.3])); g.add(mesh(S(0.22), '#8cc35a', [0, 1.25, 0], [1.4, 0.5, 1.4])); return g; },
+  pond: () => mesh(C(0.04, 0.04, 0.45, 5), '#5f8f3a', [0, 0.22, 0]),
+  jungle: () => { const g = new THREE.Group(); g.add(mesh(C(0.07, 0.1, 1.0), '#5b3f2a', [0, 0.5, 0]), mesh(S(0.45), '#2f7d3a', [0, 1.1, 0], [1.2, 0.6, 1.2]), mesh(S(0.3), '#3c9145', [0.25, 0.85, 0.1])); return g; },
+  acacia: () => { const g = new THREE.Group(); g.add(mesh(C(0.04, 0.06, 0.7), '#6b4a33', [0, 0.35, 0]), mesh(C(0.55, 0.45, 0.14, 9), '#6f9a3c', [0, 0.75, 0])); return g; },
+  mangrove: () => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) g.add(mesh(C(0.02, 0.03, 0.4, 4), '#6b4a33', [Math.cos(i * 1.6) * 0.15, 0.15, Math.sin(i * 1.6) * 0.15], [1, 1, 1], [Math.sin(i * 1.6) * 0.4, 0, -Math.cos(i * 1.6) * 0.4])); g.add(mesh(S(0.32), '#3f8a55', [0, 0.5, 0], [1.2, 0.7, 1.2])); return g; },
+  cactus: () => { const g = new THREE.Group(); g.add(mesh(C(0.08, 0.09, 0.55), '#5f9a4a', [0, 0.27, 0]), mesh(C(0.05, 0.05, 0.22), '#5f9a4a', [0.12, 0.3, 0]), mesh(C(0.05, 0.05, 0.18), '#5f9a4a', [-0.11, 0.38, 0])); return g; },
+  gum: () => rand() < 0.3 ? mesh(B(0.7, 0.35, 0.45), '#b85a32', [0, 0.17, 0], [1, 1, 1], [0, rand() * 3, 0]) : (() => { const g = new THREE.Group(); g.add(mesh(C(0.04, 0.06, 0.6), '#e9e3d6', [0, 0.3, 0]), mesh(S(0.28), '#8fae8a', [0, 0.72, 0], [1, 0.8, 1])); return g; })(),
+  coral: () => mesh(S(0.18, 6, 5), ['#ff8fa3', '#ffb347', '#c38fff', '#ff6f61'][Math.floor(rand() * 4)], [0, 0.08, 0], [1, 0.7 + rand() * 0.8, 1]),
+};
+for (const zn of ZONES) {
+  if (!zn.props) continue;
+  const count = zn.props === 'coral' ? 16 : zn.props === 'peaks' ? 5 : zn.props === 'pond' ? 10 : 9;
+  let placed = 0, tries = 0;
+  while (placed < count && tries++ < 400) {
+    const a = rand() * Math.PI * 2, r = zn.props === 'pond' ? 0.75 + rand() * 0.35 : 0.95 + rand() * 1.1;
+    const x = zn.x + Math.cos(a) * r, z = zn.z + Math.sin(a) * r;
+    if (zn.sea ? inland(x, z) > -0.4 : (inland(x, z) < 0.6 || weights(x, z)[land.indexOf(zn)] < 0.8)) continue;
+    if (!zn.sea && (x - zn.x) + (z - zn.z) > 0.2) continue;   // trees stand at the back, so they never hide the animals from the camera
+    const p = PROPS[zn.props]();
+    p.position.add(new THREE.Vector3(x, heightAt(x, z), z));
+    world.add(p); placed++;
+  }
+}
+
+// ---------- animals from a few simple bodies ----------
+function quad(c, { len = 0.5, h = 0.32, leg = 0.2, neck = 0, head = 0.14, tail = true, dark = '#3a2a20' } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(S(1), c, [0, leg + h / 2, 0], [len / 2, h / 2, h / 2.2]));
+  for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.add(mesh(C(0.035, 0.03, leg, 5), c, [x * len * 0.3, leg / 2, z * h * 0.25]));
+  const hx = len / 2 + head * 0.4, hy = leg + h * 0.75 + neck;
+  if (neck) g.add(mesh(C(0.04, 0.06, neck + 0.1, 6), c, [len * 0.38, leg + h * 0.6 + neck / 2, 0], [1, 1, 1], [0, 0, -0.35]));
+  g.add(mesh(S(head), c, [hx, hy, 0]));
+  g.add(mesh(S(0.022, 5, 4), dark, [hx + head * 0.7, hy + head * 0.25, head * 0.45]), mesh(S(0.022, 5, 4), dark, [hx + head * 0.7, hy + head * 0.25, -head * 0.45]));
+  if (tail) g.add(mesh(C(0.015, 0.02, 0.22, 4), c, [-len / 2 - 0.05, leg + h * 0.6, 0], [1, 1, 1], [0, 0, 1.1]));
+  g.userData.head = new THREE.Vector3(hx, hy, 0);
+  return g;
+}
+function upright(c, { h = 0.4, belly = null, beak = '#f2a33a', w = 0.16 } = {}) {
+  const g = new THREE.Group();
+  g.add(mesh(S(1), c, [0, h * 0.45, 0], [w, h * 0.45, w * 0.9]));
+  if (belly) g.add(mesh(S(1), belly, [w * 0.35, h * 0.42, 0], [w * 0.75, h * 0.36, w * 0.75]));
+  g.add(mesh(S(w * 0.75), c, [0.02, h * 0.95, 0]));
+  g.add(mesh(K(0.035, 0.1, 5), beak, [w * 0.8, h * 0.93, 0], [1, 1, 1], [0, 0, -Math.PI / 2]));
+  g.add(mesh(S(0.02, 5, 4), '#111', [w * 0.6, h * 1.0, 0.07]), mesh(S(0.02, 5, 4), '#111', [w * 0.6, h * 1.0, -0.07]));
+  return g;
+}
+const BUILD = {
+  bear: (c) => quad(c, { len: 0.62, h: 0.36, leg: 0.16, head: 0.16, tail: false }),
+  fox: (c) => { const g = quad(c, { len: 0.42, h: 0.2, leg: 0.14, head: 0.1 }); g.add(mesh(K(0.06, 0.25, 5), c, [-0.3, 0.26, 0], [1, 1, 1], [0, 0, 1.3])); return g; },
+  cat: (c, o) => { const g = quad(c, { len: 0.5, h: 0.24, leg: 0.17, head: 0.12 }); if (o.mane) g.add(mesh(S(0.17), '#9a5a2a', [0.3, 0.44, 0], [0.8, 1, 1])); return g; },
+  deer: (c, o) => { const g = quad(c, { len: 0.48, h: 0.26, leg: 0.28, head: 0.1, neck: 0.12 }); const s = o.antlers === 'big' ? 1.6 : 1; for (const z of [0.06, -0.06]) g.add(mesh(C(0.012, 0.015, 0.22 * s, 4), '#d8c39a', [0.33, 0.78, z], [1, 1, 1], [z * 6, 0, 0.3])); return g; },
+  goat: (c) => { const g = quad(c, { len: 0.42, h: 0.26, leg: 0.2, head: 0.1 }); g.add(mesh(K(0.025, 0.14, 4), '#3a3a3a', [0.27, 0.6, 0.04], [1, 1, 1], [0, 0, 0.5]), mesh(K(0.025, 0.14, 4), '#3a3a3a', [0.27, 0.6, -0.04], [1, 1, 1], [0, 0, 0.5])); return g; },
+  giraffe: (c) => { const g = quad(c, { len: 0.5, h: 0.3, leg: 0.5, head: 0.1, neck: 0.62 }); for (let i = 0; i < 10; i++) g.add(mesh(S(0.04, 5, 4), '#9a5a2a', [(rand() - 0.5) * 0.4, 0.6 + rand() * 0.2, (rand() > 0.5 ? 1 : -1) * 0.13], [1, 1, 0.3])); return g; },
+  elephant: (c) => { const g = quad(c, { len: 0.7, h: 0.5, leg: 0.3, head: 0.2, tail: true }); g.add(mesh(C(0.04, 0.06, 0.38, 6), c, [0.6, 0.42, 0], [1, 1, 1], [0, 0, 0.25])); for (const z of [0.18, -0.18]) g.add(mesh(S(0.16), c, [0.45, 0.72, z], [0.3, 1, 1])); return g; },
+  zebra: (c) => { const g = quad(c, { len: 0.5, h: 0.28, leg: 0.3, head: 0.11, neck: 0.1 }); for (let i = 0; i < 6; i++) g.add(mesh(B(0.025, 0.26, 0.26), '#1f2328', [-0.2 + i * 0.08, 0.45, 0])); return g; },
+  camel: (c) => { const g = quad(c, { len: 0.6, h: 0.3, leg: 0.45, head: 0.1, neck: 0.25 }); g.add(mesh(S(0.14), c, [-0.05, 0.78, 0], [1, 0.9, 0.9])); return g; },
+  panda: (c) => { const g = quad(c, { len: 0.55, h: 0.36, leg: 0.15, head: 0.17, tail: false }); for (const x of [0.17, -0.17]) for (const z of [0.09, -0.09]) g.add(mesh(C(0.045, 0.04, 0.16, 5), '#1f2328', [x, 0.08, z])); g.add(mesh(S(0.05), '#1f2328', [0.33, 0.62, 0.1]), mesh(S(0.05), '#1f2328', [0.33, 0.62, -0.1])); return g; },
+  hedgehog: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.14, 8, 6), c, [0, 0.1, 0], [1.2, 0.8, 1]), mesh(K(0.06, 0.12, 6), '#e0c9a6', [0.17, 0.08, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); return g; },
+  monkey: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.13), c, [0, 0.16, 0], [1, 1.2, 1]), mesh(S(0.1), c, [0.02, 0.36, 0]), mesh(S(0.06), '#e7c9a3', [0.08, 0.35, 0], [0.6, 0.8, 1]), mesh(new THREE.TorusGeometry(0.12, 0.018, 5, 10, Math.PI * 1.3), c, [-0.16, 0.2, 0])); return g; },
+  roo: (c) => { const g = upright(c, { h: 0.55, beak: c, w: 0.15 }); g.add(mesh(C(0.04, 0.06, 0.45, 5), c, [-0.2, 0.15, 0], [1, 1, 1], [0, 0, 1.0]), mesh(K(0.03, 0.12, 4), c, [0, 0.62, 0.05]), mesh(K(0.03, 0.12, 4), c, [0, 0.62, -0.05])); return g; },
+  koala: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.12), c, [0, 0.14, 0], [1, 1.1, 1]), mesh(S(0.1), c, [0.02, 0.32, 0]), mesh(S(0.05), c, [0, 0.4, 0.09]), mesh(S(0.05), c, [0, 0.4, -0.09]), mesh(S(0.03), '#222', [0.11, 0.31, 0])); return g; },
+  meerkat: (c) => upright(c, { h: 0.32, w: 0.07, beak: c }),
+  owl: (c) => upright(c, { h: 0.3, belly: '#e8d6b4', w: 0.12 }),
+  bird: (c, o) => { const g = upright(c, { h: 0.26, belly: '#fff3c9', beak: o.beak, w: 0.1 }); g.children[3].scale.set(1.6, 2, 1.6); return g; },
+  duck: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.13), '#c9a36a', [0, 0.1, 0], [1.3, 0.8, 1]), mesh(S(0.08), c, [0.13, 0.22, 0]), mesh(B(0.08, 0.02, 0.05), '#f2a33a', [0.22, 0.21, 0])); return g; },
+  emu: (c) => { const g = upright(c, { h: 0.6, w: 0.13, beak: '#555' }); g.children[0].position.y = 0.3; return g; },
+  penguin: (c) => upright(c, { h: 0.42, belly: '#ffffff', w: 0.12, beak: '#f2a33a' }),
+  frog: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.11), c, [0, 0.07, 0], [1.2, 0.7, 1]), mesh(S(0.035), c, [0.07, 0.14, 0.05]), mesh(S(0.035), c, [0.07, 0.14, -0.05])); return g; },
+  turtle: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.18, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), c, [0, 0.03, 0], [1.2, 0.7, 1]), mesh(S(0.06), '#9bbf7a', [0.24, 0.06, 0])); return g; },
+  seal: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.2), c, [0, 0.12, 0], [1.6, 0.6, 0.7]), mesh(S(0.09), c, [0.32, 0.2, 0])); return g; },
+  croc: (c) => { const g = new THREE.Group(); g.add(mesh(B(0.75, 0.1, 0.18), c, [0, 0.03, 0]), mesh(B(0.3, 0.07, 0.12), c, [0.5, 0.03, 0])); return g; },
+  crab: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.1), c, [0, 0.07, 0], [1.3, 0.6, 1]), mesh(S(0.04), c, [0.12, 0.08, 0.1]), mesh(S(0.04), c, [0.12, 0.08, -0.1])); return g; },
+  lizard: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.07), c, [0, 0.04, 0], [2.4, 0.5, 0.8]), mesh(K(0.03, 0.25, 4), c, [-0.27, 0.03, 0], [1, 1, 1], [0, 0, Math.PI / 2])); return g; },
+  flyer: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.06), c, [0, 0, 0], [1.6, 0.6, 0.8]), mesh(B(0.06, 0.01, 0.4), c, [0, 0.02, 0])); g.userData.fly = true; return g; },
+  whale: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.4), c, [0, -0.05, 0], [1.8, 0.55, 0.8]), mesh(K(0.12, 0.25, 4), c, [-0.8, 0.05, 0], [1, 1, 0.3], [0, 0, Math.PI / 2])); return g; },
+  narwhal: (c) => { const g = BUILD.whale(c); g.scale.setScalar(0.6); g.add(mesh(K(0.03, 0.6, 5), '#f3efe2', [0.9, 0, 0], [1, 1, 1], [0, 0, -Math.PI / 2])); return g; },
+  fish: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.08), c, [0, 0, 0], [1.4, 1, 0.6]), mesh(K(0.06, 0.1, 4), c, [-0.14, 0, 0], [1, 1, 0.3], [0, 0, Math.PI / 2])); g.userData.swim = true; return g; },
+  shark: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.15), c, [0, 0, 0], [2.4, 0.7, 0.8]), mesh(K(0.08, 0.18, 4), c, [0, 0.14, 0], [1, 1, 0.3])); g.userData.swim = true; return g; },
+  octopus: (c) => { const g = new THREE.Group(); g.add(mesh(S(0.13), c, [0, 0.12, 0])); for (let i = 0; i < 8; i++) g.add(mesh(C(0.02, 0.01, 0.18, 4), c, [Math.cos(i * 0.8) * 0.1, 0.03, Math.sin(i * 0.8) * 0.1], [1, 1, 1], [Math.sin(i * 0.8) * 0.9, 0, -Math.cos(i * 0.8) * 0.9])); return g; },
+};
+
+const animals = [];
+for (const zn of ZONES) {
+  const list = ANIMALS[zn.id] || [];
+  list.forEach(([name, kind, c, size, opts = {}], i) => {
+    const a = (i / list.length) * Math.PI * 2 + 0.6, r = list.length > 3 ? 0.95 : 0.7;
+    const x = zn.x + Math.cos(a) * r, z = zn.z + Math.sin(a) * r;
+    const body = BUILD[kind](c, opts);
+    const g = new THREE.Group();
+    g.add(body);
+    g.scale.setScalar(size);
+    let y = zn.sea ? (kind === 'whale' || kind === 'narwhal' ? -0.02 : -0.18) : heightAt(x, z);
+    if (kind === 'turtle' && zn.sea) y = -0.2;
+    if (body.userData.fly) y += 1.2;
+    g.position.set(x, y, z);
+    g.rotation.y = rand() * Math.PI * 2;
+    world.add(g);
+    animals.push({ name, zone: zn, group: g, baseY: y, hidden: !!opts.hidden, night: !!opts.night, found: false, fly: body.userData.fly, swim: body.userData.swim, phase: rand() * 6, size });
+  });
+}
+
+// ---------- renderer, camera, light ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(world);
+const hemi = new THREE.HemisphereLight('#ffffff', '#b59a74', 1.25);
+const sun = new THREE.DirectionalLight('#fff4dc', 2.7);
+sun.position.set(-8, 14, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 });
+scene.add(hemi, sun);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+const view = { target: new THREE.Vector3(), height: 21, goal: null };
+const ISO = new THREE.Vector3(1, 1, 1).normalize().multiplyScalar(60);
+
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  return { w, h };
+}
+
+// ---------- state ----------
+let current = null;   // zone in view, or null for the whole island
+let night = false;
+const tagsEl = document.getElementById('tags');
+const bubble = document.getElementById('bubble');
+const card = document.getElementById('card');
+const guideBtn = document.getElementById('guide');
+const backBtn = document.getElementById('back');
+const skyBtn = document.getElementById('sky');
+const total = animals.length;
+const say = (t) => { bubble.textContent = t; };
+function updateGuide() { guideBtn.textContent = `📖 Field guide ${animals.filter((a) => a.found).length}/${total}`; }
+updateGuide();
+
+function zoneWorld(zn) { return world.localToWorld(new THREE.Vector3(zn.x, Math.max(0, heightAt(zn.x, zn.z)) * 0.5, zn.z)); }
+function goTo(zn) {
+  current = zn;
+  card.hidden = true;
+  backBtn.hidden = !zn;
+  if (!zn) { say('Tap a place to see who lives there!'); buildTags(); return; }
+  const list = animals.filter((a) => a.zone === zn);
+  const nightOnly = list.filter((a) => a.night && !night).length;
+  const hidden = list.filter((a) => a.hidden && !a.found).length;
+  say(`Welcome to the ${zn.name.replace(/^\S+ /, '')}! ` + (hidden ? `${hidden} animal${hidden > 1 ? 's are' : ' is'} hiding. Can you find ${hidden > 1 ? 'them' : 'it'}? ` : '') + (nightOnly ? `🌙 Someone only comes out at night.` : ''));
+  buildTags();
+}
+
+// ---------- labels ----------
+const covers = (r, p, g) => r.left < p.right + g && r.right > p.left - g && r.top < p.bottom + g && r.bottom > p.top - g;
+function nearestFree(start, placed, g) {
+  if (!placed.some((p) => covers(start, p, g))) return start;
+  const w = start.right - start.left, h = start.bottom - start.top;
+  const lefts = [start.left, ...placed.flatMap((p) => [p.right + g, p.left - g - w])];
+  const tops = [start.top, ...placed.flatMap((p) => [p.bottom + g, p.top - g - h])];
+  const spots = [];
+  for (const left of lefts) for (const top of tops) { const dy = top - start.top; spots.push({ left, top, cost: Math.abs(left - start.left) + (dy < 0 ? -dy * 0.6 : dy) }); }
+  spots.sort((a, b) => a.cost - b.cost);
+  for (const { left, top } of spots) { const r = { left, top, right: left + w, bottom: top + h }; if (!placed.some((p) => covers(r, p, g))) return r; }
+  return start;
+}
+function spread(items) {
+  const placed = [];
+  for (const i of [...items].sort((a, b) => b.y - a.y)) {
+    const start = { left: i.x - i.w / 2, right: i.x + i.w / 2, top: i.y - i.h, bottom: i.y };
+    const r = nearestFree(start, placed, 4);
+    i.dx = r.left - start.left; i.dy = r.top - start.top;
+    placed.push(r);
+  }
+}
+let tags = [];
+function buildTags() {
+  tagsEl.replaceChildren();
+  tags = [];
+  if (!current) {
+    for (const zn of ZONES) {
+      const pos = () => zoneWorld(zn).add(new THREE.Vector3(0, labelMode === 'key' ? 0.2 : 0.9, 0));
+      if (labelMode === 'pins') {
+        const [icon, ...rest] = zn.name.split(' ');
+        const el = addTag('', 'pin', () => goTo(zn), pos);
+        el.innerHTML = `<span aria-hidden="true">${icon}</span><span class="nm">${rest.join(' ')}</span>`;
+        el.setAttribute('aria-label', rest.join(' '));
+      } else addTag(zn.name, labelMode === 'key' ? 'key' : 'zone', () => goTo(zn), pos);
+    }
+    return;
+  }
+  for (const a of animals.filter((x) => x.zone === current)) {
+    if (a.night && !night) continue;
+    const top = () => { const p = a.group.localToWorld(new THREE.Vector3(0, 0, 0)); return p.add(new THREE.Vector3(0, a.fly ? 0.2 : 0.75 * a.size, 0)); };
+    if (a.hidden && !a.found) { addTag('👀', 'peek', () => find(a), top); continue; }
+    addTag((a.found ? '★ ' : '') + a.name, a.found ? 'found' : '', () => open(a), top);
+  }
+}
+function addTag(text, cls, onClick, pos) {
+  const el = document.createElement('button');
+  el.className = `tag ${cls}`;
+  el.textContent = text;
+  el.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+  tagsEl.append(el);
+  tags.push({ el, pos, key: cls === 'key' });
+  return el;
+}
+let labelMode = 'pins';
+const modesEl = document.getElementById('modes');
+const linesEl = document.getElementById('lines');
+modesEl?.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  labelMode = b.dataset.mode;
+  for (const x of modesEl.children) x.setAttribute('aria-pressed', String(x === b));
+  buildTags();
+});
+// Map key: labels in two columns beside the island, a line to each place. Each column keeps its
+// labels in screen order and pushes them apart (down, then back up from the bottom limit).
+function layoutKey(items, w, h) {
+  const centre = new THREE.Vector3(0, 0, 0).project(camera);
+  const cx = (centre.x * 0.5 + 0.5) * w;
+  const bubble = document.getElementById('bubble');
+  const cols = [
+    { list: items.filter((i) => i.x < cx), left: true, top: 64, bottom: bubble.offsetTop - 10 },
+    { list: items.filter((i) => i.x >= cx), left: false, top: 64, bottom: h - 14 },
+  ];
+  let svg = '';
+  for (const c of cols) {
+    c.list.sort((a, b) => a.y - b.y);
+    let prev = c.top - 6;
+    for (const i of c.list) { i.ty = Math.max(i.y - i.h / 2, prev + 6); prev = i.ty + i.h; }
+    let next = c.bottom + 6;
+    for (const i of [...c.list].reverse()) { i.ty = Math.min(i.ty, next - 6 - i.h); next = i.ty; }
+    for (const i of c.list) {
+      i.tx = c.left ? 14 : w - 14 - i.w;
+      const ex = c.left ? i.tx + i.w : i.tx, ey = i.ty + i.h / 2;
+      i.tag.el.style.left = `${i.tx}px`; i.tag.el.style.top = `${i.ty}px`;
+      svg += `<line x1="${ex}" y1="${ey}" x2="${i.x}" y2="${i.y}"/><circle cx="${i.x}" cy="${i.y}" r="4"/>`;
+    }
+  }
+  linesEl.innerHTML = svg;
+}
+function find(a) {
+  a.found = true;
+  a.pop = 0;
+  updateGuide();
+  say(`You found the ${a.name}! ` + hint(a));
+  buildTags();
+}
+function open(a) {
+  if (!a.found) { a.found = true; updateGuide(); buildTags(); }
+  card.hidden = false;
+  card.innerHTML = `<b>${a.name}</b><br>Lives in: ${a.zone.name}${a.night ? '<br>🌙 Comes out at night' : ''}<small>In the real build this opens the ${a.name}’s page: a 3D close-up, its toy, Look inside and a quiz.</small>`;
+}
+const HINTS = {
+  'Arctic fox': 'Its white coat hides it in the snow.', 'Lynx': 'Its spotty fur blends into the forest.', 'Snow leopard': 'Grey spots look just like rocks and snow.',
+  'Hedgehog': 'It curls up under the leaves.', 'Red panda': 'It naps high up in the trees.', 'Frog': 'Green on green: it hides in the reeds.', 'Sloth': 'It moves so slowly that plants grow on its fur!',
+  'Meerkat': 'It pops out of its burrow to look around.', 'Crocodile': 'Only its eyes peek out of the water.', 'Lizard': 'It is the colour of the sand.', 'Koala': 'It sleeps in gum trees most of the day.',
+  'Penguin chick': 'It keeps warm by its parent’s feet.', 'Narwhal': 'It swims deep under the ice.', 'Octopus': 'It can change colour to match the rocks!',
+};
+const hint = (a) => HINTS[a.name] || '';
+
+skyBtn.addEventListener('click', () => {
+  night = !night;
+  skyBtn.textContent = night ? '☀️ Day' : '🌙 Night';
+  stage.classList.toggle('night', night);
+  hemi.intensity = night ? 0.45 : 1.25;
+  hemi.color.set(night ? '#9fb3ff' : '#ffffff');
+  sun.intensity = night ? 0.5 : 2.7;
+  sun.color.set(night ? '#a9bcff' : '#fff4dc');
+  const out = animals.filter((a) => a.night && (!current || a.zone === current));
+  if (night && current && out.length) say(`🌙 Look who came out: the ${out.map((a) => a.name).join(' and the ')}!`);
+  else if (night) say('At night some animals wake up. Which ones?');
+  else say('Good morning! The night animals went to sleep.');
+  buildTags();
+});
+backBtn.addEventListener('click', () => goTo(null));
+guideBtn.addEventListener('click', () => {
+  const found = animals.filter((a) => a.found).map((a) => a.name);
+  card.hidden = false;
+  card.innerHTML = `<b>📖 Field guide</b><br>${found.length ? found.join(', ') : 'Nobody yet. Go exploring!'}<small>Real build: an album with a page per animal and a sticker for each.</small>`;
+});
+
+// ---------- drag to turn, tap to zoom ----------
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  drag.moved += Math.abs(dx); drag.x = e.clientX;
+  world.rotation.y += dx * 0.006;
+});
+const ray = new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const tap = drag && drag.moved < 6;
+  drag = null;
+  if (!tap) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = ray.intersectObject(world.getObjectByName('ground'))[0];
+  if (!hit) return;
+  const p = world.worldToLocal(hit.point.clone());
+  const zn = inland(p.x, p.z) > 0 ? zoneAt(p.x, p.z) : zoneAt(p.x, p.z, ZONES.filter((z) => z.sea));
+  if (zn && zn !== current) goTo(zn);
+});
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+const v = new THREE.Vector3();
+function frame() {
+  const t = clock.getElapsedTime(), dt = Math.min(clock.getDelta() || 0.016, 0.05);
+  const { w, h } = size();
+  const aspect = w / h;
+  const goalTarget = current ? zoneWorld(current) : new THREE.Vector3(0, -0.4, 0);
+  const goalHeight = current ? 6 : Math.max(17, 27 / aspect);
+  view.target.lerp(goalTarget, 0.08);
+  view.height += (goalHeight - view.height) * 0.08;
+  const hh = view.height / 2;
+  Object.assign(camera, { left: -hh * aspect, right: hh * aspect, top: hh, bottom: -hh });
+  camera.updateProjectionMatrix();
+  camera.position.copy(view.target).add(ISO);
+  camera.lookAt(view.target);
+
+  for (const a of animals) {
+    const out = !a.night || night;
+    const s = out ? a.size * (a.hidden && !a.found ? 0.85 : 1) : 0.0001;
+    a.group.scale.setScalar(a.group.scale.x + (s - a.group.scale.x) * 0.15);
+    let y = a.baseY + Math.sin(t * 2 + a.phase) * 0.015;
+    if (a.hidden && !a.found) y -= 0.08;
+    if (a.fly) { a.group.position.x = a.zone.x + Math.cos(t * 0.6 + a.phase) * 0.9; a.group.position.z = a.zone.z + Math.sin(t * 0.6 + a.phase) * 0.9; a.group.rotation.y = -(t * 0.6 + a.phase) - Math.PI; }
+    if (a.swim) { a.group.position.x = a.zone.x + Math.cos(t * 0.4 + a.phase) * 0.8; a.group.position.z = a.zone.z + Math.sin(t * 0.4 + a.phase) * 0.8; a.group.rotation.y = -(t * 0.4 + a.phase) - Math.PI; }
+    a.group.position.y = y;
+  }
+  renderer.render(scene, camera);
+
+  const keyed = [], shown = [];
+  for (const tag of tags) {
+    v.copy(tag.pos()).project(camera);
+    const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
+    if (tag.key) { keyed.push({ tag, x, y, w: tag.el.offsetWidth, h: tag.el.offsetHeight }); continue; }
+    const off = x < -40 || x > w + 40 || y < -20 || y > h + 40;
+    tag.el.style.visibility = off ? 'hidden' : '';
+    if (!off) shown.push({ tag, x, y, w: tag.el.offsetWidth, h: tag.el.offsetHeight });
+  }
+  spread(shown);
+  for (const i of shown) { i.tag.el.style.left = `${i.x + i.dx}px`; i.tag.el.style.top = `${i.y + i.dy}px`; }
+  if (keyed.length) layoutKey(keyed, w, h); else if (linesEl.innerHTML) linesEl.innerHTML = '';
+  requestAnimationFrame(frame);
+}
+buildTags();
+frame();
+</script>
+</body></html>
