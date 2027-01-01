@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { createScene, viewHeight, startTurn } from '../../src/scenes/island.js';
+import { createScene } from '../../src/scenes/island.js';
+import { viewHeight, startTurn } from '../../src/island/view.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { standSpot, dockFor, planTravel } from '../../src/island/travel.js';
 import { skyLook } from '../../src/island/sky.js';

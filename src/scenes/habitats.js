@@ -24,7 +24,7 @@ import { createNight } from '../island/night.js';
 import { createSkyBlend } from '../island/sky-blend.js';
 import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
-import { viewHeight, startTurn } from './island.js';
+import { viewHeight, startTurn } from '../island/view.js';
 
 const LOOK = new THREE.Vector3(0.4, 0.1, 0.4);
 const CAMERA_OFFSET = new THREE.Vector3(20, 20, 20).sub(LOOK);
