@@ -1,0 +1,24 @@
+{
+  "slug": "giant-panda",
+  "name": "Giant panda",
+  "emoji": "🐼",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "Pandas spend most of the day eating bamboo.",
+  "body": {
+    "plan": "quad",
+    "color": "#f5f3ee",
+    "size": 1.1,
+    "len": 0.52,
+    "h": 0.34,
+    "leg": 0.15,
+    "head": 0.16,
+    "ear": "round",
+    "earColor": "#3a3d48",
+    "legs": "#3a3d48",
+    "patches": "#3a3d48",
+    "band": "#3a3d48",
+    "tail": "short",
+    "snout": 0.35
+  }
+}

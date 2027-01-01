@@ -1,0 +1,16 @@
+{
+  "slug": "seal",
+  "name": "Seal",
+  "emoji": "🦭",
+  "group": "mammal",
+  "eats": "fish",
+  "line": "Seals are clumsy on land but speedy swimmers.",
+  "body": {
+    "plan": "seal",
+    "color": "#808a98",
+    "size": 0.95,
+    "len": 0.6,
+    "h": 0.22,
+    "muzzle": "#a8b0bc"
+  }
+}

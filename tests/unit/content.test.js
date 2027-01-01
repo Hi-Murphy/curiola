@@ -267,3 +267,70 @@ describe('loadContent', () => {
     expect(message).toMatch(/"rainbow"/);
   });
 });
+
+describe('habitats islands', () => {
+  const zoo = (habitats, extra = {}) => ({
+    ...nature(), id: 'zoo', order: 9, things: [],
+    island: { kind: 'habitats', home: { habitat: habitats[0].id }, habitats },
+    quests: [], feathers: [], ...extra,
+  });
+  const pond = (animals = ['duck']) => ({ id: 'pond', name: 'Pond', emoji: '🪷', at: [0, 0], about: 'Still water.', ground: '#82c06c', relief: 'bowl', animals });
+  const duck = (slug = 'duck') => ({ slug, name: 'Duck', emoji: '🦆', group: 'bird', eats: 'plants', line: 'Quack.', body: { plan: 'bird', color: '#c9a878', size: 0.8 } });
+  function writeZoo(section, animals = [duck()]) {
+    write({ sections: [nature(), section] });
+    mkdirSync(join(dir, 'animals'));
+    for (const a of animals) writeJson(`animals/${a.slug}.json`, a);
+  }
+
+  it('loads a habitats island and its animals', () => {
+    writeZoo(zoo([pond()]));
+    const content = loadContent(dir);
+    expect(content.animals.duck.name).toBe('Duck');
+    expect(content.sections.zoo.island.habitats[0].id).toBe('pond');
+  });
+
+  it('loads the real Animals island: 14 habitats, every animal in one', () => {
+    const { sections, animals } = loadContent(REAL);
+    expect(sections.animals.island.habitats).toHaveLength(14);
+    expect(sections.animals.island.habitats.flatMap((h) => h.animals).sort()).toEqual(Object.keys(animals).sort());
+  });
+
+  it('refuses unknown, doubled and homeless animals', () => {
+    writeZoo(zoo([pond(['duck', 'swan'])]));
+    expect(() => loadContent(dir)).toThrow('habitat "pond" lists unknown animal "swan"');
+    rmSync(join(dir, 'animals'), { recursive: true });
+    writeZoo(zoo([pond(), { ...pond(), id: 'lake' }]));
+    expect(() => loadContent(dir)).toThrow('animal "duck" is in "pond" and "lake"');
+    rmSync(join(dir, 'animals'), { recursive: true });
+    writeZoo(zoo([pond()]), [duck(), duck('goose')]);
+    expect(() => loadContent(dir)).toThrow('animals/goose.json: no habitat lists this animal');
+  });
+
+  it('refuses a habitat with the same id as an animal (quest steps would be ambiguous)', () => {
+    writeZoo(zoo([{ ...pond(), id: 'duck' }]));
+    expect(() => loadContent(dir)).toThrow('habitat "duck" has the same id as an animal');
+  });
+
+  it('does not call every animal homeless when no habitats island loaded', () => {
+    const { relief, ...flat } = pond();
+    writeZoo(zoo([flat]), [duck(), duck('goose')]);
+    let message = '';
+    try { loadContent(dir); } catch (err) { message = err.message; }
+    expect(message).toMatch(/relief/);
+    expect(message).not.toMatch(/no habitat lists/);
+  });
+
+  it('needs its home habitat on the island, and land habitats need ground and a shape', () => {
+    writeZoo({ ...zoo([pond()]), island: { kind: 'habitats', home: { habitat: 'reef' }, habitats: [pond()] } });
+    expect(() => loadContent(dir)).toThrow('home habitat "reef" is not on the island');
+    rmSync(join(dir, 'animals'), { recursive: true });
+    const { relief, ...flat } = pond();
+    writeZoo(zoo([flat]));
+    expect(() => loadContent(dir)).toThrow(/relief/);
+  });
+
+  it('lets quests count habitats and animals', () => {
+    writeZoo(zoo([pond()], { quests: [{ id: 'visit', text: 'Visit the pond and meet the duck.', things: ['pond', 'duck'] }] }));
+    expect(() => loadContent(dir)).not.toThrow();
+  });
+});

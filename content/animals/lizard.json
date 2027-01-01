@@ -1,0 +1,20 @@
+{
+  "slug": "lizard",
+  "name": "Lizard",
+  "emoji": "🦎",
+  "group": "reptile",
+  "eats": "insects",
+  "line": "Lizards warm up by lying in the sun.",
+  "body": {
+    "plan": "reptile",
+    "color": "#caa05c",
+    "size": 0.6,
+    "len": 0.5,
+    "h": 0.08,
+    "w": 0.14,
+    "snout": 0.2
+  },
+  "hidden": {
+    "hint": "It is the colour of the sand."
+  }
+}

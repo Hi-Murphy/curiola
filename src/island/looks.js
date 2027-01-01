@@ -37,9 +37,28 @@ const mix = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : a + (b - a) * k);
 /** A look's amount: 0..1, or true / false. */
 export const amount = (on) => (typeof on === 'number' ? clamp01(on) : on ? 1 : 0);
 
+/**
+ * Snow for a vertex-coloured material (its colour is white, so the snow tag cannot whiten it):
+ * its shader mixes the surface toward snow by `strength` × the snow amount. Returns the material.
+ */
+export function paintSnow(material, strength) {
+  const uniform = { value: 0 };
+  material.userData.paintSnow = { strength, uniform };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPaintSnow = uniform;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uPaintSnow;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(${SNOW.r.toFixed(3)}, ${SNOW.g.toFixed(3)}, ${SNOW.b.toFixed(3)}), uPaintSnow);`);
+  };
+  material.customProgramCacheKey = () => 'paint-snow';
+  return material;
+}
+
 export function setSnow(root, on) {
   const k = amount(on);
   eachMaterial(root, (m) => {
+    const painted = m.userData.paintSnow;
+    if (painted) painted.uniform.value = painted.strength * k;
     if (m.userData.snow === undefined) return;
     m.color.copy(baseColor(m)).lerp(SNOW, m.userData.snow * k);
   });

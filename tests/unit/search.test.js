@@ -15,7 +15,8 @@ describe('searchItems', () => {
     expect(items.filter((i) => i.kind === 'thing')).toHaveLength(10);
     expect(items[0]).toMatchObject({ kind: 'thing', id: 'volcano', section: 'nature', name: 'Volcano', note: 'Nature', href: '/curiola/things/volcano/' });
     expect(items.find((i) => i.id === 'nature')).toMatchObject({ kind: 'place', open: true, note: 'Place', href: '/curiola/nature/' });
-    expect(items.find((i) => i.id === 'animals')).toMatchObject({ kind: 'place', open: false, note: 'Soon', href: null });
+    expect(items.find((i) => i.id === 'animals')).toMatchObject({ kind: 'place', open: true, note: 'Place', href: '/curiola/animals/' });
+    expect(items.find((i) => i.id === 'city')).toMatchObject({ kind: 'place', open: false, note: 'Soon', href: null });
   });
 });
 
@@ -61,6 +62,19 @@ describe('tripHops', () => {
   it('stays put when already there, and goes straight from pages without trips', () => {
     expect(tripHops(thing('rock'), thing('rock'))).toEqual([]);
     expect(tripHops({ level: 'list' }, thing('rock'))).toEqual([thing('rock')]);
+  });
+});
+
+describe('habitats', () => {
+  const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+  it('gives a habitat its page', () => {
+    expect(hrefFor(SAVANNA, '/curiola/')).toBe('/curiola/animals/savanna/');
+  });
+
+  it('leaves a habitat for its whole island, or climbs to Earth for another section', () => {
+    expect(tripHops(SAVANNA, ANIMALS)).toEqual([ANIMALS]);
+    expect(tripHops(SAVANNA, NATURE)).toEqual([EARTH, NATURE]);
+    expect(tripHops(SAVANNA, EARTH)).toEqual([EARTH]);
   });
 });
 

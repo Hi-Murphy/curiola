@@ -18,8 +18,16 @@ export const ISLAND_GREETINGS = Object.freeze({
   back: 'Where to next?',
 });
 
-/** Landing on a section's island: the first time points at its first thing (spec §11). */
+export const ANIMAL_GREETINGS = Object.freeze({
+  first: 'Animals live all over the world. Tap a place to see who lives there!',
+  back: 'Welcome back! Who will you meet today?',
+});
+
+/** Landing on a section's island: the first time points at its first thing (spec §11). A habitats island has its own hello. */
 export function islandGreeting(progress, section) {
+  if (section.island?.kind === 'habitats') {
+    return { text: progress.firstTime(`greet:${section.id}`) ? ANIMAL_GREETINGS.first : ANIMAL_GREETINGS.back, glow: null };
+  }
   if (!progress.firstTime(`greet:${section.id}`)) return { text: ISLAND_GREETINGS.back, glow: null };
   return { text: ISLAND_GREETINGS.first, glow: section.things[0] ?? null };
 }

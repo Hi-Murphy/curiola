@@ -49,10 +49,14 @@ function cloudCluster(material, spots) {
   return mergeByMaterial(group, { shadows: false });
 }
 
+const onNatureGrass = (x, z) => Math.hypot(x, z) <= islandRadius(Math.atan2(z, x), GRASS_R) - 0.7;
+
 /**
+ * @param waterways the island's river (some ripples land on it), or null for an island without one
  * @param keepOut circles ({ x, z, r }) puddles must avoid (things, the river, piers)
+ * @param onLand (x, z) → true where a puddle may lie; heightAt (x, z) → the ground height there
  */
-export function createRain({ rand, waterways, keepOut = [] }) {
+export function createRain({ rand, waterways = null, keepOut = [], onLand = onNatureGrass, heightAt = () => 0 }) {
   const group = new THREE.Group();
   group.name = 'Rain';
 
@@ -87,7 +91,7 @@ export function createRain({ rand, waterways, keepOut = [] }) {
   ripples.frustumCulled = false;
   const rings = [];
   for (let i = 0; i < RIPPLES; i++) {
-    const p = i < 6 ? waterways.river.getPointAt(rand()) : coastRing(rand() * Math.PI * 2);
+    const p = i < 6 && waterways ? waterways.river.getPointAt(rand()) : coastRing(rand() * Math.PI * 2);
     rings.push({ at: new THREE.Vector3(p.x, p.y + 0.02, p.z), phase: rand() });
   }
   group.add(ripples);
@@ -98,9 +102,9 @@ export function createRain({ rand, waterways, keepOut = [] }) {
     const r = 1 + rand() * 3.5;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (Math.hypot(x, z) > islandRadius(a, GRASS_R) - 0.7) continue;
+    if (!onLand(x, z)) continue;
     if (keepOut.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 0.5)) continue;
-    spots.push(new THREE.Vector3(x, 0.012, z));
+    spots.push(new THREE.Vector3(x, heightAt(x, z) + 0.012, z));
     made++;
   }
   const water = new THREE.MeshStandardMaterial({ color: '#8fc8de', roughness: 0.1 });

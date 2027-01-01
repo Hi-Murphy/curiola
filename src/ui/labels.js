@@ -54,11 +54,15 @@ export function deoverlap(boxes, gap = 4, fixed = [], bounds = { width: Infinity
   return offsets;
 }
 
-function makeTag(item, onSoon, onFocus, onFeather) {
+function makeTag(item, onSoon, onFocus, onFeather, onAnimal) {
   let el;
-  if (item.kind === 'open' || item.kind === 'thing') {
+  if (item.kind === 'open' || item.kind === 'thing' || item.kind === 'pin') {
     el = document.createElement('a');
     el.href = item.href;
+  } else if (item.kind === 'animal' || item.kind === 'peek') {
+    el = document.createElement('button');
+    el.type = 'button';
+    el.addEventListener('click', () => onAnimal(item.id));
   } else if (item.kind === 'soon') {
     el = document.createElement('button');
     el.type = 'button';
@@ -77,6 +81,17 @@ function makeTag(item, onSoon, onFocus, onFeather) {
   el.className = `tag ${item.kind}`;
   el.dataset.id = item.id;
   el.textContent = item.text;
+  if (item.label && (item.kind === 'pin' || item.kind === 'peek')) el.setAttribute('aria-label', item.label);
+  if (item.kind === 'pin') {               // the emoji, with the name sliding out on hover and focus
+    const icon = document.createElement('span');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = item.text;
+    const name = document.createElement('span');
+    name.className = 'pin-name';
+    name.setAttribute('aria-hidden', 'true');
+    name.textContent = item.label;
+    el.replaceChildren(icon, name);
+  }
   if (item.kind === 'step') {
     const number = document.createElement('i');
     number.textContent = String(item.n);
@@ -105,14 +120,15 @@ function makeTag(item, onSoon, onFocus, onFeather) {
 }
 
 /**
- * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|soon|fog|feather|step, text, href?, found? });
- * things and open places are links; a found thing gets a ★ and the `found` class.
+ * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|pin|soon|fog|feather|animal|peek|step, text, href?, label?, found? });
+ * things, open places and habitat pins are links; a found thing or animal gets a ★ and the `found` class.
+ * Animals and 👀 tags are buttons: onAnimal(id) fires on a press.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
  * `place(points, { avoid })` keeps labels out of the `avoid` boxes (the bubble and the buttons over the stage).
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
  * the focused label is never away. onFocus(id) fires when a label gets focus, onFocus(null) when it loses it.
  */
-export function createLabels(container, { onSoon = () => {}, onFocus = () => {}, onFeather = () => {} } = {}) {
+export function createLabels(container, { onSoon = () => {}, onFocus = () => {}, onFeather = () => {}, onAnimal = () => {} } = {}) {
   const root = document.createElement('div');
   root.className = 'tags';
   container.append(root);
@@ -127,7 +143,7 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
       root.replaceChildren();
       entries = new Map();
       for (const item of items) {
-        const el = makeTag(item, onSoon, onFocus, onFeather);
+        const el = makeTag(item, onSoon, onFocus, onFeather, onAnimal);
         root.append(el);
         entries.set(item.id, { el, w: 0, h: 0, away: true });
       }
@@ -149,7 +165,9 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
         }
         if (!p.visible) continue;
         if (!entry.w) {
-          entry.w = entry.el.offsetWidth;
+          const name = entry.el.querySelector('.pin-name');   // a pin measured while its name shows is still placed by the icon alone
+          const nameW = name ? name.offsetWidth + (parseFloat(getComputedStyle(name).marginLeft) || 0) : 0;
+          entry.w = entry.el.offsetWidth - nameW;
           entry.h = entry.el.offsetHeight;
         }
         shown.push({ entry, x: p.x, y: p.y });

@@ -25,8 +25,9 @@ describe('createClouds', () => {
       for (let i = 0; i < pos.count; i++) if (dir.fromBufferAttribute(pos, i).normalize().angleTo(center) < radius) return true;
       return false;
     };
-    expect(near('animals')).toBe(true);
+    expect(near('city')).toBe(true);
     expect(near('nature')).toBe(false);
+    expect(near('animals')).toBe(false);
   });
 
   it('floats above the ground and drifts', () => {

@@ -5,7 +5,7 @@ export const ALTITUDES = Object.freeze([
   { id: 'land', icon: '🌳', label: 'Land' },
 ]);
 
-const BY_LEVEL = { earth: 'earth', section: 'land', thing: 'land' };
+const BY_LEVEL = { earth: 'earth', section: 'land', habitat: 'land', thing: 'land' };
 
 /** Altitude for a page level; null for pages without a world (list, 404). */
 export const altitudeFor = (level) => BY_LEVEL[level] ?? null;

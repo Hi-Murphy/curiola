@@ -1,0 +1,21 @@
+{
+  "slug": "snow-petrel",
+  "name": "Snow petrel",
+  "emoji": "🕊️",
+  "group": "bird",
+  "eats": "fish",
+  "line": "Snow petrels are pure white birds that nest on icy cliffs.",
+  "body": {
+    "plan": "bird",
+    "color": "#f6f6f2",
+    "size": 0.6,
+    "h": 0.22,
+    "w": 0.1,
+    "beak": "#3a3d48",
+    "beakLen": 0.05,
+    "feet": "#4a4a52"
+  },
+  "hidden": {
+    "hint": "White feathers hide it on the snow."
+  }
+}

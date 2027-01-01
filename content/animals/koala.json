@@ -1,0 +1,19 @@
+{
+  "slug": "koala",
+  "name": "Koala",
+  "emoji": "🐨",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "Koalas sleep up to twenty hours a day.",
+  "body": {
+    "plan": "primate",
+    "color": "#a2a2aa",
+    "size": 0.75,
+    "face": "#d8d8dc",
+    "ear": "fluffy",
+    "bigNose": true
+  },
+  "hidden": {
+    "hint": "It sleeps in gum trees most of the day."
+  }
+}

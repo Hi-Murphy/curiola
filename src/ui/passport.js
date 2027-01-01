@@ -7,7 +7,7 @@ export function passportSummary(sections, stamps) {
 }
 
 /** The header pill and its card. Needs JavaScript (progress lives in localStorage), so the pill starts hidden. */
-export function createPassport({ button, panel, sections, progress, doc = document }) {
+export function createPassport({ button, panel, sections, progress, animals = {}, doc = document }) {
   if (!button || !panel) return null;
 
   function render() {
@@ -16,7 +16,8 @@ export function createPassport({ button, panel, sections, progress, doc = docume
       .map((i) => `<li class="stamp${i.done ? ' done' : ''}" title="${esc(i.name)}"><span aria-hidden="true">${esc(i.emoji)}</span><span class="sr-only">${esc(i.name)}: ${i.done ? 'visited' : 'not yet'}</span></li>`)
       .join('');
     const { feathers, stickers } = progress.get();
-    panel.innerHTML = `<h2><span aria-hidden="true">🛂</span> Explorer passport</h2><ul class="stamps">${stamps}</ul><p>${visited} of ${total} places visited</p><p class="feathers"><span aria-hidden="true">🪶</span> ${feathers.length} golden feather${feathers.length === 1 ? '' : 's'}</p><p class="stickers"><span aria-hidden="true">🌟</span> ${stickers.length} sticker${stickers.length === 1 ? '' : 's'}</p>`;
+    const met = progress.get().met.filter((slug) => animals[slug]);   // only animals that exist, like the Field guide
+    panel.innerHTML = `<h2><span aria-hidden="true">🛂</span> Explorer passport</h2><ul class="stamps">${stamps}</ul><p>${visited} of ${total} places visited</p><p class="feathers"><span aria-hidden="true">🪶</span> ${feathers.length} golden feather${feathers.length === 1 ? '' : 's'}</p><p class="stickers"><span aria-hidden="true">🌟</span> ${stickers.length} sticker${stickers.length === 1 ? '' : 's'}</p><p class="met"><span aria-hidden="true">📖</span> ${met.length} animal${met.length === 1 ? '' : 's'} met</p>`;
   }
 
   function open(on) {

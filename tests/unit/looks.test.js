@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { tag, setSnow, setRainGrey, setNightGlow, amount } from '../../src/island/looks.js';
+import { tag, setSnow, setRainGrey, setNightGlow, amount, paintSnow } from '../../src/island/looks.js';
 import { buildDiorama } from '../../src/island/diorama.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { thingModel } from '../../src/island/models.js';
@@ -89,5 +89,23 @@ describe('looks', () => {
 
   it('keeps an amount between 0 and 1', () => {
     expect([amount(-0.2), amount(1.4), amount(0)]).toEqual([0, 1, 0]);
+  });
+});
+
+describe('paintSnow', () => {
+  it('whitens a vertex-coloured material through its shader, by strength × snow', () => {
+    const m = paintSnow(new THREE.MeshStandardMaterial({ vertexColors: true }), 0.5);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    setSnow(mesh, 0.6);
+    expect(m.userData.paintSnow.uniform.value).toBeCloseTo(0.3);
+    const shader = { uniforms: {}, fragmentShader: '#include <common>\n#include <color_fragment>' };
+    m.onBeforeCompile(shader);
+    expect(shader.uniforms.uPaintSnow).toBe(m.userData.paintSnow.uniform);
+    expect(shader.fragmentShader).toContain('mix(diffuseColor.rgb');
+    expect(m.customProgramCacheKey()).toBe('paint-snow');
+    // the fake shader above stands in for three's: these are the chunks paintSnow hooks into
+    const real = THREE.ShaderLib.standard.fragmentShader;
+    expect(real).toContain('#include <common>');
+    expect(real).toContain('#include <color_fragment>');
   });
 });

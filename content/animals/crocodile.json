@@ -1,0 +1,22 @@
+{
+  "slug": "crocodile",
+  "name": "Crocodile",
+  "emoji": "🐊",
+  "group": "reptile",
+  "eats": "meat",
+  "line": "Crocodiles can hold their breath under water for an hour.",
+  "body": {
+    "plan": "reptile",
+    "color": "#5f7f44",
+    "size": 1,
+    "len": 0.8,
+    "h": 0.1,
+    "w": 0.2,
+    "snout": 0.9,
+    "ridges": "#4a6634",
+    "belly": "#c8cf96"
+  },
+  "hidden": {
+    "hint": "Only its eyes peek out of the water."
+  }
+}

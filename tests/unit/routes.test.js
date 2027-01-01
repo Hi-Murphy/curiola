@@ -21,6 +21,24 @@ describe('listRoutes', () => {
   });
 });
 
+describe('listRoutes with a habitats island', () => {
+  it('adds a page per habitat after its section', () => {
+    const habitats = {
+      sections: {
+        zoo: { id: 'zoo', status: 'open', things: [], island: { kind: 'habitats', habitats: [{ id: 'pond' }, { id: 'reef' }] } },
+      },
+      things: {},
+    };
+    expect(listRoutes(habitats)).toEqual([
+      { kind: 'earth', path: '/' },
+      { kind: 'section', path: '/zoo/', section: 'zoo' },
+      { kind: 'habitat', path: '/zoo/pond/', section: 'zoo', slug: 'pond' },
+      { kind: 'habitat', path: '/zoo/reef/', section: 'zoo', slug: 'reef' },
+      { kind: 'list', path: '/list/' },
+    ]);
+  });
+});
+
 describe('routeFromPath', () => {
   const at = (p, base = '/curiola/') => routeFromPath(p, routes, base);
 

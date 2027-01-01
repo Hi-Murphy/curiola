@@ -43,8 +43,9 @@ describe('renderPage', () => {
     const html = render(route('earth'));
     expect(html).toContain('<h1>Explore the world with Ola</h1>');
     expect(html).toContain('href="/curiola/nature/"');
-    expect(html).toContain('Animals<small>soon</small>');
-    expect(html).not.toContain('href="/curiola/animals/"');
+    expect(html).toContain('href="/curiola/animals/"');
+    expect(html).toContain('City<small>soon</small>');
+    expect(html).not.toContain('href="/curiola/city/"');
     expect(html.indexOf('Nature')).toBeLessThan(html.indexOf('Animals'));
     expect(html).toContain('<h2 class="places-title">In space</h2>');
     expect(html).toContain('Moon<small>soon</small>');
@@ -143,6 +144,21 @@ describe('renderPage', () => {
     expect(html).toContain('href="/curiola/things/volcano/"');
   });
 
+  it('lists the habitats of the Animals island on the list page', () => {
+    const doc = new JSDOM(render(route('list'))).window.document;
+    const group = [...doc.querySelectorAll('.list-section')].find((g) => g.querySelector('h2').textContent.includes('Animals'));
+    const links = [...group.querySelectorAll('a')];
+    expect(links).toHaveLength(14);
+    expect(links.map((a) => a.getAttribute('href'))).toContain('/curiola/animals/savanna/');
+    expect(links.find((a) => a.getAttribute('href') === '/curiola/animals/savanna/').textContent.trim()).toBe('🌾 Savanna');
+  });
+
+  it('escapes habitat names on the list page', () => {
+    const c = structuredClone(content);
+    c.sections.animals.island.habitats[0].name = '<b>x</b>';
+    expect(render(route('list'), c)).toContain('&lt;b&gt;x&lt;/b&gt;');
+  });
+
   it('renders the not-found page with a link home', () => {
     const html = render(NOT_FOUND);
     expect(html).toContain('<h1>Oops! Ola got lost.</h1>');
@@ -157,5 +173,34 @@ describe('renderPage', () => {
 
   it('throws for an unknown route kind', () => {
     expect(() => render({ kind: 'moon', path: '/moon/' })).toThrow(/No view for route kind "moon"/);
+  });
+});
+
+describe('habitat pages', () => {
+  const savanna = routes.find((r) => r.kind === 'habitat' && r.slug === 'savanna');
+
+  it('describe the habitat and who lives there, with the trail and a way back', () => {
+    const html = render(savanna);
+    const doc = new JSDOM(html).window.document;
+    expect(doc.title).toBe('Savanna · Animals · Curiola');
+    expect(doc.body.dataset).toMatchObject({ level: 'habitat', section: 'animals', slug: 'savanna' });
+    expect(doc.querySelector('h1').textContent).toBe('🌾 Savanna');
+    expect(doc.querySelector('.lead').textContent).toBe('Hot and grassy, with a few tall trees.');
+    expect([...doc.querySelectorAll('.things li')].map((li) => li.textContent.trim())).toEqual(['🦁 Lion', '🦒 Giraffe', '🐘 Elephant', '🦓 Zebra', '🐾 Meerkat']);
+    expect(doc.querySelector('.crumbs').textContent).toContain('Animals');
+    expect(doc.querySelector('.bar-actions a.back').getAttribute('href')).toBe('/curiola/animals/');
+  });
+
+  it('say "Antarctica", not "the Antarctica", in the description', () => {
+    const html = render(routes.find((r) => r.kind === 'habitat' && r.slug === 'antarctica'));
+    expect(html).toContain('Meet the animals that live in Antarctica.');
+    expect(html).not.toContain('the Antarctica');
+    expect(render(savanna)).toContain('Meet the animals that live in the Savanna.');
+  });
+
+  it('list the habitats on the Animals island page', () => {
+    const html = render(routes.find((r) => r.kind === 'section' && r.section === 'animals'));
+    expect(html).toContain('href="/curiola/animals/savanna/"');
+    expect(html).toContain('href="/curiola/animals/reef/"');
   });
 });

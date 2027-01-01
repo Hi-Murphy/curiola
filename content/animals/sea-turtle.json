@@ -1,0 +1,17 @@
+{
+  "slug": "sea-turtle",
+  "name": "Sea turtle",
+  "emoji": "🐢",
+  "group": "reptile",
+  "eats": "plants",
+  "line": "Sea turtles swim across whole oceans.",
+  "body": {
+    "plan": "turtle",
+    "color": "#5a8a6a",
+    "size": 1.1,
+    "plates": "#4a7456",
+    "skin": "#a8c49a",
+    "flippers": true
+  },
+  "moves": "swim"
+}

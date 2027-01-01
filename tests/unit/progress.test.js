@@ -14,8 +14,27 @@ function fakeStorage(initial = {}) {
 describe('createProgress', () => {
   it('starts empty', () => {
     expect(createProgress({ storage: fakeStorage() }).get()).toEqual({
-      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], sky: { weather: 'sun', time: 'day' }, last: null,
+      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], met: [], sky: { weather: 'sun', time: 'day' }, last: null,
     });
+  });
+
+  it('keeps met animals, once each, and reads old saves without them', () => {
+    const storage = fakeStorage();
+    const progress = createProgress({ storage });
+    expect(progress.meet('lion')).toBe(true);
+    expect(progress.meet('lion')).toBe(false);
+    expect(progress.hasMet('lion')).toBe(true);
+    expect(createProgress({ storage }).get().met).toEqual(['lion']);
+    const old = fakeStorage();
+    old.setItem('curiola:progress', JSON.stringify({ v: 1, stamps: ['nature'], seen: [], things: [] }));
+    expect(createProgress({ storage: old }).get()).toMatchObject({ stamps: ['nature'], met: [] });
+  });
+
+  it('remembers the last habitat on an island without visiting a thing', () => {
+    const progress = createProgress({ storage: fakeStorage() });
+    progress.setLastIn('animals', 'savanna');
+    expect(progress.lastThingIn('animals')).toBe('savanna');
+    expect(progress.get().things).toEqual([]);
   });
 
   it('keeps stickers, once each', () => {
@@ -141,6 +160,9 @@ describe('createProgress', () => {
     expect(bad.get().stamps).toEqual([]);
     expect(bad.hasStamp('x')).toBe(false);
     expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":0,"stamps":["x"]}' }) }).get().stamps).toEqual([]);
+    const corrupt = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":1,"stamps":["nature"],"met":"x"}' }) });
+    expect(corrupt.get().stamps).toEqual([]);
+    expect(corrupt.get().met).toEqual([]);
   });
 
   it('keeps working in memory when storage is missing or throws', () => {

@@ -1,0 +1,20 @@
+{
+  "slug": "polar-bear",
+  "name": "Polar bear",
+  "emoji": "🐻‍❄️",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "Polar bears swim between sheets of sea ice.",
+  "body": {
+    "plan": "quad",
+    "color": "#f3efe3",
+    "size": 1.15,
+    "len": 0.62,
+    "h": 0.34,
+    "leg": 0.16,
+    "head": 0.15,
+    "ear": "round",
+    "tail": "short",
+    "snout": 0.6
+  }
+}

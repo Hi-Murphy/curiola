@@ -47,7 +47,8 @@ describe('Earth scene', () => {
 
   it('offers a label for every place and for unexplored land', () => {
     expect(view.labelItems).toContainEqual({ id: 'nature', kind: 'open', text: '🌿 Nature', href: '/curiola/nature/' });
-    expect(view.labelItems).toContainEqual({ id: 'animals', kind: 'soon', text: '🐾 Animals' });
+    expect(view.labelItems).toContainEqual({ id: 'animals', kind: 'open', text: '🐾 Animals', href: '/curiola/animals/' });
+    expect(view.labelItems).toContainEqual({ id: 'city', kind: 'soon', text: '🏙️ City' });
     expect(view.labelItems).toContainEqual({ id: 'moon', kind: 'soon', text: '🌙 Moon' });
     expect(view.labelItems).toContainEqual({ id: 'wild-east', kind: 'fog', text: '❓ Not explored yet' });
   });

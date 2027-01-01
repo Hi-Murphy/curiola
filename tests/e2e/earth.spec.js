@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const html = (page) => page.locator('html');
 const natureTag = (page) => page.locator('.tags a.tag', { hasText: 'Nature' });
-const animalsTag = (page) => page.locator('.tags button.tag', { hasText: 'Animals' });
+const moonTag = (page) => page.locator('.tags button.tag', { hasText: 'Moon' });
 // Skip the first-visit intro so labels hold still.
 const returning = () => localStorage.setItem('curiola:progress', JSON.stringify({ v: 1, stamps: [], seen: ['greet:earth'], last: null }));
 
@@ -11,7 +11,7 @@ test('Earth shows the globe with places to tap', async ({ page }) => {
   await page.goto('');
   await expect(html(page)).toHaveAttribute('data-scene', 'earth');
   await expect(natureTag(page)).toBeVisible();
-  await expect(animalsTag(page)).toBeVisible();
+  await expect(page.locator('.tags a.tag', { hasText: 'Animals' })).toBeVisible();
   await expect(page.locator('.alt [aria-current]')).toContainText('Earth');
   const box = await page.locator('#stage canvas').boundingBox();
   expect(box.height).toBeGreaterThan(400);
@@ -64,8 +64,8 @@ test('places can be reached with the keyboard', async ({ page }) => {
 test('a soon place says it is still under the clouds', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('');
-  await animalsTag(page).click();
-  await expect(page.locator('.bubble')).toHaveText('Animals is still under the clouds. Coming soon!');
+  await moonTag(page).click();
+  await expect(page.locator('.bubble')).toHaveText('Moon is still under the clouds. Coming soon!');
 });
 
 test('Ola greets first-time visitors and welcomes them back', async ({ page }) => {

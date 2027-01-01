@@ -111,3 +111,20 @@ describe('weather fades', () => {
     expect(clouds.position.x).not.toBe(0);
   });
 });
+
+describe('rain on an island without a river', () => {
+  it('ripples the sea and lays puddles only where the island says, at its ground height', () => {
+    const onLand = (x, z) => x > 0 && Math.hypot(x, z) < 4;
+    const rain = createRain({ rand: seeded(9), onLand, heightAt: () => 0.3 });
+    const puddles = rain.group.getObjectByName('Puddles');
+    expect(puddles.count).toBe(3);
+    for (let i = 0; i < puddles.count; i++) {
+      const m = new THREE.Matrix4();
+      puddles.getMatrixAt(i, m);
+      const p = new THREE.Vector3().setFromMatrixPosition(m);
+      expect(onLand(p.x, p.z)).toBe(true);
+      expect(p.y).toBeCloseTo(0.312);
+    }
+    expect(rain.group.getObjectByName('Ripples')).toBeTruthy();
+  });
+});

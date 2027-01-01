@@ -40,6 +40,34 @@ describe('createBubble', () => {
     expect(bubble.element.classList.contains('docked')).toBe(true);
   });
 
+  it('opens to the left of the point when asked, with its tail near its right end', () => {
+    const bubble = createBubble(document.createElement('div'));
+    bubble.say('Hi!');
+    bubble.place({ x: 300, y: 80, visible: true, side: 'left' });
+    expect(bubble.element.classList.contains('to-left')).toBe(true);
+    expect(bubble.element.style.transform).toContain('translate(-78%');
+    bubble.place({ x: 300, y: 80, visible: true });
+    expect(bubble.element.classList.contains('to-left')).toBe(false);
+    expect(bubble.element.style.transform).toContain('translate(-22%');
+    bubble.place({ x: 300, y: 80, visible: true, side: 'left' });
+    bubble.place(null);
+    expect(bubble.element.classList.contains('to-left')).toBe(false);   // docked: the corner owl, not a side tail
+  });
+
+  it('opens the other way when its side would run into a card or button', () => {
+    const bubble = createBubble(document.createElement('div'));
+    Object.defineProperty(bubble.element, 'offsetWidth', { value: 200 });   // jsdom has no layout: opening right it spans 256–456, left 144–344
+    Object.defineProperty(bubble.element, 'offsetHeight', { value: 60 });
+    bubble.say('Hi!');
+    bubble.place({ x: 300, y: 80, visible: true }, { avoid: [{ left: 290, top: 0, right: 400, bottom: 100 }] });
+    expect(bubble.element.classList.contains('to-left')).toBe(false);   // both sides run into it: keeps its side
+    bubble.place({ x: 300, y: 80, visible: true }, { avoid: [{ left: 350, top: 0, right: 460, bottom: 100 }] });
+    expect(bubble.element.classList.contains('to-left')).toBe(true);
+    expect(bubble.rect()).toEqual({ left: 144, top: 18, right: 344, bottom: 78 });
+    bubble.place({ x: 300, y: 80, visible: true, side: 'left' }, { avoid: [{ left: 140, top: 0, right: 250, bottom: 100 }] });
+    expect(bubble.element.classList.contains('to-left')).toBe(false);
+  });
+
   it('docks on narrow screens even when there is a point', () => {
     const container = document.createElement('div');
     Object.defineProperty(container, 'clientWidth', { value: 390 });
@@ -93,7 +121,7 @@ describe('passport', () => {
     button = document.querySelector('.passport-btn');
     panel = document.getElementById('passport');
     progress = createProgress({ storage: storage() });
-    createPassport({ button, panel, sections, progress });
+    createPassport({ button, panel, sections, progress, animals: { lion: {}, owl: {} } });
   });
 
   it('shows the pill and opens and closes the card', () => {
@@ -128,5 +156,13 @@ describe('passport', () => {
     progress.addSticker('volcano');
     expect(panel.textContent).toContain('1 sticker');
     expect(panel.textContent).not.toContain('1 stickers');
+  });
+
+  it('counts animals met, ignoring slugs it does not know', () => {
+    expect(panel.textContent).toContain('0 animals met');
+    progress.meet('lion');
+    progress.meet('dragon');
+    expect(panel.textContent).toContain('1 animal met');
+    expect(panel.textContent).not.toContain('2 animals met');
   });
 });

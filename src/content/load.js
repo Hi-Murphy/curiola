@@ -10,6 +10,7 @@ const readSchema = (name) =>
 const ajv = new Ajv({ allErrors: true });
 const validateSection = ajv.compile(readSchema('section'));
 const validateThing = ajv.compile(readSchema('thing'));
+const validateAnimal = ajv.compile(readSchema('animal'));
 
 // Section ids that would collide with fixed routes (/things/..., /list/).
 const RESERVED_IDS = ['things', 'list'];
@@ -21,11 +22,11 @@ function describeError(e) {
   return text;
 }
 
-function readFolder(root, folder, validate, key, errors) {
+function readFolder(root, folder, validate, key, errors, { optional = false } = {}) {
   const out = {};
   const dir = join(root, folder);
   if (!existsSync(dir)) {
-    errors.push(`${folder}/: missing folder`);
+    if (!optional) errors.push(`${folder}/: missing folder`);
     return out;
   }
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
@@ -52,21 +53,37 @@ function readFolder(root, folder, validate, key, errors) {
 
 /**
  * Load and validate all content under `root`.
- * @returns {{ sections: Record<string, object>, things: Record<string, object> }}
+ * @returns {{ sections: Record<string, object>, things: Record<string, object>, animals: Record<string, object> }}
  * @throws {Error} listing every problem found.
  */
 export function loadContent(root) {
   const errors = [];
   const sections = readFolder(root, 'sections', validateSection, 'id', errors);
   const things = readFolder(root, 'things', validateThing, 'slug', errors);
+  const animals = readFolder(root, 'animals', validateAnimal, 'slug', errors, { optional: true });
+  const homeOf = new Map();   // animal slug → the habitat that lists it
 
   const bodies = new Map();
   for (const s of Object.values(sections)) {
     const file = `sections/${s.id}.json`;
     if (RESERVED_IDS.includes(s.id)) errors.push(`${file}: id "${s.id}" is reserved`);
-    if (s.status === 'open' && s.things.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
+    const habitats = s.island?.kind === 'habitats' ? s.island.habitats : [];
+    if (s.status === 'open' && s.things.length === 0 && habitats.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
     if (s.status === 'open' && !s.island) errors.push(`${file}: open section "${s.id}" needs an island`);
-    if (s.island) {
+    if (habitats.length) {
+      const ids = habitats.map((h) => h.id);
+      const again = ids.find((id, i) => ids.indexOf(id) !== i);
+      if (again) errors.push(`${file}: habitat "${again}" is listed twice`);
+      if (!ids.includes(s.island.home.habitat)) errors.push(`${file}: home habitat "${s.island.home.habitat}" is not on the island`);
+      for (const h of habitats) {
+        if (animals[h.id]) errors.push(`${file}: habitat "${h.id}" has the same id as an animal`);   // quest steps name both
+        for (const slug of h.animals) {
+          if (!animals[slug]) errors.push(`${file}: habitat "${h.id}" lists unknown animal "${slug}"`);
+          else if (homeOf.has(slug)) errors.push(`${file}: animal "${slug}" is in "${homeOf.get(slug)}" and "${h.id}"`);
+          else homeOf.set(slug, h.id);
+        }
+      }
+    } else if (s.island) {
       const ids = s.island.docks.map((d) => d.id);
       const twice = ids.find((id, i) => ids.indexOf(id) !== i);
       if (twice) errors.push(`${file}: dock "${twice}" is listed twice`);
@@ -80,9 +97,11 @@ export function loadContent(root) {
     };
     twice(s.quests, 'quest');
     twice(s.feathers, 'feather');
+    // A quest counts things; on a habitats island also habitats (visited) and animals (met).
+    const countable = new Set([...s.things, ...habitats.flatMap((h) => [h.id, ...h.animals])]);
     for (const quest of s.quests ?? []) {
       for (const slug of quest.things) {
-        if (!s.things.includes(slug)) errors.push(`${file}: quest "${quest.id}" lists "${slug}", which is not in this section`);
+        if (!countable.has(slug)) errors.push(`${file}: quest "${quest.id}" lists "${slug}", which is not in this section`);
       }
       const need = quest.count ?? quest.things.length;
       if (need > quest.things.length) {
@@ -109,7 +128,7 @@ export function loadContent(root) {
     if (!s) errors.push(`${file}: unknown section "${t.section}"`);
     else if (s.status !== 'open') errors.push(`${file}: section "${s.id}" is not open yet`);
     else if (!s.things.includes(t.slug)) errors.push(`${file}: section "${s.id}" does not list this thing`);
-    if (s?.island && t.island.dock && !s.island.docks.some((d) => d.id === t.island.dock)) {
+    if (s?.island?.docks && t.island.dock && !s.island.docks.some((d) => d.id === t.island.dock)) {
       errors.push(`${file}: dock "${t.island.dock}" is not on the ${s.id} island`);
     }
     for (const n of t.next) {
@@ -118,6 +137,12 @@ export function loadContent(root) {
     }
   }
 
+  // Without a loaded habitats island (one broken file) every animal would look homeless.
+  const anyIsland = Object.values(sections).some((s) => s.island?.kind === 'habitats');
+  for (const slug of anyIsland ? Object.keys(animals) : []) {
+    if (!homeOf.has(slug)) errors.push(`animals/${slug}.json: no habitat lists this animal`);
+  }
+
   if (errors.length) throw new Error(`Content is invalid:\n- ${errors.join('\n- ')}`);
-  return { sections, things };
+  return { sections, things, animals };
 }

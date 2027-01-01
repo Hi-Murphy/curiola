@@ -1,0 +1,23 @@
+{
+  "slug": "owl",
+  "name": "Owl",
+  "emoji": "🦉",
+  "group": "bird",
+  "eats": "meat",
+  "line": "Owls fly without a sound on soft, fluffy feathers.",
+  "body": {
+    "plan": "bird",
+    "color": "#a0805c",
+    "size": 0.85,
+    "h": 0.32,
+    "w": 0.13,
+    "belly": "#ecdcc0",
+    "face": "#f0e2c8",
+    "tufts": true,
+    "beak": "#e8b45a",
+    "beakLen": 0.05
+  },
+  "when": {
+    "time": "night"
+  }
+}

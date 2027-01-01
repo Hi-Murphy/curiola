@@ -26,10 +26,8 @@ import { wind } from '../island/wind.js';
 import { createRiverFlow } from '../island/water.js';
 import { createFeather } from '../island/feather.js';
 import { visibleFeathers, islandFeather } from '../app/quests.js';
+import { viewHeight, startTurn } from '../island/view.js';
 
-const VIEW = 12.2;                                  // world units visible vertically on wide screens
-const PORTRAIT = 1.2;                               // narrower than this (width / height), the island starts turned
-const MIN_WIDTH = 13.5;                             // narrow screens show the whole island (tile corners may crop)
 const LOOK = new THREE.Vector3(0.4, 0.1, 0.4);
 const OLA_SCALE = 0.75;
 const BOAT_SCALE = 0.42;
@@ -39,16 +37,6 @@ const FACE_CAMERA = Math.PI / 4;                    // the camera looks from (+x
 let motionQuery;
 const prefersReducedMotion = () =>
   (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;
-
-/** Visible height of the orthographic view for a screen aspect. */
-export function viewHeight(aspect) {
-  return Math.max(VIEW, MIN_WIDTH / aspect);
-}
-
-/** How far the island starts turned, in degrees clockwise: on narrow screens, by the section's portraitTurn. */
-export function startTurn(aspect, island) {
-  return aspect < PORTRAIT ? island.portraitTurn ?? 0 : 0;
-}
 
 export function createScene({
   width,

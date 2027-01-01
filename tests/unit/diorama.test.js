@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildDiorama } from '../../src/island/diorama.js';
+import { buildDiorama, buildTile } from '../../src/island/diorama.js';
 import { buildWaterways } from '../../src/island/waterways.js';
 import { islandRadius, GRASS_R, RIVER_Y, SEA_Y } from '../../src/island/shape.js';
 import { drawCalls } from '../../src/core/draw-calls.js';
@@ -56,5 +56,15 @@ describe('buildDiorama', () => {
   it('casts and receives shadows on the island', () => {
     expect(diorama.getObjectByName('Grass').receiveShadow).toBe(true);
     expect(diorama.getObjectByName('Decor').children.every((m) => m.castShadow)).toBe(true);
+  });
+});
+
+describe('buildTile', () => {
+  it('is the rock and soil slabs and the sea, shared by every island', () => {
+    const tile = buildTile();
+    expect(tile.name).toBe('Tile');
+    expect(tile.getObjectByName('Ground')).toBeTruthy();
+    expect(tile.getObjectByName('Sea').material.transparent).toBe(true);
+    expect(diorama.getObjectByName('Tile')).toBeTruthy();
   });
 });

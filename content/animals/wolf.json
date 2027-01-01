@@ -1,0 +1,23 @@
+{
+  "slug": "wolf",
+  "name": "Wolf",
+  "emoji": "🐺",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "Wolves live and hunt together in a family called a pack.",
+  "body": {
+    "plan": "quad",
+    "color": "#9a9ca4",
+    "size": 1,
+    "len": 0.48,
+    "h": 0.24,
+    "leg": 0.2,
+    "head": 0.12,
+    "belly": "#d6d6da",
+    "tail": "bushy",
+    "snout": 0.75
+  },
+  "when": {
+    "time": "night"
+  }
+}

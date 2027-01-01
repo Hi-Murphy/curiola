@@ -1,0 +1,15 @@
+{
+  "slug": "seahorse",
+  "name": "Seahorse",
+  "emoji": "🐴",
+  "group": "fish",
+  "eats": "krill",
+  "line": "Seahorse dads carry the babies in a pouch.",
+  "body": {
+    "plan": "seahorse",
+    "color": "#f2b65a",
+    "size": 1.1,
+    "fins": "#f6d08a"
+  },
+  "moves": "swim"
+}

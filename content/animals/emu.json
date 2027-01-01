@@ -1,0 +1,21 @@
+{
+  "slug": "emu",
+  "name": "Emu",
+  "emoji": "🐦",
+  "group": "bird",
+  "eats": "both",
+  "line": "Emus cannot fly, but they run really fast.",
+  "body": {
+    "plan": "bird",
+    "color": "#6a5a4a",
+    "size": 1,
+    "h": 0.32,
+    "w": 0.15,
+    "legs": 0.3,
+    "neck": 0.18,
+    "headColor": "#5a6a7a",
+    "beak": "#4a4a4a",
+    "beakLen": 0.06,
+    "feet": "#7a6a5a"
+  }
+}

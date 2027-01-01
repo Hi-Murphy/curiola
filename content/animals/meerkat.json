@@ -1,0 +1,23 @@
+{
+  "slug": "meerkat",
+  "name": "Meerkat",
+  "emoji": "🐾",
+  "group": "mammal",
+  "eats": "insects",
+  "line": "Meerkats take turns standing guard for their family.",
+  "body": {
+    "plan": "hopper",
+    "color": "#cfae7a",
+    "size": 0.65,
+    "h": 0.34,
+    "w": 0.07,
+    "belly": "#ecdcbc",
+    "mask": "#5a4a3a",
+    "ears": 0.4,
+    "feet": 0.06,
+    "tail": 0.2
+  },
+  "hidden": {
+    "hint": "It pops out of its burrow to look around."
+  }
+}

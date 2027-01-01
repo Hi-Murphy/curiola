@@ -54,17 +54,17 @@ test('picking a soon place during a search trip only gets an answer: the trip ca
   await expect(html(page)).toHaveAttribute('data-scene', 'earth');
   await search(page, 'lava');
   await page.keyboard.press('Enter');
-  await search(page, 'anim');                                // while the first hop (the dive) plays
-  await page.locator('.search-result', { hasText: 'Animals' }).click();
+  await search(page, 'city');                                // while the first hop (the dive) plays
+  await page.locator('.search-result', { hasText: 'City' }).click();
   await expect(page).toHaveURL(/\/curiola\/things\/volcano\/$/, { timeout: 10_000 });
 });
 
 test('a place under the clouds: Ola says it is coming soon', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('');
-  await search(page, 'anim');
-  await page.locator('.search-result', { hasText: 'Animals' }).click();
-  await expect(page.locator('.bubble')).toHaveText('Animals is still under the clouds. Coming soon!');
+  await search(page, 'city');
+  await page.locator('.search-result', { hasText: 'City' }).click();
+  await expect(page.locator('.bubble')).toHaveText('City is still under the clouds. Coming soon!');
   await expect(page).toHaveURL(/\/curiola\/$/);
 });
 
@@ -81,9 +81,9 @@ test.describe('without a 3D world', () => {
   test('a soon place is told in the panel, where Ola cannot be seen', async ({ page }) => {
     await page.addInitScript(returning);
     await page.goto('?nowebgl');
-    await search(page, 'anim');
-    await page.locator('.search-result', { hasText: 'Animals' }).click();
-    await expect(page.locator('.search-note')).toHaveText('Animals is still under the clouds. Coming soon!');
+    await search(page, 'city');
+    await page.locator('.search-result', { hasText: 'City' }).click();
+    await expect(page.locator('.search-note')).toHaveText('City is still under the clouds. Coming soon!');
     await expect(page.locator('#search')).toBeVisible();
     await page.getByRole('searchbox', { name: 'Search Curiola' }).fill('earth');
     await expect(page.locator('.search-note')).toHaveText('');

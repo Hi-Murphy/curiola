@@ -1,0 +1,26 @@
+{
+  "slug": "red-panda",
+  "name": "Red panda",
+  "emoji": "🦝",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "Red pandas wrap their stripy tails around them like a blanket.",
+  "body": {
+    "plan": "quad",
+    "color": "#c8603a",
+    "size": 0.75,
+    "len": 0.4,
+    "h": 0.2,
+    "leg": 0.13,
+    "head": 0.11,
+    "muzzle": "#f4ece0",
+    "legs": "#3f3230",
+    "earColor": "#f4ece0",
+    "tail": "ringed",
+    "tip": "#f0c8a0",
+    "snout": 0.4
+  },
+  "hidden": {
+    "hint": "It naps high up in the trees."
+  }
+}

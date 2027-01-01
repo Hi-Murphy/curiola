@@ -1,0 +1,16 @@
+{
+  "slug": "monkey",
+  "name": "Monkey",
+  "emoji": "🐒",
+  "group": "mammal",
+  "eats": "both",
+  "line": "Monkeys swing through the trees with their long arms.",
+  "body": {
+    "plan": "primate",
+    "color": "#8a5a38",
+    "size": 0.95,
+    "face": "#e8caa2",
+    "tail": true,
+    "arms": "long"
+  }
+}

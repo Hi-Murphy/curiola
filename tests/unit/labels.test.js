@@ -249,3 +249,51 @@ describe('createLabels', () => {
     expect(el.textContent).toBe('1Magma');
   });
 });
+
+describe('Animals island labels', () => {
+  let container, labels, onAnimal;
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.replaceChildren(container);
+    onAnimal = vi.fn();
+    labels = createLabels(container, { onAnimal });
+    labels.set([
+      { id: 'habitat:savanna', kind: 'pin', text: '🌾', label: 'Savanna', href: '/curiola/animals/savanna/' },
+      { id: 'animal:lion', kind: 'animal', text: 'Lion', found: true },
+      { id: 'peek:meerkat', kind: 'peek', text: '👀', label: 'Someone is hiding here' },
+    ]);
+  });
+  const tag = (id) => container.querySelector(`[data-id="${id}"]`);
+
+  it('makes a habitat pin a link: the emoji shows, the name slides out, and readers hear the name', () => {
+    const pin = tag('habitat:savanna');
+    expect(pin.tagName).toBe('A');
+    expect(pin.getAttribute('href')).toBe('/curiola/animals/savanna/');
+    expect(pin.getAttribute('aria-label')).toBe('Savanna');
+    expect(pin.className).toContain('tag pin');
+    expect(pin.querySelector('.pin-name').textContent).toBe('Savanna');
+    expect(pin.textContent).toBe('🌾Savanna');
+    expect([...pin.children].map((c) => c.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+  });
+
+  it('places a pin by its width without the name, even when it is measured while the name shows', () => {
+    const pin = tag('habitat:savanna');
+    const name = pin.querySelector('.pin-name');
+    name.style.marginLeft = '6px';
+    Object.defineProperty(pin, 'offsetWidth', { value: 90 });   // icon 34 + margin 6 + name 50
+    Object.defineProperty(pin, 'offsetHeight', { value: 20 });
+    Object.defineProperty(name, 'offsetWidth', { value: 50 });
+    Object.defineProperty(labels.element, 'clientWidth', { value: 300 });
+    labels.place([{ id: 'habitat:savanna', x: 100, y: 150, visible: true }]);
+    expect(pin.style.transform).toBe('translate(83px, 122px)');   // 100 - 34 / 2
+  });
+
+  it('makes animals and 👀 tags buttons that call onAnimal', () => {
+    tag('animal:lion').click();
+    tag('peek:meerkat').click();
+    expect(onAnimal.mock.calls).toEqual([['animal:lion'], ['peek:meerkat']]);
+    expect(tag('animal:lion').tagName).toBe('BUTTON');
+    expect(tag('animal:lion').textContent).toBe('★ Lion');
+    expect(tag('peek:meerkat').getAttribute('aria-label')).toBe('Someone is hiding here');
+  });
+});

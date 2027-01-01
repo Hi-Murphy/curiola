@@ -1,0 +1,20 @@
+{
+  "slug": "mountain-goat",
+  "name": "Mountain goat",
+  "emoji": "🐐",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "Mountain goats climb steep cliffs with grippy hooves.",
+  "body": {
+    "plan": "quad",
+    "color": "#f2eee5",
+    "size": 0.9,
+    "len": 0.42,
+    "h": 0.26,
+    "leg": 0.2,
+    "head": 0.1,
+    "horns": "#4a4a4a",
+    "tail": "short",
+    "snout": 0.7
+  }
+}

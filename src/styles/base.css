@@ -25,7 +25,7 @@ a { color: inherit; }
 #overlay { position: absolute; inset: 0; pointer-events: none; }
 html:not(.webgl) .world { display: none; }
 .webgl .fallback { display: none; }
-body[data-level="earth"] .world, body[data-level="section"] .world { height: 56vh; min-height: 320px; }
+body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) .world { height: 56vh; min-height: 320px; }
 body[data-level="thing"] .world { height: 50vh; min-height: 300px; }
 body[data-level="list"] .world, body[data-level="not-found"] .world { display: none; }
 
@@ -105,7 +105,7 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Earth and section pages: the 3D world fills the screen and the panel floats on it */
-.webgl body:is([data-level="earth"], [data-level="section"]) {
+.webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) {
   display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
   height: 100vh; height: 100dvh; overflow: hidden; color: var(--ink);
 }
@@ -119,28 +119,28 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
    the initial values are the fallback */
 @property --island-top { syntax: '<color>'; inherits: true; initial-value: #a8d8ec; }
 @property --island-bottom { syntax: '<color>'; inherits: true; initial-value: #e8f4ee; }
-.webgl body[data-level="section"] { isolation: isolate; background: linear-gradient(var(--island-top), var(--island-bottom)); }
-.webgl body:is([data-level="earth"], [data-level="section"]) .bar { background: transparent; position: relative; z-index: 3; }
+.webgl body:is([data-level="section"], [data-level="habitat"]) { isolation: isolate; background: linear-gradient(var(--island-top), var(--island-bottom)); }
+.webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) .bar { background: transparent; position: relative; z-index: 3; }
 .webgl body[data-level="earth"] .bar { border-color: rgba(255, 253, 248, 0.12); color: var(--cream); }
-.webgl body[data-level="section"] .bar { border-color: rgba(43, 58, 85, 0.08); }
+.webgl body:is([data-level="section"], [data-level="habitat"]) .bar { border-color: rgba(43, 58, 85, 0.08); }
 .webgl body[data-level="earth"] .crumbs, .webgl body[data-level="earth"] .crumbs [aria-current] { color: var(--cream); }
-.webgl body:is([data-level="earth"], [data-level="section"]) .world { grid-row: 2; grid-column: 1; height: auto; min-height: 0; background: transparent; }
-.webgl body:is([data-level="earth"], [data-level="section"]) #panel {
+.webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) .world { grid-row: 2; grid-column: 1; height: auto; min-height: 0; background: transparent; }
+.webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) #panel {
   grid-row: 2; grid-column: 1; align-self: end; justify-self: start; position: relative; z-index: 2;
   width: min(360px, calc(100% - 48px)); max-height: calc(100% - 48px); overflow: auto;
   margin: 0 0 24px 24px; padding: 18px 20px; background: var(--cream);
   border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(20, 24, 52, 0.25);
 }
-.webgl body:is([data-level="earth"], [data-level="section"]) #panel h1 { font-size: 30px; letter-spacing: -0.5px; }
-.webgl body:is([data-level="earth"], [data-level="section"]) #panel .lead { font-size: 17px; margin: 6px 0 4px; }
-body:is([data-level="earth"], [data-level="section"]) #stage canvas { touch-action: none; cursor: grab; }
+.webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) #panel h1 { font-size: 30px; letter-spacing: -0.5px; }
+.webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) #panel .lead { font-size: 17px; margin: 6px 0 4px; }
+body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) #stage canvas { touch-action: none; cursor: grab; }
 @media (max-width: 899px) {
-  .webgl body:is([data-level="earth"], [data-level="section"]) #panel { justify-self: stretch; width: auto; max-height: 40%; margin: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .webgl body:is([data-level="earth"], [data-level="section"], [data-level="habitat"]) #panel { justify-self: stretch; width: auto; max-height: 40%; margin: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 }
 
 /* with WebGL the labels are the links; the panel is just a small title card */
 .webgl body[data-level="earth"] #panel :is(.places-title, .places),
-.webgl body[data-level="section"] #panel .things { display: none; }
+.webgl body:is([data-level="section"], [data-level="habitat"]) #panel :is(.things, .things-title) { display: none; }
 
 /* place labels */
 .tags { position: absolute; inset: 0; z-index: 2; transition: opacity 200ms ease; }   /* under the buttons and the altitude bar, over the quest card */
@@ -163,6 +163,13 @@ html[data-trip] .tag { pointer-events: none; }
 .tag.fog { --tag-bg: rgba(43, 58, 85, 0.82); color: #e6e9f5; cursor: default; pointer-events: none; }
 .tag.thing { --tag-bg: var(--cream); color: var(--ink); font-size: 15px; }
 .tag.found { --tag-bg: var(--sun-bg); }
+.tag.pin { justify-content: center; min-width: 44px; padding: 8px 10px; font-size: 20px; gap: 0; }
+.tag.pin .pin-name { max-width: 0; overflow: hidden; font-size: 15px; opacity: 0; transition: max-width 200ms ease, opacity 200ms ease, margin 200ms ease; }
+.tag.pin:hover, .tag.pin:focus-visible { z-index: 1; }
+.tag.pin:hover .pin-name, .tag.pin:focus-visible .pin-name { max-width: 12em; opacity: 1; margin-left: 6px; }
+.tag.animal { font-size: 15px; }
+.tag.peek { --tag-bg: var(--ink); color: #fff; font-size: 18px; animation: peek-bob 1.2s ease-in-out infinite; }
+@keyframes peek-bob { 50% { translate: 0 -4px; } }
 .tag small { font-size: 11px; font-weight: 800; background: #eef2f8; color: var(--ink2); padding: 2px 6px; border-radius: 6px; }
 .tag:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 .tag.glow { animation: tag-glow 1.6s ease-in-out infinite; }
@@ -175,6 +182,7 @@ html[data-trip] .tag { pointer-events: none; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); pointer-events: none; transition: opacity 200ms ease;
 }
 .bubble::before { content: ""; position: absolute; left: 22%; bottom: -7px; border: 7px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+.bubble.to-left::before { left: auto; right: 22%; }   /* opens to Ola's left: the tail sits near its right end */
 .bubble.docked { left: 16px; top: 16px; padding-left: 44px; }
 /* docked away from Ola: a small owl shows who is talking (the empty alt text keeps screen readers quiet about it) */
 .bubble.docked::before {
@@ -212,6 +220,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .bar-actions:empty + .search-link, .bar-actions:empty + .search-link + .search-btn { margin-left: auto; }
   .tag, .tag.thing { font-size: 13px; padding: 6px 10px; min-height: 36px; }
   .tag.open { font-size: 14px; }
+  .tag.pin { font-size: 18px; padding: 6px 8px; min-width: 44px; }
   .tag::before { content: ""; position: absolute; inset: -4px 0; }  /* keeps a 44px tap target */
 }
 
@@ -261,6 +270,27 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .cover { transition-duration: 150ms; }
   .tag { transition: none; }
   .tag.glow { animation: none; box-shadow: 0 0 0 4px rgba(244, 196, 85, 0.6); }
+  .tag.peek { animation: none; }
+  .tag.pin .pin-name { transition: none; }
+}
+
+/* Field guide (Animals island): a pill above the turn control, and its panel (over the altitude bar while open) */
+.field-guide { position: absolute; right: 16px; bottom: 92px; z-index: 4; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.field-guide[hidden] { display: none; }
+.guide-panel { order: -1; width: 280px; max-height: min(60vh, 460px); overflow: auto; padding: 14px 16px; background: var(--cream); color: var(--ink); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(20, 24, 52, 0.25); }
+.guide-panel h2 { font-size: 16px; margin: 0; }
+.guide-panel h3 { font-size: 14px; margin: 12px 0 4px; }
+.guide-animals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-animals li { padding: 4px 10px; border-radius: 999px; background: #f1ede4; font-size: 13px; font-weight: 800; }
+.guide-animals li.met { background: var(--sun-bg); }
+.guide-animals li.unknown { color: var(--ink2); font-weight: 700; }
+/* not met yet: a round "?" badge in the tile's colours (the ❔ emoji drew tiny and faint) */
+.guide-q { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 2px; border-radius: 50%; background: var(--ink2); color: #f1ede4; font-size: 12px; font-weight: 900; line-height: 1; vertical-align: -3px; }
+@media (max-width: 899px) {
+  .field-guide { right: 12px; bottom: auto; top: 172px; }
+  .guide-panel { order: 1; width: min(300px, calc(100vw - 24px)); max-height: min(460px, calc(100dvh - 320px)); }
+  /* the open panel fills most of the stage: its animal tags would crowd up under the buttons, so they wait until it closes */
+  body.guide-open .tags { visibility: hidden; }
 }
 
 /* island turn control: ⟲ compass ⟳ */
@@ -279,7 +309,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 }
 
 /* island at night: stars and a soft moon behind the canvas (a layer, so they can fade), and a light header */
-.webgl body[data-level="section"]::before {
+.webgl body:is([data-level="section"], [data-level="habitat"])::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
   background:
     radial-gradient(circle at 36% 15%, rgba(255, 244, 207, 0.95) 0 22px, rgba(255, 240, 190, 0.25) 23px 48px, transparent 49px),
@@ -291,18 +321,18 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
     radial-gradient(1.5px 1.5px at 22% 40%, #fff7d6 99%, transparent),
     radial-gradient(1.5px 1.5px at 70% 44%, #fff7d6 99%, transparent);
 }
-.webgl body[data-level="section"][data-time="night"]::before { opacity: 1; }
-.webgl body[data-level="section"][data-sky-ease] { transition: --island-top 1.5s ease-in-out, --island-bottom 1.5s ease-in-out; }
-.webgl body[data-level="section"][data-sky-ease]::before { transition: opacity 1.5s ease-in-out; }
-.webgl body[data-level="section"][data-sky-ease] :is(.bar, .crumbs, .crumbs [aria-current]) { transition: color 1.5s ease-in-out, border-color 1.5s ease-in-out; }
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-time="night"]::before { opacity: 1; }
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-sky-ease] { transition: --island-top 1.5s ease-in-out, --island-bottom 1.5s ease-in-out; }
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-sky-ease]::before { transition: opacity 1.5s ease-in-out; }
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-sky-ease] :is(.bar, .crumbs, .crumbs [aria-current]) { transition: color 1.5s ease-in-out, border-color 1.5s ease-in-out; }
 @media (prefers-reduced-motion: reduce) {
-  .webgl body[data-level="section"][data-sky-ease],
-  .webgl body[data-level="section"][data-sky-ease]::before,
-  .webgl body[data-level="section"][data-sky-ease] :is(.bar, .crumbs, .crumbs [aria-current]) { transition: none; }
+  .webgl body:is([data-level="section"], [data-level="habitat"])[data-sky-ease],
+  .webgl body:is([data-level="section"], [data-level="habitat"])[data-sky-ease]::before,
+  .webgl body:is([data-level="section"], [data-level="habitat"])[data-sky-ease] :is(.bar, .crumbs, .crumbs [aria-current]) { transition: none; }
 }
-.webgl body[data-level="section"][data-time="night"] .bar { color: var(--cream); border-color: rgba(255, 253, 248, 0.12); }
-.webgl body[data-level="section"][data-time="night"] .crumbs,
-.webgl body[data-level="section"][data-time="night"] .crumbs [aria-current] { color: var(--cream); }
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-time="night"] .bar { color: var(--cream); border-color: rgba(255, 253, 248, 0.12); }
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-time="night"] .crumbs,
+.webgl body:is([data-level="section"], [data-level="habitat"])[data-time="night"] .crumbs [aria-current] { color: var(--cream); }
 
 /* feather labels */
 .tag.feather { --tag-bg: var(--sun); color: var(--ink); font-size: 18px; padding: 6px 12px; animation: tag-glow 1.6s ease-in-out infinite; }
@@ -330,6 +360,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .sky-control { left: auto; right: 12px; top: 116px; }
   .sky-toggle { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 50%; background: var(--cream); font-size: 22px; box-shadow: 0 6px 18px rgba(43, 58, 85, 0.16); cursor: pointer; }
   .sky-panel { display: none; margin-top: 8px; }
+  .sky-control.open { z-index: 5; }   /* the open panel drops over the Field guide pill (z-index 4) */
   .sky-control.open .sky-panel { display: block; }
   .quest-card { top: 124px; left: 12px; right: auto; bottom: auto; width: auto; max-width: 60%; padding: 8px 12px; display: flex; gap: 8px; align-items: baseline; }
   .quest-card h2 { display: none; }

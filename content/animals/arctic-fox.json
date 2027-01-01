@@ -1,0 +1,22 @@
+{
+  "slug": "arctic-fox",
+  "name": "Arctic fox",
+  "emoji": "🦊",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "Its thick white coat keeps it warm in the snow.",
+  "body": {
+    "plan": "quad",
+    "color": "#f6f5f1",
+    "size": 0.8,
+    "len": 0.42,
+    "h": 0.2,
+    "leg": 0.14,
+    "head": 0.11,
+    "tail": "bushy",
+    "snout": 0.7
+  },
+  "hidden": {
+    "hint": "Its white coat hides it in the snow."
+  }
+}
