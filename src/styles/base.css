@@ -219,7 +219,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .bar-actions:empty + .search-link, .bar-actions:empty + .search-link + .search-btn { margin-left: auto; }
   .tag, .tag.thing { font-size: 13px; padding: 6px 10px; min-height: 36px; }
   .tag.open { font-size: 14px; }
-  .tag.pin { font-size: 18px; padding: 6px 8px; min-width: 40px; }
+  .tag.pin { font-size: 18px; padding: 6px 8px; min-width: 44px; }
   .tag::before { content: ""; position: absolute; inset: -4px 0; }  /* keeps a 44px tap target */
 }
 

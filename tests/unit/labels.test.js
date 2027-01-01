@@ -273,6 +273,19 @@ describe('Animals island labels', () => {
     expect(pin.className).toContain('tag pin');
     expect(pin.querySelector('.pin-name').textContent).toBe('Savanna');
     expect(pin.textContent).toBe('🌾Savanna');
+    expect([...pin.children].map((c) => c.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
+  });
+
+  it('places a pin by its width without the name, even when it is measured while the name shows', () => {
+    const pin = tag('habitat:savanna');
+    const name = pin.querySelector('.pin-name');
+    name.style.marginLeft = '6px';
+    Object.defineProperty(pin, 'offsetWidth', { value: 90 });   // icon 34 + margin 6 + name 50
+    Object.defineProperty(pin, 'offsetHeight', { value: 20 });
+    Object.defineProperty(name, 'offsetWidth', { value: 50 });
+    Object.defineProperty(labels.element, 'clientWidth', { value: 300 });
+    labels.place([{ id: 'habitat:savanna', x: 100, y: 150, visible: true }]);
+    expect(pin.style.transform).toBe('translate(83px, 122px)');   // 100 - 34 / 2
   });
 
   it('makes animals and 👀 tags buttons that call onAnimal', () => {

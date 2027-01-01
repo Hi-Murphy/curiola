@@ -165,7 +165,9 @@ export function createLabels(container, { onSoon = () => {}, onFocus = () => {},
         }
         if (!p.visible) continue;
         if (!entry.w) {
-          entry.w = entry.el.offsetWidth;
+          const name = entry.el.querySelector('.pin-name');   // a pin measured while its name shows is still placed by the icon alone
+          const nameW = name ? name.offsetWidth + (parseFloat(getComputedStyle(name).marginLeft) || 0) : 0;
+          entry.w = entry.el.offsetWidth - nameW;
           entry.h = entry.el.offsetHeight;
         }
         shown.push({ entry, x: p.x, y: p.y });
