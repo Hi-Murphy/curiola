@@ -1,0 +1,23 @@
+{
+  "slug": "red-fox",
+  "name": "Red fox",
+  "emoji": "🦊",
+  "group": "mammal",
+  "eats": "both",
+  "line": "Foxes hear mice moving under the ground.",
+  "body": {
+    "plan": "quad",
+    "color": "#e0833e",
+    "size": 0.85,
+    "len": 0.42,
+    "h": 0.2,
+    "leg": 0.14,
+    "head": 0.11,
+    "belly": "#f6eee0",
+    "muzzle": "#f6eee0",
+    "legs": "#4a3a32",
+    "tail": "bushy",
+    "tip": "#f6eee0",
+    "snout": 0.75
+  }
+}

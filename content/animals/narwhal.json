@@ -1,0 +1,20 @@
+{
+  "slug": "narwhal",
+  "name": "Narwhal",
+  "emoji": "🐳",
+  "group": "mammal",
+  "eats": "fish",
+  "line": "A narwhal’s long tusk is really a tooth.",
+  "body": {
+    "plan": "whale",
+    "color": "#a8b4c0",
+    "size": 1,
+    "len": 0.7,
+    "tusk": true,
+    "spots": "#6a7888"
+  },
+  "moves": "swim",
+  "hidden": {
+    "hint": "It swims deep under the ice."
+  }
+}

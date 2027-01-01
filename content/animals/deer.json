@@ -1,0 +1,23 @@
+{
+  "slug": "deer",
+  "name": "Deer",
+  "emoji": "🦌",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "Baby deer have white spots to hide among the leaves.",
+  "body": {
+    "plan": "quad",
+    "color": "#b98050",
+    "size": 1,
+    "len": 0.46,
+    "h": 0.25,
+    "leg": 0.28,
+    "head": 0.1,
+    "neck": 0.1,
+    "belly": "#ecd6b8",
+    "antlers": "small",
+    "tail": "short",
+    "tip": "#f6eee0",
+    "snout": 0.6
+  }
+}

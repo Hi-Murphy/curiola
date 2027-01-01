@@ -1,0 +1,21 @@
+{
+  "slug": "golden-eagle",
+  "name": "Golden eagle",
+  "emoji": "🦅",
+  "group": "bird",
+  "eats": "meat",
+  "line": "Eagles can spot a rabbit from far up in the sky.",
+  "body": {
+    "plan": "bird",
+    "color": "#7a5a3e",
+    "size": 1,
+    "h": 0.3,
+    "w": 0.12,
+    "headColor": "#c99a5a",
+    "beak": "#f0c05a",
+    "beakLen": 0.08,
+    "spread": 0.5,
+    "tail": true
+  },
+  "moves": "fly"
+}

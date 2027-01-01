@@ -1,0 +1,15 @@
+{
+  "slug": "turtle",
+  "name": "Turtle",
+  "emoji": "🐢",
+  "group": "reptile",
+  "eats": "both",
+  "line": "A turtle carries its home on its back.",
+  "body": {
+    "plan": "turtle",
+    "color": "#6a8a4c",
+    "size": 0.8,
+    "plates": "#56743e",
+    "skin": "#9bbf7a"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "slug": "dragonfly",
+  "name": "Dragonfly",
+  "emoji": "🪰",
+  "group": "insect",
+  "eats": "insects",
+  "line": "Dragonflies can fly forwards, backwards and sideways.",
+  "body": {
+    "plan": "insect",
+    "color": "#3fb0c4",
+    "size": 1,
+    "wings": "#e4f2f6"
+  },
+  "moves": "fly"
+}

@@ -1,0 +1,19 @@
+{
+  "slug": "kingfisher",
+  "name": "Kingfisher",
+  "emoji": "🐦",
+  "group": "bird",
+  "eats": "fish",
+  "line": "Kingfishers dive head-first to catch fish.",
+  "body": {
+    "plan": "bird",
+    "color": "#2f8fd0",
+    "size": 0.65,
+    "h": 0.24,
+    "w": 0.1,
+    "belly": "#f29a4a",
+    "beak": "#3a3d48",
+    "beakLen": 0.11,
+    "tail": true
+  }
+}

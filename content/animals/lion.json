@@ -1,0 +1,22 @@
+{
+  "slug": "lion",
+  "name": "Lion",
+  "emoji": "🦁",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "Lions live in family groups called prides.",
+  "body": {
+    "plan": "quad",
+    "color": "#daa85a",
+    "size": 1.15,
+    "len": 0.52,
+    "h": 0.26,
+    "leg": 0.18,
+    "head": 0.13,
+    "mane": "#a0603a",
+    "ear": "round",
+    "tail": "tuft",
+    "tip": "#7a4a2a",
+    "snout": 0.4
+  }
+}

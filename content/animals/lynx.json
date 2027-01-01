@@ -1,0 +1,26 @@
+{
+  "slug": "lynx",
+  "name": "Lynx",
+  "emoji": "🐈",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "A lynx has big furry paws that work like snowshoes.",
+  "body": {
+    "plan": "quad",
+    "color": "#c8a77d",
+    "size": 0.85,
+    "len": 0.46,
+    "h": 0.24,
+    "leg": 0.2,
+    "head": 0.12,
+    "ear": "tall",
+    "earColor": "#8a6a4a",
+    "tail": "short",
+    "tip": "#5a4636",
+    "snout": 0.35,
+    "spots": "#9a7a58"
+  },
+  "hidden": {
+    "hint": "Its spotty fur blends into the forest."
+  }
+}

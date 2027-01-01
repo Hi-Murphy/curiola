@@ -9,6 +9,11 @@ const sections = import.meta.glob('../../content/things/*.json', { eager: true, 
 const islands = import.meta.glob('../../content/things/*.json', { eager: true, import: 'island' });
 const keywords = import.meta.glob('../../content/things/*.json', { eager: true, import: 'keywords' });
 
+const animalFiles = import.meta.glob('../../content/animals/*.json', { eager: true, import: 'default' });
+
+/** Every animal on a habitats island (island data only; small files), keyed by slug. */
+export const ANIMALS = Object.freeze(Object.fromEntries(Object.values(animalFiles).map((a) => [a.slug, a])));
+
 /** Every section, keyed by id. */
 export const SECTIONS = Object.freeze(Object.fromEntries(Object.values(sectionFiles).map((s) => [s.id, s])));
 

@@ -1,0 +1,24 @@
+{
+  "slug": "giraffe",
+  "name": "Giraffe",
+  "emoji": "🦒",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "A giraffe’s tongue is as long as your arm.",
+  "body": {
+    "plan": "quad",
+    "color": "#eabb60",
+    "size": 1.2,
+    "len": 0.44,
+    "h": 0.28,
+    "leg": 0.5,
+    "head": 0.09,
+    "neck": 0.62,
+    "spots": "#a0603a",
+    "horns": "#a0603a",
+    "ear": "point",
+    "tail": "tuft",
+    "tip": "#5a3a2a",
+    "snout": 0.7
+  }
+}

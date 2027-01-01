@@ -1,0 +1,22 @@
+{
+  "slug": "camel",
+  "name": "Camel",
+  "emoji": "🐪",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "A camel can walk for days in the hot desert.",
+  "body": {
+    "plan": "quad",
+    "color": "#d6aa6a",
+    "size": 1.2,
+    "len": 0.56,
+    "h": 0.28,
+    "leg": 0.42,
+    "head": 0.1,
+    "neck": 0.24,
+    "hump": true,
+    "ear": "round",
+    "tail": "tuft",
+    "snout": 0.8
+  }
+}

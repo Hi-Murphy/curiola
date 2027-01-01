@@ -1,0 +1,18 @@
+{
+  "slug": "hedgehog",
+  "name": "Hedgehog",
+  "emoji": "🦔",
+  "group": "mammal",
+  "eats": "insects",
+  "line": "A hedgehog rolls into a prickly ball when it is scared.",
+  "body": {
+    "plan": "hedgehog",
+    "color": "#a88a6c",
+    "size": 0.75,
+    "spikes": "#6e5640",
+    "face": "#e6d2b6"
+  },
+  "hidden": {
+    "hint": "It curls up under the leaves."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "slug": "fennec-fox",
+  "name": "Fennec fox",
+  "emoji": "🦊",
+  "group": "mammal",
+  "eats": "insects",
+  "line": "Its giant ears help it stay cool and hear bugs underground.",
+  "body": {
+    "plan": "quad",
+    "color": "#f0d09a",
+    "size": 0.75,
+    "len": 0.36,
+    "h": 0.18,
+    "leg": 0.13,
+    "head": 0.1,
+    "ear": "tall",
+    "earColor": "#f6e0bc",
+    "tail": "bushy",
+    "tip": "#6a5040",
+    "snout": 0.6
+  },
+  "when": {
+    "time": "night"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "slug": "jaguar",
+  "name": "Jaguar",
+  "emoji": "🐆",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "Unlike most cats, jaguars love to swim.",
+  "body": {
+    "plan": "quad",
+    "color": "#e0a648",
+    "size": 1,
+    "len": 0.52,
+    "h": 0.25,
+    "leg": 0.17,
+    "head": 0.13,
+    "ear": "round",
+    "spots": "#6a4a30",
+    "belly": "#f4e4c4",
+    "tail": "thin",
+    "snout": 0.35
+  },
+  "when": {
+    "time": "night"
+  }
+}

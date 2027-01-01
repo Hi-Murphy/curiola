@@ -1,0 +1,17 @@
+{
+  "slug": "walrus",
+  "name": "Walrus",
+  "emoji": "🦭",
+  "group": "mammal",
+  "eats": "fish",
+  "line": "Walruses use their long tusks to pull themselves onto the ice.",
+  "body": {
+    "plan": "seal",
+    "color": "#a9826a",
+    "size": 1,
+    "len": 0.66,
+    "h": 0.26,
+    "muzzle": "#c8a68c",
+    "tusks": true
+  }
+}

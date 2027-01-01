@@ -1,0 +1,22 @@
+{
+  "slug": "moose",
+  "name": "Moose",
+  "emoji": "🫎",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "A moose can wade into lakes to munch water plants.",
+  "body": {
+    "plan": "quad",
+    "color": "#6f4f38",
+    "size": 1.2,
+    "len": 0.5,
+    "h": 0.28,
+    "leg": 0.32,
+    "head": 0.12,
+    "neck": 0.06,
+    "snout": 0.9,
+    "antlers": "big",
+    "legs": "#8a6a52",
+    "tail": "short"
+  }
+}

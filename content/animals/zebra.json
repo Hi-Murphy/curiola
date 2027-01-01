@@ -1,0 +1,23 @@
+{
+  "slug": "zebra",
+  "name": "Zebra",
+  "emoji": "🦓",
+  "group": "mammal",
+  "eats": "plants",
+  "line": "No two zebras have the same stripes.",
+  "body": {
+    "plan": "quad",
+    "color": "#f4f4f2",
+    "size": 1,
+    "len": 0.48,
+    "h": 0.26,
+    "leg": 0.28,
+    "head": 0.1,
+    "neck": 0.1,
+    "stripes": "#3a3d48",
+    "mane": "#3a3d48",
+    "tail": "tuft",
+    "tip": "#3a3d48",
+    "snout": 0.8
+  }
+}

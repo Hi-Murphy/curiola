@@ -3,10 +3,376 @@
   "name": "Animals",
   "emoji": "🐾",
   "status": "soon",
-  "intro": "Giraffes, whales and more are on their way.",
+  "intro": "Polar bears, pandas, penguins and more. Visit their homes all over the world!",
   "order": 2,
   "realm": "earth",
-  "globe": { "lat": -14, "lon": 30, "radius": 0.44, "color": "#e3cf8c" },
-  "landmarks": ["giraffe", "acacia"],
+  "globe": {
+    "lat": -14,
+    "lon": 30,
+    "radius": 0.44,
+    "color": "#e3cf8c"
+  },
+  "landmarks": [
+    "giraffe",
+    "acacia"
+  ],
+  "island": {
+    "kind": "habitats",
+    "portraitTurn": 90,
+    "home": {
+      "habitat": "savanna"
+    },
+    "habitats": [
+      {
+        "id": "arctic",
+        "name": "Arctic",
+        "emoji": "🧊",
+        "at": [
+          -3.6,
+          -0.82
+        ],
+        "about": "Frozen sea and snow, cold all year.",
+        "ground": "#f4f8fb",
+        "relief": "plateau",
+        "props": "ice",
+        "animals": [
+          "polar-bear",
+          "arctic-fox",
+          "walrus"
+        ]
+      },
+      {
+        "id": "taiga",
+        "name": "Snowy forest",
+        "emoji": "🌲",
+        "at": [
+          -2.72,
+          1.9
+        ],
+        "about": "Tall pine trees and long, snowy winters.",
+        "ground": "#d3e0d3",
+        "relief": "hills",
+        "props": "snowpine",
+        "animals": [
+          "moose",
+          "wolf",
+          "lynx"
+        ]
+      },
+      {
+        "id": "mountains",
+        "name": "Mountains",
+        "emoji": "🏔️",
+        "at": [
+          -1.56,
+          -2.99
+        ],
+        "about": "Steep, rocky and windy, with snow on top.",
+        "ground": "#aaa59c",
+        "relief": "peak",
+        "props": "rock",
+        "animals": [
+          "mountain-goat",
+          "snow-leopard",
+          "golden-eagle"
+        ]
+      },
+      {
+        "id": "woodland",
+        "name": "Woodland",
+        "emoji": "🍂",
+        "at": [
+          -1.36,
+          -0.54
+        ],
+        "about": "Leafy trees that change colour in autumn.",
+        "ground": "#93c771",
+        "relief": "gentle",
+        "props": "oak",
+        "animals": [
+          "deer",
+          "red-fox",
+          "hedgehog",
+          "owl"
+        ]
+      },
+      {
+        "id": "bamboo",
+        "name": "Bamboo forest",
+        "emoji": "🎋",
+        "at": [
+          -0.95,
+          2.58
+        ],
+        "about": "Misty hills covered in tall bamboo.",
+        "ground": "#a9d077",
+        "relief": "rounded",
+        "props": "bamboo",
+        "animals": [
+          "giant-panda",
+          "red-panda"
+        ]
+      },
+      {
+        "id": "pond",
+        "name": "Pond",
+        "emoji": "🪷",
+        "at": [
+          0.54,
+          -3.33
+        ],
+        "about": "Still, fresh water with reeds all around.",
+        "ground": "#82c06c",
+        "relief": "bowl",
+        "props": "reeds",
+        "animals": [
+          "duck",
+          "frog",
+          "turtle",
+          "dragonfly"
+        ]
+      },
+      {
+        "id": "rainforest",
+        "name": "Rainforest",
+        "emoji": "🌴",
+        "at": [
+          0.68,
+          -1.16
+        ],
+        "about": "Hot and rainy, with giant trees.",
+        "ground": "#4f9d50",
+        "relief": "bumps",
+        "props": "jungle",
+        "animals": [
+          "monkey",
+          "toucan",
+          "sloth",
+          "jaguar",
+          "butterfly"
+        ]
+      },
+      {
+        "id": "savanna",
+        "name": "Savanna",
+        "emoji": "🌾",
+        "at": [
+          0.61,
+          1.29
+        ],
+        "about": "Hot and grassy, with a few tall trees.",
+        "ground": "#dcc66c",
+        "relief": "plain",
+        "props": "acacia",
+        "animals": [
+          "lion",
+          "giraffe",
+          "elephant",
+          "zebra",
+          "meerkat"
+        ]
+      },
+      {
+        "id": "mangrove",
+        "name": "Mangrove",
+        "emoji": "🌿",
+        "at": [
+          0.95,
+          3.67
+        ],
+        "about": "Trees on stilts where the river meets the sea.",
+        "ground": "#74ae7c",
+        "relief": "wet",
+        "props": "mangrove",
+        "animals": [
+          "crocodile",
+          "mudskipper",
+          "kingfisher"
+        ]
+      },
+      {
+        "id": "desert",
+        "name": "Desert",
+        "emoji": "🏜️",
+        "at": [
+          2.24,
+          -2.04
+        ],
+        "about": "Hot and dry, with sand and rocks.",
+        "ground": "#eed59c",
+        "relief": "dunes",
+        "props": "cactus",
+        "animals": [
+          "camel",
+          "fennec-fox",
+          "lizard"
+        ]
+      },
+      {
+        "id": "outback",
+        "name": "Outback",
+        "emoji": "🪨",
+        "at": [
+          2.52,
+          0.75
+        ],
+        "about": "Wide red land with gum trees.",
+        "ground": "#d98c52",
+        "relief": "plain",
+        "props": "gum",
+        "animals": [
+          "kangaroo",
+          "koala",
+          "emu"
+        ]
+      },
+      {
+        "id": "antarctica",
+        "name": "Antarctica",
+        "emoji": "🐧",
+        "at": [
+          3.74,
+          -0.34
+        ],
+        "about": "The coldest place on Earth, all ice.",
+        "ground": "#eef4f8",
+        "relief": "plateau",
+        "props": "ice",
+        "animals": [
+          "emperor-penguin",
+          "seal",
+          "snow-petrel"
+        ]
+      },
+      {
+        "id": "polarsea",
+        "name": "Cold sea",
+        "emoji": "🐋",
+        "at": [
+          -5.6,
+          2.2
+        ],
+        "about": "Icy water where whales swim.",
+        "sea": true,
+        "props": "floe",
+        "animals": [
+          "blue-whale",
+          "narwhal"
+        ]
+      },
+      {
+        "id": "reef",
+        "name": "Coral reef",
+        "emoji": "🐠",
+        "at": [
+          3.4,
+          5.25
+        ],
+        "about": "Warm, clear water full of colourful coral.",
+        "sea": true,
+        "props": "coral",
+        "animals": [
+          "clownfish",
+          "sea-turtle",
+          "seahorse",
+          "shark"
+        ]
+      }
+    ]
+  },
+  "quests": [
+    {
+      "id": "hidden",
+      "text": "Find 3 hidden animals.",
+      "things": [
+        "arctic-fox",
+        "lynx",
+        "snow-leopard",
+        "hedgehog",
+        "red-panda",
+        "sloth",
+        "meerkat",
+        "crocodile",
+        "lizard",
+        "koala",
+        "snow-petrel",
+        "narwhal"
+      ],
+      "count": 3
+    },
+    {
+      "id": "night",
+      "text": "At night, meet 2 animals that only come out in the dark.",
+      "things": [
+        "wolf",
+        "owl",
+        "jaguar",
+        "fennec-fox"
+      ],
+      "count": 2,
+      "when": {
+        "time": "night"
+      }
+    },
+    {
+      "id": "rain-pond",
+      "text": "Make it rain, then visit the Pond.",
+      "things": [
+        "pond"
+      ],
+      "when": {
+        "weather": "rain"
+      }
+    },
+    {
+      "id": "cold",
+      "text": "Meet 3 animals that live where it is cold.",
+      "things": [
+        "polar-bear",
+        "arctic-fox",
+        "walrus",
+        "moose",
+        "wolf",
+        "lynx",
+        "mountain-goat",
+        "snow-leopard",
+        "emperor-penguin",
+        "seal",
+        "snow-petrel",
+        "blue-whale",
+        "narwhal"
+      ],
+      "count": 3
+    }
+  ],
+  "feathers": [
+    {
+      "id": "peak",
+      "x": -3.22,
+      "y": 1.84,
+      "z": 1.01,
+      "when": {
+        "weather": "snow"
+      }
+    },
+    {
+      "id": "acacia",
+      "x": 0.59,
+      "y": 0.55,
+      "z": -0.83,
+      "when": {
+        "time": "sunset"
+      }
+    },
+    {
+      "id": "cactus",
+      "x": -0.61,
+      "y": 0.71,
+      "z": 3.38,
+      "when": {
+        "time": "night"
+      }
+    }
+  ],
   "things": []
 }

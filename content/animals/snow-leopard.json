@@ -1,0 +1,24 @@
+{
+  "slug": "snow-leopard",
+  "name": "Snow leopard",
+  "emoji": "🐆",
+  "group": "mammal",
+  "eats": "meat",
+  "line": "Its long fluffy tail keeps its nose warm when it sleeps.",
+  "body": {
+    "plan": "quad",
+    "color": "#dedcd4",
+    "size": 0.9,
+    "len": 0.5,
+    "h": 0.24,
+    "leg": 0.17,
+    "head": 0.12,
+    "ear": "round",
+    "spots": "#8a8a88",
+    "tail": "bushy",
+    "snout": 0.35
+  },
+  "hidden": {
+    "hint": "Grey spots look just like rocks and snow."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "slug": "duck",
+  "name": "Duck",
+  "emoji": "🦆",
+  "group": "bird",
+  "eats": "plants",
+  "line": "Ducks have oily feathers, so water rolls right off.",
+  "body": {
+    "plan": "bird",
+    "color": "#c9a878",
+    "size": 0.8,
+    "h": 0.22,
+    "w": 0.14,
+    "headColor": "#5f9a5a",
+    "beak": "#f0b24a",
+    "beakLen": 0.07,
+    "beakR": 0.035,
+    "tail": true
+  }
+}

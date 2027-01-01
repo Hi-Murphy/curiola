@@ -1,0 +1,17 @@
+{
+  "slug": "mudskipper",
+  "name": "Mudskipper",
+  "emoji": "🐟",
+  "group": "fish",
+  "eats": "insects",
+  "line": "A mudskipper is a fish that walks on mud.",
+  "body": {
+    "plan": "fish",
+    "color": "#8a8a6a",
+    "size": 0.9,
+    "len": 0.26,
+    "bulgy": true,
+    "walker": true,
+    "fins": "#6a7a9a"
+  }
+}

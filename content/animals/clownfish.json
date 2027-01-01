@@ -1,0 +1,17 @@
+{
+  "slug": "clownfish",
+  "name": "Clownfish",
+  "emoji": "🐠",
+  "group": "fish",
+  "eats": "both",
+  "line": "Clownfish live safely among stinging sea anemones.",
+  "body": {
+    "plan": "fish",
+    "color": "#f4873e",
+    "size": 0.9,
+    "len": 0.24,
+    "stripes": "#f8f6f0",
+    "fins": "#f4873e"
+  },
+  "moves": "swim"
+}

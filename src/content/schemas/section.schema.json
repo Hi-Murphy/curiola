@@ -11,6 +11,26 @@
         "time": { "enum": ["morning", "day", "sunset", "night"] }
       }
     },
+    "habitat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "emoji", "at", "about", "animals"],
+      "properties": {
+        "id": { "$ref": "#/definitions/slug" },
+        "name": { "type": "string", "minLength": 1 },
+        "emoji": { "type": "string", "minLength": 1 },
+        "at": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": -6, "maximum": 6 } },
+        "about": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sea": { "type": "boolean" },
+        "ground": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+        "relief": { "enum": ["plateau", "hills", "gentle", "rounded", "peak", "bowl", "bumps", "plain", "wet", "dunes"] },
+        "props": { "enum": ["ice", "snowpine", "rock", "oak", "bamboo", "reeds", "jungle", "acacia", "mangrove", "cactus", "gum", "coral", "floe"] },
+        "animals": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/slug" } }
+      },
+      "if": { "required": ["sea"], "properties": { "sea": { "const": true } } },
+      "then": { "properties": { "ground": false, "relief": false } },
+      "else": { "required": ["ground", "relief"] }
+    },
     "spot": {
       "type": "object",
       "additionalProperties": false,
@@ -52,8 +72,19 @@
     "island": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["river", "docks"],
       "properties": {
+        "kind": { "enum": ["river", "habitats"] },
+        "home": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["habitat"],
+          "properties": { "habitat": { "$ref": "#/definitions/slug" } }
+        },
+        "habitats": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/habitat" }
+        },
         "river": {
           "type": "array",
           "minItems": 2,
@@ -89,7 +120,10 @@
             "lantern": { "$ref": "#/definitions/spot" }
           }
         }
-      }
+      },
+      "if": { "required": ["kind"], "properties": { "kind": { "const": "habitats" } } },
+      "then": { "required": ["habitats", "home"], "properties": { "river": false, "docks": false, "props": false } },
+      "else": { "required": ["river", "docks"], "properties": { "habitats": false, "home": false } }
     },
     "quests": {
       "type": "array",

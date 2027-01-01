@@ -1,0 +1,17 @@
+{
+  "slug": "frog",
+  "name": "Frog",
+  "emoji": "🐸",
+  "group": "amphibian",
+  "eats": "insects",
+  "line": "Frogs catch flies with a long, sticky tongue.",
+  "body": {
+    "plan": "frog",
+    "color": "#6cb84e",
+    "size": 0.8,
+    "belly": "#d8ecb0"
+  },
+  "when": {
+    "weather": "rain"
+  }
+}

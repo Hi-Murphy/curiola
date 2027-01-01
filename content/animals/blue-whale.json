@@ -1,0 +1,16 @@
+{
+  "slug": "blue-whale",
+  "name": "Blue whale",
+  "emoji": "🐋",
+  "group": "mammal",
+  "eats": "krill",
+  "line": "The blue whale is the biggest animal that ever lived.",
+  "body": {
+    "plan": "whale",
+    "color": "#5a7898",
+    "size": 1.5,
+    "len": 1.2,
+    "belly": "#a8bccc"
+  },
+  "moves": "swim"
+}

@@ -1,0 +1,21 @@
+{
+  "slug": "toucan",
+  "name": "Toucan",
+  "emoji": "🐦",
+  "group": "bird",
+  "eats": "plants",
+  "line": "A toucan’s huge beak is light, like a sponge inside.",
+  "body": {
+    "plan": "bird",
+    "color": "#2f333d",
+    "size": 0.85,
+    "h": 0.26,
+    "w": 0.11,
+    "belly": "#fff0b8",
+    "beak": "#f7a84a",
+    "beakLen": 0.2,
+    "beakR": 0.055,
+    "tipColor": "#3a3d48",
+    "tail": true
+  }
+}
