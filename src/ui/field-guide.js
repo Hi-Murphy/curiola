@@ -29,7 +29,7 @@ export function createFieldGuide(container, doc = document) {
 
   const tile = (a) => (a.met
     ? `<li class="met"><span aria-hidden="true">${esc(a.emoji)}</span> ${esc(a.name)}${a.sticker ? ' <span aria-hidden="true">🌟</span><span class="sr-only">sticker</span>' : ''}</li>`
-    : `<li class="unknown"><span aria-hidden="true">❔</span> ${esc(a.clue)}</li>`);
+    : `<li class="unknown"><span class="guide-q" aria-hidden="true">?</span> ${esc(a.clue)}</li>`);
 
   return {
     element: box,

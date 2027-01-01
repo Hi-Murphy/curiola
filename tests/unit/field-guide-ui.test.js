@@ -25,7 +25,8 @@ describe('createFieldGuide', () => {
     button.click();
     expect(panel.hidden).toBe(false);
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect([...panel.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['🦁 Lion 🌟sticker', '❔ Hiding in the Savanna']);
+    expect([...panel.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['🦁 Lion 🌟sticker', '? Hiding in the Savanna']);
+    expect(panel.querySelector('li.unknown .guide-q').getAttribute('aria-hidden')).toBe('true');   // the badge is only for the eyes
     ui.show(false);
     expect(panel.hidden).toBe(true);
   });

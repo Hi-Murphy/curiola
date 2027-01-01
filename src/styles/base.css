@@ -284,6 +284,8 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .guide-animals li { padding: 4px 10px; border-radius: 999px; background: #f1ede4; font-size: 13px; font-weight: 800; }
 .guide-animals li.met { background: var(--sun-bg); }
 .guide-animals li.unknown { color: var(--ink2); font-weight: 700; }
+/* not met yet: a round "?" badge in the tile's colours (the ❔ emoji drew tiny and faint) */
+.guide-q { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 2px; border-radius: 50%; background: var(--ink2); color: #f1ede4; font-size: 12px; font-weight: 900; line-height: 1; vertical-align: -3px; }
 @media (max-width: 899px) {
   .field-guide { right: 12px; bottom: auto; top: 172px; }
   .guide-panel { order: 1; width: min(300px, calc(100vw - 24px)); max-height: min(460px, calc(100dvh - 320px)); }
