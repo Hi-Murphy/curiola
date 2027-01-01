@@ -163,6 +163,13 @@ html[data-trip] .tag { pointer-events: none; }
 .tag.fog { --tag-bg: rgba(43, 58, 85, 0.82); color: #e6e9f5; cursor: default; pointer-events: none; }
 .tag.thing { --tag-bg: var(--cream); color: var(--ink); font-size: 15px; }
 .tag.found { --tag-bg: var(--sun-bg); }
+.tag.pin { justify-content: center; min-width: 44px; padding: 8px 10px; font-size: 20px; gap: 0; }
+.tag.pin .pin-name { max-width: 0; overflow: hidden; font-size: 15px; opacity: 0; transition: max-width 200ms ease, opacity 200ms ease, margin 200ms ease; }
+.tag.pin:hover, .tag.pin:focus-visible { z-index: 1; }
+.tag.pin:hover .pin-name, .tag.pin:focus-visible .pin-name { max-width: 12em; opacity: 1; margin-left: 6px; }
+.tag.animal { font-size: 15px; }
+.tag.peek { --tag-bg: var(--ink); color: #fff; font-size: 18px; animation: peek-bob 1.2s ease-in-out infinite; }
+@keyframes peek-bob { 50% { translate: 0 -4px; } }
 .tag small { font-size: 11px; font-weight: 800; background: #eef2f8; color: var(--ink2); padding: 2px 6px; border-radius: 6px; }
 .tag:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 .tag.glow { animation: tag-glow 1.6s ease-in-out infinite; }
@@ -212,6 +219,7 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .bar-actions:empty + .search-link, .bar-actions:empty + .search-link + .search-btn { margin-left: auto; }
   .tag, .tag.thing { font-size: 13px; padding: 6px 10px; min-height: 36px; }
   .tag.open { font-size: 14px; }
+  .tag.pin { font-size: 18px; padding: 6px 8px; min-width: 40px; }
   .tag::before { content: ""; position: absolute; inset: -4px 0; }  /* keeps a 44px tap target */
 }
 
@@ -261,6 +269,8 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
   .cover { transition-duration: 150ms; }
   .tag { transition: none; }
   .tag.glow { animation: none; box-shadow: 0 0 0 4px rgba(244, 196, 85, 0.6); }
+  .tag.peek { animation: none; }
+  .tag.pin .pin-name { transition: none; }
 }
 
 /* island turn control: ⟲ compass ⟳ */
