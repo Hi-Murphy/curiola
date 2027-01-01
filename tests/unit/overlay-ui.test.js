@@ -93,7 +93,7 @@ describe('passport', () => {
     button = document.querySelector('.passport-btn');
     panel = document.getElementById('passport');
     progress = createProgress({ storage: storage() });
-    createPassport({ button, panel, sections, progress });
+    createPassport({ button, panel, sections, progress, animals: { lion: {}, owl: {} } });
   });
 
   it('shows the pill and opens and closes the card', () => {
@@ -128,5 +128,13 @@ describe('passport', () => {
     progress.addSticker('volcano');
     expect(panel.textContent).toContain('1 sticker');
     expect(panel.textContent).not.toContain('1 stickers');
+  });
+
+  it('counts animals met, ignoring slugs it does not know', () => {
+    expect(panel.textContent).toContain('0 animals met');
+    progress.meet('lion');
+    progress.meet('dragon');
+    expect(panel.textContent).toContain('1 animal met');
+    expect(panel.textContent).not.toContain('2 animals met');
   });
 });

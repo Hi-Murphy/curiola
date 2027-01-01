@@ -42,6 +42,7 @@ async function boot() {
     panel: document.getElementById('passport'),
     sections,
     progress,
+    animals: ANIMALS,
   });
 
   const overlay = document.getElementById('overlay');
