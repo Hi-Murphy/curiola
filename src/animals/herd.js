@@ -119,9 +119,13 @@ export function createHerd(animals, { met = [], sky, rand = Math.random } = {}) 
       pose(a);
       return position.clone().add(new THREE.Vector3(0, a.height * a.scale + 0.06, 0));
     },
-    /** Motion on or off (reduced motion): off puts every animal in its resting pose. */
+    /** Motion on or off (reduced motion): off puts every animal in its resting pose, and lands any coming, going or popping up. */
     setStill(on) {
       still = on;
+      if (on) for (const a of list) {
+        a.out = a.goal;
+        a.pop = 1;
+      }
       write();
     },
     update(dt) {

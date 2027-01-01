@@ -100,7 +100,8 @@ export function createScene({
     ...(data.feathers ?? []).map((f) => ({ x: f.x, z: f.z, r: 0.3 })),
   ];
   world.add(buildProps(land, { rand: seeded(5), keepOut }).group);
-  const herd = createHerd(placed, { met, sky: startSky, rand: seeded(17) });
+  const metSet = new Set(met);                             // the scene's own copy: the caller's array stays as it was
+  const herd = createHerd(placed, { met: metSet, sky: startSky, rand: seeded(17) });
   world.add(herd.mesh);
 
   const night = createNight({ rand: seeded(11) });
@@ -135,6 +136,11 @@ export function createScene({
   }
   const olas = [guide, flyer, resting];
   const olaMotions = olas.map((ola, i) => createOlaMotion(ola, { rand: seeded(21 + i) }));
+  let quietLanding = false;                                // a skipped glide lands without a bounce
+  const bounce = () => {
+    if (!reduceMotion() && !quietLanding) (resting.visible ? olaMotions[2] : olaMotions[0]).squash();
+  };
+  const olaNow = () => (flyer.visible ? flyer : guide.visible ? guide : resting).position.clone();
 
   const habitatIds = new Set(land.habitats.map((h) => h.id));
   const startHabitat = level === 'habitat' && habitatIds.has(slug) ? slug : null;
@@ -231,6 +237,7 @@ export function createScene({
     leaving?.effect.setAmount(state[leaving.kind]);
   }
   function applySky(next, { instant = false } = {}) {
+    const wasNight = sky.time === 'night';
     sky = { weather: next.weather, time: next.time };
     if (sky.weather !== weatherKind) {
       const back = leaving?.kind === sky.weather ? leaving.effect : null;
@@ -255,7 +262,10 @@ export function createScene({
       }
       model.visible = showing.has(id);
     }
-    if (!trip) showStanding((guide.visible ? guide : resting).position.clone());
+    if (!trip) {
+      showStanding(olaNow());
+      if (!instant && wasNight !== (sky.time === 'night')) bounce();   // wakes up or settles down with a bounce
+    }
   }
   applySky(startSky, { instant: true });
 
@@ -279,7 +289,7 @@ export function createScene({
       for (const a of placed) {
         if (a.habitat !== current || !herd.isOut(a.slug)) continue;
         if (herd.isHiding(a.slug)) items.push({ id: `peek:${a.slug}`, kind: 'peek', text: '👀', label: 'Someone is hiding here' });
-        else items.push({ id: `animal:${a.slug}`, kind: 'animal', text: a.name, found: met.includes(a.slug) });
+        else items.push({ id: `animal:${a.slug}`, kind: 'animal', text: a.name, found: metSet.has(a.slug) });
       }
     }
     for (const [id, model] of featherModels) {
@@ -345,13 +355,17 @@ export function createScene({
 
   /** Glide to a habitat (id) or out to the whole island (null). Ola flies there too. Returns the trip, or null when already there. */
   function goTo(id) {
-    landTrips();
     if (id === current && trip === null && camera.zoom === (id ? HABITAT_ZOOM : whole)) return null;
-    current = id;
-    const fromZoom = camera.zoom;
+    const fromZoom = camera.zoom;                          // taken before the skip, so a redirected glide does not jump
     const fromLook = lookNow.clone();
-    const flight = id && id !== olaHabitat ? { from: (guide.visible ? guide : resting).position.clone(), to: standAt(id) } : null;
-    if (flight) olaHabitat = id;
+    const from = olaNow();                                 // mid-flight Ola carries on from where she is
+    const wasFlying = flyer.visible;
+    quietLanding = true;
+    landTrips();
+    quietLanding = false;
+    current = id;
+    const flight = (id && id !== olaHabitat) || wasFlying ? { from, to: standAt(id ?? olaHabitat) } : null;
+    if (id) olaHabitat = id;
     if (controls) controls.enabled = false;
     const next = createTrip({
       duration: GLIDE_SECONDS,
@@ -368,10 +382,8 @@ export function createScene({
         }
         if (t < 1) return;
         trip = null;
-        if (flight) {
-          showStanding(flight.to);
-          if (!reduceMotion()) (resting.visible ? olaMotions[2] : olaMotions[0]).squash();
-        }
+        showStanding(flight ? flight.to : olaNow());       // awake or resting for the sky she lands in
+        if (flight) bounce();
         if (controls) controls.enabled = true;
       },
     });
@@ -403,12 +415,12 @@ export function createScene({
     /** Find a hidden animal (its 👀 was tapped). True the first time. */
     find(slugToFind) {
       const done = herd.find(slugToFind, { instant: reduceMotion() });
-      if (done) met.push(slugToFind);
+      if (done) metSet.add(slugToFind);
       return done;
     },
     /** An animal was met (tapped): its tag gets the found look. */
     meet(slugMet) {
-      if (!met.includes(slugMet)) met.push(slugMet);
+      metSet.add(slugMet);
     },
     anchors,
     pickAt,
@@ -419,7 +431,9 @@ export function createScene({
     rotateBy(degrees) { turnBy(degrees); },
     /** Land any glide and show the current view (a page change was cut short). */
     reset() {
+      quietLanding = true;
       landTrips();
+      quietLanding = false;
       trip = null;
       aim(goalFor(current));
       if (controls) controls.enabled = true;
@@ -440,7 +454,10 @@ export function createScene({
         controls = null;
       };
     },
-    resize(w, h) { frame(w, h); },
+    resize(w, h) {
+      frame(w, h);
+      if (!trip && !current) aim(goalFor(null));           // the whole island's zoom depends on the screen's shape
+    },
     update(dt) {
       time += dt;
       if (turnOnLanding) {

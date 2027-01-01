@@ -111,6 +111,70 @@ describe('gliding into a habitat', () => {
   });
 });
 
+describe('changes mid-session', () => {
+  const olaAt = (view) => view.anchors(SIZE).find((p) => p.id === 'ola');
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('reframes the whole island when the screen turns', () => {
+    const view = make();
+    view.update(0);
+    expect(view.camera.zoom).toBe(wholeZoom(SIZE.width / SIZE.height));
+    view.resize(600, 800);
+    expect(view.camera.zoom).toBe(wholeZoom(600 / 800));
+  });
+
+  it('redirects a glide without a jump: camera and Ola carry on from where they are', () => {
+    const view = make();
+    view.update(0);
+    view.goTo('savanna');
+    view.update(GLIDE_SECONDS / 2);
+    const zoom = view.camera.zoom;
+    const position = view.camera.position.clone();
+    const ola = olaAt(view);
+    view.goTo('desert');
+    expect(view.camera.zoom).toBeCloseTo(zoom);
+    expect(view.camera.position.distanceTo(position)).toBeLessThan(1e-6);
+    expect(apart(olaAt(view), ola)).toBeLessThan(1e-6);
+    view.update(0.01);
+    expect(Math.abs(view.camera.zoom - zoom)).toBeLessThan(0.05);
+    expect(view.camera.position.distanceTo(position)).toBeLessThan(0.1);
+    expect(apart(olaAt(view), ola)).toBeLessThan(5);                 // pixels
+    view.update(GLIDE_SECONDS);
+    expect(view.camera.zoom).toBe(HABITAT_ZOOM);
+    expect(view.habitat).toBe('desert');
+  });
+
+  it('keeps its own copy of the met animals', () => {
+    const met = ['lion'];
+    const view = make({ level: 'habitat', slug: 'savanna', met });
+    view.update(0);
+    view.find('meerkat');
+    view.meet('zebra');
+    expect(met).toEqual(['lion']);
+    expect(view.labelItems.find((i) => i.id === 'animal:zebra').found).toBe(true);
+  });
+
+  it('brings the owl out and lets Ola rest when night falls', () => {
+    const view = make({ level: 'habitat', slug: 'woodland' });
+    view.update(0);
+    expect(ids(view)).not.toContain('animal:owl');
+    view.setSky({ weather: 'sun', time: 'night' });
+    view.update(1);
+    expect(ids(view)).toContain('animal:owl');
+    expect(view.scene.getObjectByName('OlaResting').visible).toBe(true);
+  });
+
+  it('lets Ola rest when night falls during a glide out', () => {
+    const view = make({ level: 'habitat', slug: 'woodland' });
+    view.update(0);
+    view.goTo(null);
+    view.update(0.1);
+    view.setSky({ weather: 'sun', time: 'night' });
+    view.update(GLIDE_SECONDS);
+    expect(view.scene.getObjectByName('OlaResting').visible).toBe(true);
+  });
+});
+
 describe('feathers and sky', () => {
   it('shows a feather only in its sky, and collects it once', () => {
     const view = make({ sky: { weather: 'snow', time: 'day' } });

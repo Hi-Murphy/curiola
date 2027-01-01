@@ -85,4 +85,16 @@ describe('createHerd', () => {
     herd.update(3);
     expect(herd.top('golden-eagle')).toEqual(a);
   });
+
+  it('lands animals coming, going or popping up when reduced motion turns on', () => {
+    const herd = make();
+    herd.setSky(NIGHT);
+    herd.find('arctic-fox');
+    herd.update(0.2);
+    herd.setStill(true);
+    const owl = herd.animals.find((a) => a.slug === 'owl');
+    const fox = herd.animals.find((a) => a.slug === 'arctic-fox');
+    expect(owl.out).toBe(1);
+    expect(fox.pop).toBe(1);
+  });
 });
