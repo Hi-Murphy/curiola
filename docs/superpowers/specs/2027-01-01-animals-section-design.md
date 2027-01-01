@@ -76,7 +76,8 @@ island look, icon pins, zoom, hidden and night animals). Shots:
   named relief function (plateau, hills, peak, bowl, plain, dunes, wet lowland). The
   peak turns white above a height. Slight colour mottling keeps large areas alive.
   The ground uses smooth shading; props and animals stay low-poly and flat-shaded.
-- **Coast:** the beach fades softly into the sea. Sea habitats have no land; their
+- **Coast:** the beach fades softly into the sea. The Animals island is a little smaller than Nature's
+  (coast radius 5.25 against 5.85) so the two sea habitats have water around them. Sea habitats have no land; their
   animals swim in slow loops.
 - **Props** stand only where their habitat's weight is high (well inside it) and only
   in the back half of the habitat as seen from the default camera, so they never hide
@@ -141,8 +142,8 @@ island look, icon pins, zoom, hidden and night animals). Shots:
 
 - A **📖 Field guide n/47** pill on the Animals island and its habitats.
 - It opens a panel: one row per habitat, one tile per animal. Met animals show their
-  emoji and name (linked to their page); not-yet-met animals show a soft silhouette and
-  "?" with a clue ("Comes out at night", "Hiding in the Arctic").
+  emoji and name (linked to their page from Part 5b); not-yet-met animals show ❔ and a
+  clue ("Comes out at night", "Hiding in the Arctic", "Lives in the Savanna").
 - Sticker stars show on tiles whose toy was finished.
 - The Explorer passport shows the Field guide count next to stickers and feathers.
 
@@ -154,7 +155,7 @@ Same system as Nature, section-scoped ids (`quest:animals:…`, `island:animals:
   - "Find 3 hidden animals."
   - "At night, meet 2 animals that only come out in the dark."
   - "Make it rain, then visit the Pond."
-  - "Visit 3 animals that live where it is cold."
+  - "Meet 3 animals that live where it is cold."
 - Island feathers (appear only in one sky):
   - on the mountain peak, in snow;
   - under an acacia on the Savanna, at sunset;
@@ -234,8 +235,8 @@ fact or toy does not work for children.
   pure red or white). Quality bar: as close to Ola as the size allows (clear
   silhouette, friendly face with eyes that have a highlight), not the prototype's
   placeholder shapes.
-- About 12 shared **body plans** (four-legged, upright bird, long-necked, fish, big
-  sea mammal, reptile, frog, insect, primate, penguin, seal, hopper), each with
+- 13 shared **body plans** (quad, bird, primate, hopper, seal, whale, fish, seahorse,
+  reptile, turtle, frog, hedgehog, insect; birds include flying and penguin shapes), each with
   parameters (length, leg length, neck, head, ears, tail, patterns, extras such as
   antlers, mane, trunk, tusk, beak colour). Each animal is data: body plan +
   parameters + colours. This keeps 47 animals small in JS.
@@ -335,6 +336,12 @@ Nature's island gets `"kind": "river"` (the default when missing), so it is unch
 
 ### 7.2 Animal
 
+Refined in the Part 5a plan: the island data (name, emoji, group, eats, the one-line fact,
+body, `hidden`, `when`, `moves`) lives in `content/animals/<slug>.json`, and each habitat
+lists its animals (`habitats[].animals`); an animal belongs to exactly one habitat. Part 5b
+adds the page text as `content/things/<slug>.json` with the same slug. The shape below
+shows all the fields of one animal together, as the page sees them:
+
 `content/things/<slug>.json`: the v1 thing fields, with `habitat` and `animal`
 instead of `island`, a `toy` with a `kind`, and only the special step in `inside`:
 
@@ -379,20 +386,23 @@ instead of `island`, a `toy` with a `kind`, and only the special step in `inside
 
 ```
 src/
-  scenes/island.js        picks the island kind from section data
+  scenes/index.js         picks the island scene from the section's island kind
   habitats/               the Animals island (new)
-    ground.js             habitat weights, relief functions, blended heightfield + colours
+    land.js               habitat centres, weights, relief functions, heights
+    ground.js             the blended heightfield mesh + colours
     props.js              habitat props, merged into few meshes
-    layout.js             habitat centres, animal spots, pins
-    zoom.js               whole island ↔ habitat camera trips, Ola's flight
-    field-guide.js        met-animal logic (UI lives in ui/field-guide.js)
+    layout.js             animal spots, Ola's spot
+  scenes/habitats.js      the Animals island scene: pins, glide to a habitat, Ola's flight
+  app/animals.js          what Ola says in habitats, and the Field guide rows
   animals/                shared by the island and the animal page (new)
-    plans.js              body plans (quad, bird, fish, …) → one merged mesh per animal
-    motion.js             idle loops and gaits (hop, swim, fly, …)
+    plans.js              body plans (quad, bird, fish, …) → one painted geometry per animal
+    motion.js             idle poses (stand, hop, fly, swim)
+    herd.js               all island animals in one BatchedMesh
     toys/feed.js, move.js, hide.js, grow.js
     inside.js             glass look + group inner parts + special marker
   ui/field-guide.js       the Field guide panel
-content/sections/animals.json, content/things/<animal>.json, content/animal-groups.json
+content/sections/animals.json, content/animals/<animal>.json (5a), content/things/<animal>.json and
+content/animal-groups.json (5b)
 ```
 
 - The Nature island code (river, boat, docks) stays as it is and runs only for
@@ -400,18 +410,18 @@ content/sections/animals.json, content/things/<animal>.json, content/animal-grou
   labels, bubble, quest card, rotate control, Ola and feathers.
 - Animal pages reuse `scenes/thing.js`; for `section: "animals"` it builds the animal
   model, the habitat plinth, the toy from `toy.kind` and Look inside from the group.
-- Progress adds `met: []` (animal slugs). Finding a hidden animal adds it to `met`
-  as well. Old saves stay valid (missing = empty).
+- Progress adds `met: []` (animal slugs): tapping an animal or finding a hidden one
+  meets it. Old saves stay valid (missing = empty). Quests on a habitats island may list
+  habitats (counted when visited) and animals (counted when met).
 - **Lazy loading:** the habitats chunk loads on `/animals/…`; animal toys load with the
   animal page.
 - **Performance:** ≤ 300 KB first-load JS (gzip). Island ≤ 60 draw calls in all skies
   (camera pass; shadows not counted). To fit 47 animals: all props are merged into a
-  few vertex-coloured meshes; the animals of each habitat share one merged mesh with
-  their idle motion done in the vertex shader (per-animal id attribute); only the
-  habitat in view splits into separate animal meshes (for tapping and richer motion).
-  Rough count: ground 1, props ≤ 3, tile and sea 3, habitats 14, Ola 8, the open
-  habitat's animals ≤ 5, sky extras ≤ 10 ≈ 44. A unit test holds the budget, as on
-  Nature.
+  few vertex-coloured meshes, and every animal is one instance of a single `BatchedMesh`
+  (one draw call) with its own pose each frame (breathing, looking around, hopping,
+  flying, swimming); taps find the animal by its batch id. Measured in the Part 5a
+  plan: 13–19 draw calls in all skies, 243.6 KB first-load JS. A unit test holds the
+  budget, as on Nature.
 - **Earth:** Animals loses its clouds and gets its landmarks (giraffe, acacia) from
   the new models; the dive unrolls into the Animals island.
 
