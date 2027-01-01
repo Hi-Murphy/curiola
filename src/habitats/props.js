@@ -79,7 +79,8 @@ export const PROP_KINDS = {
 };
 
 // How many of each kind a habitat gets, and how far from its centre they may stand.
-export const COUNTS = { coral: 14, floe: 5, reeds: 9, acacia: 5, jungle: 5 };
+// acacia and jungle counts are capacity-limited: only about this many wide crowns fit, so more never got reached.
+export const COUNTS = { coral: 14, floe: 5, reeds: 9, acacia: 3, jungle: 4 };
 const RING = { reeds: [0.7, 1.3], coral: [0.6, 1.4], floe: [0.2, 1.1], acacia: [0.4, 1.9], jungle: [0.4, 1.9] };
 // Room a prop takes from the animals, Ola and feathers: its trunk or body, so props squeeze in between them.
 const FOOTPRINT = { coral: 0.1, reeds: 0.1, cactus: 0.12, acacia: 0.1, jungle: 0.1, floe: 0.3 };
