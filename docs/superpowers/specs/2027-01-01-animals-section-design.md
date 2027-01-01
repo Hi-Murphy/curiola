@@ -81,7 +81,9 @@ island look, icon pins, zoom, hidden and night animals). Shots:
   animals swim in slow loops.
 - **Props** stand only where their habitat's weight is high (well inside it) and only
   in the back half of the habitat as seen from the default camera, so they never hide
-  the animals.
+  the animals. Each prop also keeps a small footprint clear of animals, Ola and golden
+  feathers, and wide trees keep a gap between their crowns, so a habitat holds only as
+  many as fit (the Savanna about 3 acacias, the Rainforest about 4 jungle trees).
 
 ### 4.2 Labels: icon pins
 
@@ -141,8 +143,8 @@ island look, icon pins, zoom, hidden and night animals). Shots:
 ### 4.7 Field guide
 
 - A **📖 Field guide n/47** pill on the Animals island and its habitats.
-- It opens a panel: one row per habitat, one tile per animal. Met animals show their
-  emoji and name (linked to their page from Part 5b); not-yet-met animals show ❔ and a
+- It opens a panel (it closes with Escape, the pill again, or a tap outside it): one
+  row per habitat, one tile per animal. Met animals show their emoji and name (linked to their page from Part 5b); not-yet-met animals show ❔ and a
   clue ("Comes out at night", "Hiding in the Arctic", "Lives in the Savanna").
 - Sticker stars show on tiles whose toy was finished.
 - The Explorer passport shows the Field guide count next to stickers and feathers.
@@ -156,6 +158,9 @@ Same system as Nature, section-scoped ids (`quest:animals:…`, `island:animals:
   - "At night, meet 2 animals that only come out in the dark."
   - "Make it rain, then visit the Pond."
   - "Meet 3 animals that live where it is cold."
+- Changing the sky while you are in a habitat counts that habitat for a quest with a
+  `when` straight away, so making it rain at the Pond
+  finishes "Make it rain, then visit the Pond." without leaving and coming back.
 - Island feathers (appear only in one sky):
   - on the mountain peak, in snow;
   - under an acacia on the Savanna, at sunset;
@@ -241,7 +246,8 @@ fact or toy does not work for children.
   antlers, mane, trunk, tusk, beak colour). Each animal is data: body plan +
   parameters + colours. This keeps 47 animals small in JS.
 - Each animal has a small idle motion (breathing, a head turn, an ear flick, a tail
-  swish; fliers circle, swimmers loop). It stops with reduced motion.
+  swish; fliers circle, swimmers loop). Fliers and swimmers face the way they travel.
+  It stops with reduced motion.
 - The same model is used on the island (small) and on the animal page (close-up).
 
 ## 6. Animal page
@@ -333,6 +339,10 @@ parts show: a backbone or outer shell, and the breathing parts (lungs, gills, sk
 ```
 
 Nature's island gets `"kind": "river"` (the default when missing), so it is unchanged.
+
+A habitat may set `"the": false` when its name takes no "the": Ola says "Welcome to
+Antarctica!", not "the Antarctica" (Antarctica is the only one so far). Clues in the
+Field guide follow the same rule.
 
 ### 7.2 Animal
 
@@ -470,7 +480,9 @@ Each part gets its own plan, branch and PR.
   island opens its page.
 - **5c Finish.** The Make it move and Grow up toys (gaits, baby and special stage
   models); fallback pictures; habitats in search results (animals are searchable from
-  5b, through their `keywords`); final visual pass.
+  5b, through their `keywords`); final visual pass. Search cannot target a habitat
+  yet: when habitats join the results, `tripHops` in `src/app/search.js` needs an
+  `if (target.level === 'habitat')` branch (section first, then the glide).
 
 ## 12. Out of scope
 

@@ -70,6 +70,7 @@ squash-and-stretch on Ola) well beyond them.
 | Space | `/moon/` … | Places outside Earth, reached by rocket | later |
 | Earth | `/` | The home globe | ✅ |
 | Section | `/nature/` | The section's isometric island | ✅ Nature |
+| Habitat | `/animals/<habitat>/` | A habitat on a habitats island | Part 5a |
 | Thing | `/things/<slug>/` | The thing page | ✅ 10 things |
 | List | `/list/` | Plain list of every thing (text) | ✅ |
 
