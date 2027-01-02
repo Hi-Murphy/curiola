@@ -396,6 +396,10 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .ctl.toy[data-act="second"] { background: #3672a8; box-shadow: 0 5px 0 #1f4a72; }
 .ctl.toy.hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ctl.toy.holding { transform: translateY(3px); box-shadow: 0 2px 0 #7d3a21; }
+.thing-controls:has(.toy-choices:not([hidden])) { flex-wrap: wrap; }
+.toy-choices { display: flex; gap: 8px; order: -1; flex-basis: 100%; justify-content: center; }   /* the choices get a row above Spin and Look inside */
+.toy-choices[hidden] { display: none; }
+.ctl.toy.choice { padding: 12px 18px; font-size: 18px; }
 .toy-slider { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); pointer-events: auto; color: var(--ink); font-weight: 800; white-space: nowrap; width: max-content; max-width: calc(100% - 24px); }
 .toy-slider input { width: 180px; min-height: 44px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
 /* a fat thumb and a visible track, so small fingers can find and drag it */
@@ -412,11 +416,14 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .spin-hint { position: absolute; left: 16px; top: 16px; z-index: 2; margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 253, 248, 0.92); font-size: 14px; font-weight: 800; color: var(--ink2); pointer-events: none; }
 .tag.step { --tag-bg: var(--cream); pointer-events: none; cursor: default; font-size: 15px; }
 .tag.step i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-weight: 900; }
+.tag.step.number { padding: 3px; }
 body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
 @media (max-width: 899px) {
   .thing-controls { bottom: 10px; gap: 6px; flex-wrap: wrap; }
   .ctl { font-size: 14px; padding: 8px 12px; min-height: 44px; min-width: 44px; }
   .ctl.toy { font-size: 15px; padding: 8px 14px; }
+  .toy-choices { gap: 6px; }
+  .ctl.toy.choice { font-size: 14px; padding: 8px 10px; }
   /* Spin shows only its arrow on a phone; its word stays for screen readers */
   .ctl[data-act="spin"] { padding: 8px; font-size: 20px; line-height: 1; }
   .ctl[data-act="spin"] .ctl-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -435,5 +442,7 @@ body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
   .thing-controls { gap: 3px; }
   .ctl { padding: 8px 6px; font-size: 13px; }
   .ctl.toy { padding: 8px 6px; font-size: 13px; }
+  .toy-choices { gap: 3px; }
+  .ctl.toy.choice { padding: 8px 6px; font-size: 13px; }
   .ctl[data-act="spin"] { padding: 8px; font-size: 20px; }
 }

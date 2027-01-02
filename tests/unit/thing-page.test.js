@@ -378,3 +378,80 @@ describe('createThingPage (stage)', () => {
     expect(bubble.say).not.toHaveBeenCalled();
   });
 });
+
+describe('createThingPage (an animal)', () => {
+  const LION = { level: 'thing', section: 'animals', slug: 'lion' };
+  const CHOICES = [{ icon: '🍖', label: 'Meat', right: true }, { icon: '🌿', label: 'Grass' }, { icon: '🍌', label: 'Fruit' }];
+  let overlay, controls, animalPage;
+
+  /** A stand-in animal stage: no toy until configured; a choices toy with an order when it is Feed it or Hide it. */
+  function animalView() {
+    const view = {
+      mode: 'play', config: null, toyOrder: [0, 1, 2], meter: null, toyStage: null,
+      get hasToy() { return ['feed', 'hide'].includes(this.config?.toy?.kind); },
+      get toyKind() { return this.hasToy ? 'choices' : null; },
+      configure: vi.fn(function configure(config) { this.config = config; }),
+      setMode: vi.fn(function setMode(next) { this.mode = next; }),
+      press: vi.fn(() => true),
+    };
+    return view;
+  }
+
+  function facts({ kind = 'feed', choices = CHOICES } = {}) {
+    document.body.innerHTML = `<main id="panel"><article class="facts" data-toy-kind="${kind}"${choices ? ` data-toy-choices='${JSON.stringify(choices)}'` : ''} data-toy-label="Feed it" data-toy-icon="🍽️" data-toy-meter="Tummy" data-toy-hint="Lions hunt other animals." data-cheer="Yum!">
+<details class="inside"><ol class="steps"><li data-part="backbone"><b>Backbone</b></li><li data-part="lungs"><b>Lungs and milk</b></li><li data-at="mane"><b>Big mane</b></li></ol></details>
+<p class="sticker" data-sticker hidden><span class="sticker-text">Play with the Lion to earn its sticker.</span></p></article></main>`;
+    document.body.dataset.slug = 'lion';
+    overlay = document.createElement('div');
+    document.body.append(overlay);
+    controls = createThingControls(overlay, { onToy: (which) => animalPage.press(which) });
+    animalPage = createThingPage({ progress, controls, bubble: { say: vi.fn(), hide: vi.fn() } });
+  }
+  const choiceWords = () => [...overlay.querySelectorAll('.toy-choices button')].map((b) => b.textContent.trim());
+
+  it('hands the stage its toy and its own Look inside spot from the page', () => {
+    facts();
+    const view = animalView();
+    animalPage.enter(LION, view);
+    expect(view.configure).toHaveBeenCalledWith({ toy: { kind: 'feed', choices: CHOICES }, spot: 'mane' });
+  });
+
+  it('shows the choices as buttons, in the stage’s order, and presses by place', () => {
+    facts();
+    const view = animalView();
+    animalPage.enter(LION, view);
+    expect(choiceWords()).toEqual(['🍖 Meat', '🌿 Grass', '🍌 Fruit']);
+    expect(document.querySelector('[data-sticker]').hidden).toBe(false);
+    overlay.querySelector('[data-place="2"]').click();
+    expect(view.press).toHaveBeenCalledWith(2);
+  });
+
+  it('follows the stage when Feed it shuffles the foods', () => {
+    facts();
+    const view = animalView();
+    animalPage.enter(LION, view);
+    view.toyOrder = [2, 0, 1];
+    animalPage.frame();
+    expect(choiceWords()).toEqual(['🍌 Fruit', '🍖 Meat', '🌿 Grass']);
+  });
+
+  it('labels Look inside on the stage with just the step numbers when the stage asks', () => {
+    facts();
+    const labels = createLabels(overlay);
+    animalPage = createThingPage({ progress, controls, labels, bubble: { say: vi.fn(), hide: vi.fn() } });
+    animalPage.enter(LION, Object.assign(animalView(), { stepNumbers: true }));
+    const tags = [...overlay.querySelectorAll('.tag.step')];
+    expect(tags.map((t) => t.textContent)).toEqual(['1', '2', '3']);
+    expect(tags.every((t) => t.classList.contains('number'))).toBe(true);
+  });
+
+  it('has no toy and no sticker line for an animal whose toy comes in Part 5c', () => {
+    facts({ kind: 'move', choices: null });
+    const view = animalView();
+    animalPage.enter(LION, view);
+    expect(view.configure).toHaveBeenCalledWith({ toy: { kind: 'move', choices: null }, spot: 'mane' });
+    expect(overlay.querySelector('.toy-choices').hidden).toBe(true);
+    expect(overlay.querySelector('[data-act="toy"]').hidden).toBe(true);
+    expect(document.querySelector('[data-sticker]').hidden).toBe(true);
+  });
+});

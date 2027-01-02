@@ -1,7 +1,8 @@
 /**
  * Under the thing (spec §8): ↻ Spin · the toy · 🔍 Look inside, plus the toy's meter and a drag hint.
  * A toy may also have a second button (the Tree's Water), be held down (the Mountain's Push!),
- * or come with a slider (the Rainbow's sun). Hidden until a thing scene is on stage.
+ * come with a slider (the Rainbow's sun), or be three choices instead of one button (an animal's Feed it, Hide it).
+ * Hidden until a thing scene is on stage.
  */
 const HOLD_CLICK_MS = 500;      // a click this soon after a hold ends belongs to that hold
 const SLIDER_TO = 0.75;         // from here on the slider reads as its far word (the Rainbow's BEHIND)
@@ -22,6 +23,7 @@ export function createThingControls(container, {
   box.innerHTML = `<button type="button" class="ctl" data-act="spin"><span aria-hidden="true">↻</span> <span class="ctl-text">Spin</span></button>
 ${toyButton('toy')}
 ${toyButton('second')}
+<span class="toy-choices" role="group" hidden>${[0, 1, 2].map((i) => `<button type="button" class="ctl toy choice" data-act="choice" data-place="${i}"><span class="toy-icon" aria-hidden="true"></span> <span class="toy-label"></span></button>`).join('')}</span>
 <button type="button" class="ctl" data-act="inside" aria-pressed="false"><span aria-hidden="true">🔍</span> Look inside</button>
 <span class="sr-only toy-announce" aria-live="polite"></span>`;
   const meter = document.createElement('div');
@@ -49,13 +51,17 @@ ${toyButton('second')}
   const toy = box.querySelector('[data-act="toy"]');
   const second = box.querySelector('[data-act="second"]');
   const inside = box.querySelector('[data-act="inside"]');
+  const choiceBox = box.querySelector('.toy-choices');
+  const choiceButtons = [...choiceBox.querySelectorAll('button')];
   const announce = box.querySelector('.toy-announce');
   const range = slider.querySelector('input');
   const fill = meter.querySelector('i');
   const actions = { spin: onSpin, toy: () => onToy('main'), second: () => onToy('second'), inside: onInside };
+  actions.choice = (button) => onToy(Number(button.dataset.place));
   let hasToy = false;
   let hasSecond = false;
   let hasSlider = false;
+  let hasChoices = false;
   let hasMeter = false;
   let holdMode = false;
   let holding = false;
@@ -69,7 +75,7 @@ ${toyButton('second')}
     if (!button || button.hidden) return;     // a captured pointerup can click a button that just hid
     // A held toy is played by holding; a click counts only when no hold came just before it (a screen reader's press).
     if (button === toy && holdMode && (holding || now() - heldAt < HOLD_CLICK_MS)) return;
-    actions[button.dataset.act]();
+    actions[button.dataset.act](button);
   });
 
   function startHold() {
@@ -131,12 +137,16 @@ ${toyButton('second')}
     element: box,
     /**
      * toy: { label, icon } or null; second: a second button { label, icon } or null; hold: the toy is held down;
-     * slider: { label, from, to } or null; meter: its name or null; spin: false hides Spin (nothing to spin with reduced motion).
+     * slider: { label, from, to } or null; choices: three { label, icon } buttons instead of the toy button, or null;
+     * meter: its name or null; spin: false hides Spin (nothing to spin with reduced motion).
      */
-    show({ toy: toyText = null, second: secondText = null, hold = false, slider: sliderText = null, meter: meterName = null, spin: canSpin = true } = {}) {
+    show({ toy: toyText = null, second: secondText = null, hold = false, slider: sliderText = null, choices = null, meter: meterName = null, spin: canSpin = true } = {}) {
       endHold();
       spin.hidden = !canSpin;
-      hasToy = Boolean(toyText);
+      hasChoices = Boolean(choices?.length);
+      choiceBox.setAttribute('aria-label', toyText?.label ?? 'Choices');
+      if (hasChoices) this.setChoices(choices);
+      hasToy = Boolean(toyText) && !hasChoices;
       hasSecond = hasToy && Boolean(secondText);
       hasSlider = hasToy && Boolean(sliderText);
       holdMode = hasToy && hold;
@@ -173,6 +183,7 @@ ${toyButton('second')}
       inside.setAttribute('aria-pressed', String(looking));
       toy.hidden = !hasToy || looking;
       second.hidden = !hasSecond || looking;
+      choiceBox.hidden = !hasChoices || looking;
       slider.hidden = !hasSlider || looking;
       meter.hidden = !hasMeter || looking;
     },
@@ -182,6 +193,10 @@ ${toyButton('second')}
       lastPercent = percent;
       meter.setAttribute('aria-valuenow', String(percent));
       fill.style.height = `${percent}%`;
+    },
+    /** The three choice buttons' words, in their order now ([{ label, icon }]). */
+    setChoices(list) {
+      choiceButtons.forEach((button, i) => label(button, list[i]));
     },
     /** New words for the toy button, for a toy that moves through stages (the Rock's Break, Press, Heat). */
     relabel(text) {

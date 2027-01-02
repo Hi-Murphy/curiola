@@ -96,6 +96,7 @@ function makeTag(item, onSoon, onFocus, onFeather, onAnimal) {
     const number = document.createElement('i');
     number.textContent = String(item.n);
     el.prepend(number);
+    if (!item.text) el.classList.add('number');   // just the number (an animal's Look inside: the words are beside the stage)
   }
   if (item.found) {
     el.classList.add('found');
