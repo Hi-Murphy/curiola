@@ -1,15 +1,12 @@
 import { esc, crumbTrail } from '../html.js';
 import { place } from '../../app/animals.js';
+import { thingLinks } from './section.js';
 
 /** A habitat on a habitats island (spec Animals §3): what it is like, and who lives there. */
 export function habitatView(route, content, base) {
   const s = content.sections[route.section];
   const h = s.island.habitats.find((item) => item.id === route.slug);
   const sectionHref = `${base}${s.id}/`;
-  const animals = h.animals
-    .map((slug) => content.animals[slug])
-    .map((a) => `<li class="thing-link"><span aria-hidden="true">${esc(a.emoji)}</span> ${esc(a.name)}</li>`)
-    .join('');
   return {
     title: `${h.name} · ${s.name} · Curiola`,
     description: `${h.about} Meet the animals that live in ${place(h)}.`,
@@ -23,6 +20,6 @@ export function habitatView(route, content, base) {
 <h1><span aria-hidden="true">${esc(h.emoji)}</span> ${esc(h.name)}</h1>
 <p class="lead">${esc(h.about)}</p>
 <h2 class="things-title">Who lives here</h2>
-<ul class="things">${animals}</ul>`,
+<ul class="things">${thingLinks(h.animals, content, base)}</ul>`,
   };
 }

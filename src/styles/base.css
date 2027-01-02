@@ -43,6 +43,7 @@ body[data-level="list"] .world, body[data-level="not-found"] .world { display: n
 /* text */
 h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px; margin: 8px 0 4px; }
 .lead { font-size: 20px; margin: 12px 0 16px; }
+.animal-facts { color: var(--ink2); font-weight: 600; margin: -6px 0 16px; }
 .kicker { display: inline-block; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--leaf-ink); background: var(--leaf-bg); padding: 5px 11px; border-radius: 999px; }
 .say { color: var(--ink2); font-weight: 600; margin: 0; }
 .say b { color: var(--coral-strong); }
@@ -84,7 +85,7 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .webgl body[data-level="thing"] .inside { border: 0; padding: 0; background: none; }
 .webgl body[data-level="thing"] .inside > summary { display: none; }
 .webgl body[data-level="thing"]:not([data-mode="inside"]) .inside { display: none; }
-.webgl body[data-level="thing"][data-mode="inside"] :is(.lead, .dyk, .cards) { display: none; }
+.webgl body[data-level="thing"][data-mode="inside"] :is(.lead, .animal-facts, .dyk, .cards) { display: none; }
 @media (prefers-reduced-motion: reduce) { .sticker.new .sticker-icon { animation: none; } }
 .places, .things, .next ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
@@ -100,6 +101,8 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .fallback-art { display: grid; place-items: center; height: 220px; border-radius: var(--radius-lg); background: linear-gradient(var(--sky-top), var(--sky-bottom)); font-size: 110px; }
 .fallback-pic { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 1; margin: 0 auto; border-radius: var(--radius-lg); background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
 .list-section h2 { font-size: 24px; margin: 20px 0 8px; }
+.list-habitat { font-size: 17px; margin: 14px 0 6px; }
+.list-habitat a { color: inherit; }
 
 /* ---------- Earth home, overlay, passport (Part 2) ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
