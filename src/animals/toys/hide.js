@@ -97,7 +97,7 @@ export function createHide({ stage, choices, rand = Math.random, reduceMotion = 
     /** Press the ground button in place `place` (0–2). */
     press(place) {
       const choice = choices[place];
-      if (!choice) return false;
+      if (!choice || (hidden && choice.right)) return false;             // already hidden there
       setGround(choice.ground, Boolean(choice.right));
       hidden = Boolean(choice.right);
       ring.visible = hidden;
@@ -117,9 +117,12 @@ export function createHide({ stage, choices, rand = Math.random, reduceMotion = 
       opacity = calm ? goal : opacity + (goal - opacity) * (1 - Math.exp(-6 * dt));
       if (Math.abs(goal - opacity) < 0.005) opacity = goal;            // land, so the body is solid again
       const material = stage.body.material;
-      material.transparent = opacity < 0.999;
-      material.opacity = opacity;
-      material.depthWrite = !material.transparent;
+      const see = opacity < 0.999;
+      if (material.transparent !== see) {
+        material.transparent = see;
+        material.needsUpdate = true;                                  // Three builds solid bodies a shader that ignores opacity
+      }
+      material.opacity = opacity;                                     // depthWrite stays on: it is one mesh, so its parts don't show through each other
       peek.position.set(0, peekY + (calm ? 0 : Math.sin(time * 3) * 0.06 / stage.scale), 0);
       this.motion.dy = 0;
       if (hop === null) return;

@@ -121,6 +121,37 @@ describe('Hide it', () => {
     expect(stage.model.getObjectByName('HideRing').visible).toBe(false);
   });
 
+  it('recompiles the body when it turns see-through and back (Three bakes opaque into the shader)', () => {
+    const stage = fakeStage();
+    const material = stage.body.material;
+    const toy = createHide({ stage, choices: PLACES });
+    run(toy, 0.2);
+    const start = material.version;
+    toy.press(0);
+    run(toy, 1);
+    expect(material.transparent).toBe(true);
+    expect(material.depthWrite).toBe(true);                            // one merged body: its parts mustn't show through each other
+    expect(material.version).toBeGreaterThan(start);
+    const hiddenVersion = material.version;
+    run(toy, 1);
+    expect(material.version).toBe(hiddenVersion);                      // only when it changes
+    toy.press(1);
+    run(toy, 1.5);
+    expect(material.transparent).toBe(false);
+    expect(material.version).toBeGreaterThan(hiddenVersion);
+  });
+
+  it('pressing the right ground again while hidden there does nothing', () => {
+    const stage = fakeStage();
+    const onDone = vi.fn();
+    const toy = createHide({ stage, choices: PLACES, onDone });
+    toy.press(0);
+    const props = stage.plinth.getObjectByName('Props');
+    expect(toy.press(0)).toBe(false);
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(stage.plinth.getObjectByName('Props')).toBe(props);
+  });
+
   it('at sea, changes only the props: an anemone grows round the animal', () => {
     const stage = fakeStage({ sea: true });
     const toy = createHide({ stage, choices: [
