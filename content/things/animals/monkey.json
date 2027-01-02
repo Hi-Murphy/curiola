@@ -1,0 +1,75 @@
+{
+  "slug": "monkey",
+  "name": "Monkey",
+  "emoji": "🐒",
+  "keywords": [
+    "rainforest",
+    "swing",
+    "tail",
+    "trees"
+  ],
+  "section": "animals",
+  "sayIt": "MUNG·kee",
+  "description": "How do monkeys swing through trees? Help one swing, look inside and meet the acrobat of the rainforest. A 3D encyclopedia page for kids.",
+  "lead": "Monkeys live in the treetops of the rainforest. They swing, climb and leap from branch to branch, looking for fruit and leaves.",
+  "didYouKnow": "Spider monkeys use their tails like an extra arm to hold on to branches.",
+  "cards": [
+    {
+      "icon": "🌳",
+      "title": "Tree life",
+      "text": "Rarely comes down to the ground"
+    },
+    {
+      "icon": "🍌",
+      "title": "Fruit fan",
+      "text": "Fruit, nuts, leaves and bugs"
+    },
+    {
+      "icon": "🗣️",
+      "title": "Chatty",
+      "text": "Monkeys call to each other all day"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Swing!",
+    "icon": "🐒",
+    "gait": "swing",
+    "meter": "Distance",
+    "cheer": "Wheee! Made it! 🚩",
+    "done": "You helped the monkey swing to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Holding tail",
+      "text": "Some monkeys can grab branches with their tails.",
+      "at": "tail"
+    }
+  ],
+  "quiz": {
+    "question": "What can a spider monkey hold on with?",
+    "options": [
+      "Its ears",
+      "Its tail",
+      "Its nose"
+    ],
+    "answer": 1,
+    "hint": "It is long and curly."
+  },
+  "grownUps": "Ask “What would you grab if you had a tail that could hold things?”",
+  "next": [
+    "toucan",
+    "sloth",
+    "jaguar"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Spider monkey",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/spider-monkey"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Monkey",
+      "url": "https://animals.sandiegozoo.org/animals/monkey"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "slug": "blue-whale",
+  "name": "Blue whale",
+  "emoji": "🐋",
+  "keywords": [
+    "whale",
+    "ocean",
+    "biggest",
+    "krill"
+  ],
+  "section": "animals",
+  "sayIt": "BLOO WAYL",
+  "description": "What does the biggest animal eat? Feed a blue whale, look inside and find out. A 3D encyclopedia page for kids.",
+  "lead": "The blue whale is the biggest animal that has ever lived, bigger than any dinosaur. Yet it eats some of the tiniest animals in the sea.",
+  "didYouKnow": "A blue whale’s heart is as big as a bumper car and weighs about as much as two grown-ups.",
+  "cards": [
+    {
+      "icon": "📏",
+      "title": "Enormous",
+      "text": "As long as two buses"
+    },
+    {
+      "icon": "🦐",
+      "title": "Tiny food",
+      "text": "Millions of krill a day"
+    },
+    {
+      "icon": "🎶",
+      "title": "Deep songs",
+      "text": "Its calls travel far under water"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🦐",
+        "label": "Krill",
+        "right": true
+      },
+      {
+        "icon": "🐚",
+        "label": "Shells"
+      },
+      {
+        "icon": "🌿",
+        "label": "Seaweed"
+      }
+    ],
+    "hint": "The biggest animal eats tiny shrimp called krill.",
+    "cheer": "Gulp! Millions of krill! 🐋",
+    "done": "You fed the blue whale!"
+  },
+  "inside": [
+    {
+      "title": "Blowholes",
+      "text": "It breathes air through two blowholes on top of its head.",
+      "at": "head"
+    }
+  ],
+  "quiz": {
+    "question": "What does a blue whale eat?",
+    "options": [
+      "Tiny krill",
+      "Big sharks",
+      "Seaweed"
+    ],
+    "answer": 0,
+    "hint": "They are tiny shrimp-like animals."
+  },
+  "grownUps": "Ask “How can the biggest animal live on the tiniest food?” It filters huge mouthfuls of water.",
+  "next": [
+    "narwhal",
+    "walrus",
+    "shark"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Blue whale",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/blue-whale"
+    },
+    {
+      "name": "NOAA Fisheries: Blue whale",
+      "url": "https://www.fisheries.noaa.gov/species/blue-whale"
+    }
+  ]
+}

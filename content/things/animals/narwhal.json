@@ -1,0 +1,75 @@
+{
+  "slug": "narwhal",
+  "name": "Narwhal",
+  "emoji": "🐳",
+  "keywords": [
+    "whale",
+    "tusk",
+    "arctic",
+    "unicorn"
+  ],
+  "section": "animals",
+  "sayIt": "NAR·wul",
+  "description": "What is a narwhal’s tusk? Help one swim, look inside and meet the unicorn of the sea. A 3D encyclopedia page for kids.",
+  "lead": "Narwhals are whales of the icy Arctic sea. Many have one long, spiral tusk, so they are called the unicorns of the sea.",
+  "didYouKnow": "A narwhal’s tusk is really a tooth that grows out through its lip.",
+  "cards": [
+    {
+      "icon": "🦄",
+      "title": "Sea unicorn",
+      "text": "One long spiral tusk"
+    },
+    {
+      "icon": "🧊",
+      "title": "Under the ice",
+      "text": "It lives in the frozen north"
+    },
+    {
+      "icon": "🐳",
+      "title": "Pod life",
+      "text": "Narwhals swim in groups"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Swim!",
+    "icon": "🐳",
+    "gait": "swim",
+    "meter": "Distance",
+    "cheer": "Swoosh! Made it! 🚩",
+    "done": "You helped the narwhal swim to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Giant tooth",
+      "text": "The tusk can grow longer than a grown-up is tall.",
+      "at": "tusks"
+    }
+  ],
+  "quiz": {
+    "question": "What is a narwhal’s tusk?",
+    "options": [
+      "A horn",
+      "A tooth",
+      "A bone in its nose"
+    ],
+    "answer": 1,
+    "hint": "It grows out of its mouth."
+  },
+  "grownUps": "Ask “Why do people call it the unicorn of the sea?” Then look at a picture of a unicorn together.",
+  "next": [
+    "blue-whale",
+    "walrus",
+    "polar-bear"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Narwhal",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/narwhal"
+    },
+    {
+      "name": "NOAA Fisheries: Narwhal",
+      "url": "https://www.fisheries.noaa.gov/species/narwhal"
+    }
+  ]
+}

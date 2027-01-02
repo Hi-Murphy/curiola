@@ -1,0 +1,92 @@
+{
+  "slug": "meerkat",
+  "name": "Meerkat",
+  "emoji": "🐾",
+  "keywords": [
+    "savanna",
+    "burrow",
+    "lookout",
+    "mob"
+  ],
+  "section": "animals",
+  "sayIt": "MEER·kat",
+  "description": "How does a meerkat hide? Help it hide in the sand, look inside and meet the lookout of the desert plains. A 3D encyclopedia page for kids.",
+  "lead": "Meerkats live in big family groups in dry, sandy places in Africa. They dig burrows and take turns keeping watch.",
+  "didYouKnow": "When danger comes, the lookout meerkat gives a loud call and everyone dives into the burrow.",
+  "cards": [
+    {
+      "icon": "👀",
+      "title": "Lookout",
+      "text": "One stands guard while others eat"
+    },
+    {
+      "icon": "🕳️",
+      "title": "Diggers",
+      "text": "They dig tunnels to live in"
+    },
+    {
+      "icon": "🦂",
+      "title": "Bug hunters",
+      "text": "Beetles, spiders and even scorpions"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "right": true,
+        "ground": "sand"
+      },
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "ground": "snow"
+      },
+      {
+        "icon": "🌳",
+        "label": "Green trees",
+        "ground": "forest"
+      }
+    ],
+    "hint": "Its fur is the colour of sand.",
+    "cheer": "Hidden in the sand! 👀",
+    "done": "You hid the meerkat!"
+  },
+  "inside": [
+    {
+      "title": "Built-in sunglasses",
+      "text": "Dark patches around its eyes cut the glare of the bright sun.",
+      "at": "eyes"
+    }
+  ],
+  "quiz": {
+    "question": "What does a meerkat lookout do?",
+    "options": [
+      "Keeps watch for danger",
+      "Cooks dinner",
+      "Sleeps all day"
+    ],
+    "answer": 0,
+    "hint": "It stands up tall on its back legs."
+  },
+  "grownUps": "Ask “Why is it good to take turns keeping watch?” Talk about how meerkats help each other.",
+  "next": [
+    "lion",
+    "zebra",
+    "fennec-fox"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Meerkat",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/meerkat"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Meerkat",
+      "url": "https://animals.sandiegozoo.org/animals/meerkat"
+    }
+  ]
+}

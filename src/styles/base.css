@@ -43,6 +43,7 @@ body[data-level="list"] .world, body[data-level="not-found"] .world { display: n
 /* text */
 h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px; margin: 8px 0 4px; }
 .lead { font-size: 20px; margin: 12px 0 16px; }
+.animal-facts { color: var(--ink2); font-weight: 600; margin: -6px 0 16px; }
 .kicker { display: inline-block; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; color: var(--leaf-ink); background: var(--leaf-bg); padding: 5px 11px; border-radius: 999px; }
 .say { color: var(--ink2); font-weight: 600; margin: 0; }
 .say b { color: var(--coral-strong); }
@@ -84,7 +85,7 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .webgl body[data-level="thing"] .inside { border: 0; padding: 0; background: none; }
 .webgl body[data-level="thing"] .inside > summary { display: none; }
 .webgl body[data-level="thing"]:not([data-mode="inside"]) .inside { display: none; }
-.webgl body[data-level="thing"][data-mode="inside"] :is(.lead, .dyk, .cards) { display: none; }
+.webgl body[data-level="thing"][data-mode="inside"] :is(.lead, .animal-facts, .dyk, .cards) { display: none; }
 @media (prefers-reduced-motion: reduce) { .sticker.new .sticker-icon { animation: none; } }
 .places, .things, .next ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
@@ -100,6 +101,7 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .fallback-art { display: grid; place-items: center; height: 220px; border-radius: var(--radius-lg); background: linear-gradient(var(--sky-top), var(--sky-bottom)); font-size: 110px; }
 .fallback-pic { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 1; margin: 0 auto; border-radius: var(--radius-lg); background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
 .list-section h2 { font-size: 24px; margin: 20px 0 8px; }
+.list-habitat { font-size: 17px; margin: 14px 0 6px; }
 
 /* ---------- Earth home, overlay, passport (Part 2) ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -283,6 +285,8 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .guide-animals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .guide-animals li { padding: 4px 10px; border-radius: 999px; background: #f1ede4; font-size: 13px; font-weight: 800; }
 .guide-animals li.met { background: var(--sun-bg); }
+.guide-animals li.met a { color: inherit; text-decoration: none; }
+.guide-animals li.met a:hover, .guide-animals li.met a:focus-visible { text-decoration: underline; }
 .guide-animals li.unknown { color: var(--ink2); font-weight: 700; }
 /* not met yet: a round "?" badge in the tile's colours (the ❔ emoji drew tiny and faint) */
 .guide-q { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 2px; border-radius: 50%; background: var(--ink2); color: #f1ede4; font-size: 12px; font-weight: 900; line-height: 1; vertical-align: -3px; }
@@ -393,6 +397,10 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .ctl.toy[data-act="second"] { background: #3672a8; box-shadow: 0 5px 0 #1f4a72; }
 .ctl.toy.hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ctl.toy.holding { transform: translateY(3px); box-shadow: 0 2px 0 #7d3a21; }
+.thing-controls:has(.toy-choices:not([hidden])) { flex-wrap: wrap; }
+.toy-choices { display: flex; gap: 8px; order: -1; flex-basis: 100%; justify-content: center; }   /* the choices get a row above Spin and Look inside */
+.toy-choices[hidden] { display: none; }
+.ctl.toy.choice { padding: 12px 18px; font-size: 18px; }
 .toy-slider { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: inset 0 0 0 3px var(--line); pointer-events: auto; color: var(--ink); font-weight: 800; white-space: nowrap; width: max-content; max-width: calc(100% - 24px); }
 .toy-slider input { width: 180px; min-height: 44px; margin: 0; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
 /* a fat thumb and a visible track, so small fingers can find and drag it */
@@ -409,11 +417,14 @@ body[data-level="thing"] .alt li { width: auto; padding: 4px 8px; }
 .spin-hint { position: absolute; left: 16px; top: 16px; z-index: 2; margin: 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 253, 248, 0.92); font-size: 14px; font-weight: 800; color: var(--ink2); pointer-events: none; }
 .tag.step { --tag-bg: var(--cream); pointer-events: none; cursor: default; font-size: 15px; }
 .tag.step i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-weight: 900; }
+.tag.step.number { padding: 3px; }
 body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
 @media (max-width: 899px) {
   .thing-controls { bottom: 10px; gap: 6px; flex-wrap: wrap; }
   .ctl { font-size: 14px; padding: 8px 12px; min-height: 44px; min-width: 44px; }
   .ctl.toy { font-size: 15px; padding: 8px 14px; }
+  .toy-choices { gap: 6px; }
+  .ctl.toy.choice { font-size: 14px; padding: 8px 10px; }
   /* Spin shows only its arrow on a phone; its word stays for screen readers */
   .ctl[data-act="spin"] { padding: 8px; font-size: 20px; line-height: 1; }
   .ctl[data-act="spin"] .ctl-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -432,5 +443,7 @@ body[data-level="thing"] #stage canvas { touch-action: none; cursor: grab; }
   .thing-controls { gap: 3px; }
   .ctl { padding: 8px 6px; font-size: 13px; }
   .ctl.toy { padding: 8px 6px; font-size: 13px; }
+  .toy-choices { gap: 3px; }
+  .ctl.toy.choice { padding: 8px 6px; font-size: 13px; }
   .ctl[data-act="spin"] { padding: 8px; font-size: 20px; }
 }

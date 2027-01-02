@@ -1,0 +1,71 @@
+{
+  "slug": "turtle",
+  "name": "Turtle",
+  "emoji": "🐢",
+  "keywords": [
+    "shell",
+    "pond",
+    "reptile",
+    "slow"
+  ],
+  "section": "animals",
+  "sayIt": "TUR·tul",
+  "description": "How does a turtle swim? Help it swim across the pond, look inside and find out about its shell. A 3D encyclopedia page for kids.",
+  "lead": "Pond turtles swim in ponds and slow rivers. They climb onto logs to warm up in the sun, and pull into their shell to stay safe.",
+  "didYouKnow": "Turtles have lived on Earth since the time of the dinosaurs.",
+  "cards": [
+    {
+      "icon": "🏠",
+      "title": "Shell home",
+      "text": "It can pull its head inside"
+    },
+    {
+      "icon": "☀️",
+      "title": "Sun bather",
+      "text": "It warms up on logs"
+    },
+    {
+      "icon": "🦖",
+      "title": "Very old",
+      "text": "Turtles lived with the dinosaurs"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Swim!",
+    "icon": "🐢",
+    "gait": "swim",
+    "meter": "Distance",
+    "cheer": "Splash! Made it! 🚩",
+    "done": "You helped the turtle swim to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Living shell",
+      "text": "Its shell is part of its skeleton. It grows bigger as the turtle grows.",
+      "at": "shell"
+    }
+  ],
+  "quiz": {
+    "question": "Can a turtle climb out of its shell?",
+    "options": [
+      "Yes, like a coat",
+      "No, it is part of its body",
+      "Only at night"
+    ],
+    "answer": 1,
+    "hint": "The shell is joined to its bones."
+  },
+  "grownUps": "Ask “Why do turtles sit in the sun?” Reptiles need the sun’s warmth to get moving.",
+  "next": [
+    "duck",
+    "frog",
+    "sea-turtle"
+  ],
+  "sources": [
+    {
+      "name": "Smithsonian’s National Zoo: Spotted turtle",
+      "url": "https://nationalzoo.si.edu/animals/spotted-turtle"
+    }
+  ]
+}

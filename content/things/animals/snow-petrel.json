@@ -1,0 +1,88 @@
+{
+  "slug": "snow-petrel",
+  "name": "Snow petrel",
+  "emoji": "🕊️",
+  "keywords": [
+    "bird",
+    "antarctica",
+    "white",
+    "snow"
+  ],
+  "section": "animals",
+  "sayIt": "SNOH PET·rul",
+  "description": "How does a snow petrel hide? Help it hide on the snow, look inside and meet the white bird of Antarctica. A 3D encyclopedia page for kids.",
+  "lead": "Snow petrels are pure white seabirds that nest on icy cliffs in Antarctica. They fly out over the sea to catch krill and fish.",
+  "didYouKnow": "Snow petrels nest further south than almost any other bird.",
+  "cards": [
+    {
+      "icon": "🤍",
+      "title": "Pure white",
+      "text": "Only its beak and eyes are dark"
+    },
+    {
+      "icon": "🏔️",
+      "title": "Cliff nest",
+      "text": "It nests in rocky cracks"
+    },
+    {
+      "icon": "🦐",
+      "title": "Krill catcher",
+      "text": "It snatches food from the sea"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "right": true,
+        "ground": "snow"
+      },
+      {
+        "icon": "🌳",
+        "label": "Green trees",
+        "ground": "forest"
+      },
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "ground": "sand"
+      }
+    ],
+    "hint": "Its feathers are pure white.",
+    "cheer": "White on white! 👀",
+    "done": "You hid the snow petrel!"
+  },
+  "inside": [
+    {
+      "title": "Tube nose",
+      "text": "Little tubes on top of its beak help it smell food far out at sea.",
+      "at": "beak"
+    }
+  ],
+  "quiz": {
+    "question": "What colour is a snow petrel?",
+    "options": [
+      "Bright red",
+      "Pure white",
+      "Green"
+    ],
+    "answer": 1,
+    "hint": "Like the snow it lives on."
+  },
+  "grownUps": "Ask “Where else would a white animal be easy to miss?” Compare it with the arctic fox at the other end of the Earth.",
+  "next": [
+    "emperor-penguin",
+    "seal",
+    "arctic-fox"
+  ],
+  "sources": [
+    {
+      "name": "Wikipedia: Snow petrel",
+      "url": "https://en.wikipedia.org/wiki/Snow_petrel"
+    }
+  ]
+}

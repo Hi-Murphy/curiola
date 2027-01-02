@@ -1,0 +1,87 @@
+{
+  "slug": "emperor-penguin",
+  "name": "Emperor penguin",
+  "emoji": "🐧",
+  "keywords": [
+    "penguin",
+    "bird",
+    "antarctica",
+    "ice"
+  ],
+  "section": "animals",
+  "sayIt": "EM·pur·ur PENG·gwin",
+  "description": "How does a penguin chick grow up? Watch it grow, look inside and meet the biggest penguin of all. A 3D encyclopedia page for kids.",
+  "lead": "Emperor penguins are the biggest penguins. They live on the ice of Antarctica, the coldest place on Earth, and swim to catch fish.",
+  "didYouKnow": "Emperor penguin dads keep the egg warm on their feet, under a flap of belly skin, all through the dark winter.",
+  "cards": [
+    {
+      "icon": "🥶",
+      "title": "Huddle",
+      "text": "They crowd together to keep warm"
+    },
+    {
+      "icon": "🏊",
+      "title": "Deep diver",
+      "text": "It dives deep to catch fish"
+    },
+    {
+      "icon": "🐧",
+      "title": "Tallest penguin",
+      "text": "As tall as a young child"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Egg",
+        "icon": "🥚"
+      },
+      {
+        "label": "Chick",
+        "icon": "🐣"
+      },
+      {
+        "label": "Penguin",
+        "icon": "🐧"
+      }
+    ],
+    "cheer": "All grown up! 🐧",
+    "done": "You helped the emperor penguin grow up!"
+  },
+  "inside": [
+    {
+      "title": "Warm coat",
+      "text": "Thick fat and tightly packed feathers keep it warm in the freezing cold.",
+      "at": "belly"
+    }
+  ],
+  "quiz": {
+    "question": "Where does an emperor penguin dad keep the egg?",
+    "options": [
+      "In a nest",
+      "On his feet",
+      "In the sea"
+    ],
+    "answer": 1,
+    "hint": "Under a warm flap of skin."
+  },
+  "grownUps": "Ask “Why do penguins huddle?” Try standing close together with family to feel the warmth.",
+  "next": [
+    "seal",
+    "snow-petrel",
+    "emu"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Emperor penguin",
+      "url": "https://kids.nationalgeographic.com/animals/birds/facts/emperor-penguin"
+    },
+    {
+      "name": "Australian Antarctic Program: Emperor penguin",
+      "url": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/"
+    }
+  ]
+}

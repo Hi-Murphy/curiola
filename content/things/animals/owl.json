@@ -1,0 +1,87 @@
+{
+  "slug": "owl",
+  "name": "Owl",
+  "emoji": "🦉",
+  "keywords": [
+    "bird",
+    "night",
+    "hoot",
+    "owlet"
+  ],
+  "section": "animals",
+  "sayIt": "OWL",
+  "description": "How does an owl grow up? Watch an egg grow into an owl, look inside and meet the silent flyer of the night. A 3D encyclopedia page for kids.",
+  "lead": "Owls hunt at night. Big eyes help them see in the dark, and soft, fluffy feathers let them fly without making a sound.",
+  "didYouKnow": "An owl can’t move its eyes, so it turns its whole head instead, almost all the way round!",
+  "cards": [
+    {
+      "icon": "🌙",
+      "title": "Night hunter",
+      "text": "It sleeps in the day"
+    },
+    {
+      "icon": "🤫",
+      "title": "Silent flight",
+      "text": "Soft feathers make no swoosh"
+    },
+    {
+      "icon": "👂",
+      "title": "Sharp ears",
+      "text": "It can hear a mouse in the dark"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Egg",
+        "icon": "🥚"
+      },
+      {
+        "label": "Owlet",
+        "icon": "🐣"
+      },
+      {
+        "label": "Owl",
+        "icon": "🦉"
+      }
+    ],
+    "cheer": "All grown up! Hoot! 🦉",
+    "done": "You helped the owl grow up!"
+  },
+  "inside": [
+    {
+      "title": "Turning head",
+      "text": "An owl turns its head most of the way round to look behind it.",
+      "at": "head"
+    }
+  ],
+  "quiz": {
+    "question": "Why does an owl turn its head so much?",
+    "options": [
+      "Its eyes can’t move",
+      "To dance",
+      "It is dizzy"
+    ],
+    "answer": 0,
+    "hint": "Try looking sideways without moving your eyes!"
+  },
+  "grownUps": "Ask “Why is it useful to fly without a sound?” Then try walking as quietly as an owl flies.",
+  "next": [
+    "deer",
+    "hedgehog",
+    "golden-eagle"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Great horned owl",
+      "url": "https://kids.nationalgeographic.com/animals/birds/facts/great-horned-owl"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Owl",
+      "url": "https://animals.sandiegozoo.org/animals/owl"
+    }
+  ]
+}

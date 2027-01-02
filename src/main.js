@@ -57,7 +57,7 @@ async function boot() {
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
   const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
   const questCard = createQuestCard(overlay);
-  const guide = createFieldGuide(overlay);
+  const guide = createFieldGuide(overlay, document, { base });
   let thingPage = null;
   const thingControls = createThingControls(overlay, {
     onSpin: () => thingPage.spin(),
@@ -203,9 +203,9 @@ async function boot() {
     if (route.level !== 'habitat') return null;
     const habitat = SECTIONS[route.section].island.habitats.find((h) => h.id === route.slug);
     if (!habitat) return null;   // old cached page, new script
-    const { met } = progress.get();
-    const was = habitatState(habitat, ANIMALS, { met, sky: before }).out;
-    const fresh = habitatState(habitat, ANIMALS, { met, sky }).out.filter((slug) => !was.includes(slug));
+    const { found } = progress.get();
+    const was = habitatState(habitat, ANIMALS, { found, sky: before }).out;
+    const fresh = habitatState(habitat, ANIMALS, { found, sky }).out.filter((slug) => !was.includes(slug));
     return fresh.length ? cameOutText(fresh.map((slug) => ANIMALS[slug])) : null;
   }
 
@@ -217,11 +217,12 @@ async function boot() {
     if (on) guide.set(fieldGuide(section, ANIMALS, progress.get()));
   }
 
-  /** An animal was met on the island (tapped, or found): the Field guide and the quest count it. */
+  /** A hidden animal was found on the island (its 👀 tapped): the Field guide and the quest count it. */
   function meetAnimal(slug, text) {
     const view = director?.view;
     const route = routeOf(document.body);
     progress.meet(slug);
+    progress.find(slug);
     view?.meet?.(slug);
     const visit = recordVisit({ section: SECTIONS[route.section], slug, sky: progress.sky(), progress });
     if (view) labels.set(view.labelItems);
@@ -260,8 +261,8 @@ async function boot() {
       router.navigate(`${base}${director.view.section}/${key}/`);
       return;
     }
-    if (kind === 'animal') {
-      meetAnimal(key, meetText(ANIMALS[key]));
+    if (kind === 'animal') {             // its page (visiting it meets the animal)
+      router.navigate(`${base}things/${key}/`);
       return;
     }
     if (kind === 'peek') {
@@ -293,6 +294,7 @@ async function boot() {
         at: route.level === 'section' || route.level === 'habitat' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,
         met: progress.get().met,
+        foundAnimals: progress.get().found,
         sky: progress.sky(),
         feathersFound: progress.get().feathers,
       }),
@@ -341,6 +343,8 @@ async function boot() {
   function record(route) {
     if (route.level === 'thing') {
       progress.visit(route.slug, route.section);
+      if (ANIMALS[route.slug]) progress.meet(route.slug);   // visiting an animal's page meets it (the Field guide)
+      if (ANIMALS[route.slug]?.hidden && !progress.hasFound(route.slug)) return null;   // but a hidden one stays hidden, and off the quest, until its 👀 is tapped
       return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
     }
     if (route.level === 'section' || route.level === 'habitat') {
@@ -374,7 +378,7 @@ async function boot() {
         return;
       }
       if (visit?.step) showQuest(route.section);   // a glide or fade counted this visit after the card was drawn
-      const hello = habitatGreeting(habitat, habitatState(habitat, ANIMALS, { met: progress.get().met, sky: progress.sky() }));
+      const hello = habitatGreeting(habitat, habitatState(habitat, ANIMALS, { found: progress.get().found, sky: progress.sky() }));
       bubble.say(visit?.completed ? `${hello} ${QUEST_DONE}` : hello);
       return;
     }
@@ -399,7 +403,9 @@ async function boot() {
     transition: (swap, trip) => {
       bubble.hide();
       const thing = trip.to.level === 'thing' ? THINGS[trip.to.slug] : null;
-      if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
+      const animal = thing && ANIMALS[thing.slug];
+      if (director && animal && trip.from.level === 'habitat' && !reduceMotion()) bubble.say(meetText(animal), { seconds: 3 });   // its fact while the camera zooms in
+      else if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
     onRoute: (route, { quiet } = {}) => arrive(route, { quiet }),

@@ -1,7 +1,7 @@
 // The Animals island scene (spec Animals §4).
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createScene, HABITAT_ZOOM, GLIDE_SECONDS, wholeZoom } from '../../src/scenes/habitats.js';
+import { createScene, HABITAT_ZOOM, GLIDE_SECONDS, ANIMAL_ZOOM, ZOOM_SECONDS, wholeZoom } from '../../src/scenes/habitats.js';
 import { drawCalls } from '../../src/core/draw-calls.js';
 import { SECTIONS } from '../../src/content/client.js';
 import { createLand } from '../../src/habitats/land.js';
@@ -94,10 +94,17 @@ describe('gliding into a habitat', () => {
   });
 
   it('remembers met animals: found hidden ones start found, tapped ones get a star', () => {
-    const view = make({ level: 'habitat', slug: 'savanna', met: ['meerkat', 'lion'] });
+    const view = make({ level: 'habitat', slug: 'savanna', met: ['meerkat', 'lion'], foundAnimals: ['meerkat'] });
     view.update(0);
     expect(ids(view)).toContain('animal:meerkat');
     expect(view.labelItems.find((i) => i.id === 'animal:lion').found).toBe(true);
+  });
+
+  it('keeps a hidden animal hiding when it was only met, not found', () => {
+    const view = make({ level: 'habitat', slug: 'savanna', met: ['meerkat'] });
+    view.update(0);
+    expect(ids(view)).toContain('peek:meerkat');
+    expect(ids(view)).not.toContain('animal:meerkat');
   });
 
   it('puts Ola in the last habitat visited, or an animal’s habitat', () => {
@@ -108,6 +115,63 @@ describe('gliding into a habitat', () => {
     for (const v of [home, desert, camel]) v.update(0);
     expect(at(desert)).toEqual(at(camel));
     expect(at(desert)).not.toEqual(at(home));
+  });
+});
+
+describe('an animal’s page', () => {
+  /** Where the camera looks now, on the ground plane under it. */
+  const lookAt = (view) => {
+    const dir = new THREE.Vector3();
+    view.camera.getWorldDirection(dir);
+    const p = view.camera.position.clone();
+    return p.addScaledVector(dir, -p.y / dir.y);
+  };
+
+  it('tags an animal with a link to its page', () => {
+    const view = make({ level: 'habitat', slug: 'savanna' });
+    expect(view.labelItems.find((i) => i.id === 'animal:lion')).toMatchObject({ kind: 'animal', href: '/curiola/things/lion/' });
+    expect(view.labelItems.find((i) => i.id === 'peek:meerkat').href).toBeUndefined();   // a hidden one must be found first
+  });
+
+  it('zooms in close on the animal before its page opens, and stays there', () => {
+    const view = make({ level: 'habitat', slug: 'savanna' });
+    view.update(0);
+    const trip = view.zoomTo('lion');
+    expect(trip).toBeTruthy();
+    view.update(ZOOM_SECONDS / 2);
+    expect(view.camera.zoom).toBeGreaterThan(HABITAT_ZOOM);
+    view.update(ZOOM_SECONDS);
+    expect(view.camera.zoom).toBe(ANIMAL_ZOOM);
+    view.update(0.5);                                           // no trip now: the camera stays on the lion
+    expect(view.camera.zoom).toBe(ANIMAL_ZOOM);
+    expect(view.zoomTo('volcano')).toBeNull();
+  });
+
+  it('starts close on the animal after Back, then zooms out to its habitat', () => {
+    const view = make({ level: 'habitat', slug: 'savanna', start: { from: 'lion' } });
+    view.update(0);
+    expect(view.camera.zoom).toBe(ANIMAL_ZOOM);
+    view.zoomOut('lion');
+    view.update(ZOOM_SECONDS + 0.1);
+    expect(view.camera.zoom).toBe(HABITAT_ZOOM);
+    const savanna = land.byId.get('savanna');
+    const look = lookAt(view);
+    expect(Math.hypot(look.x - savanna.x, look.z - savanna.z)).toBeLessThan(1.5);   // framed on the Savanna again
+  });
+
+  it('lets go of the animal when a glide or a reset comes first', () => {
+    const view = make({ level: 'habitat', slug: 'savanna' });
+    view.update(0);
+    view.zoomTo('lion');
+    view.update(ZOOM_SECONDS + 0.1);
+    view.reset();
+    view.update(0.1);
+    expect(view.camera.zoom).toBe(HABITAT_ZOOM);
+    view.zoomTo('lion');
+    view.update(ZOOM_SECONDS + 0.1);
+    view.goTo(null);
+    view.update(GLIDE_SECONDS + 0.1);
+    expect(view.camera.zoom).toBe(wholeZoom(SIZE.width / SIZE.height));
   });
 });
 

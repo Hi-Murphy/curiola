@@ -5,7 +5,7 @@ export const PROGRESS_KEY = 'curiola:progress';
 const VERSION = 1;
 
 const empty = () => ({
-  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], met: [], sky: { ...DEFAULT_SKY }, last: null,
+  v: VERSION, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], met: [], found: [], sky: { ...DEFAULT_SKY }, last: null,
 });
 
 const isPlainObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -19,7 +19,8 @@ function valid(data) {
     && (data.quests === undefined || (isPlainObject(data.quests) && Object.values(data.quests).every(Array.isArray)))
     && (data.feathers === undefined || Array.isArray(data.feathers))
     && (data.stickers === undefined || Array.isArray(data.stickers))
-    && (data.met === undefined || Array.isArray(data.met));
+    && (data.met === undefined || Array.isArray(data.met))
+    && (data.found === undefined || Array.isArray(data.found));
 }
 
 /** localStorage if it works (it can throw in private modes), else null. */
@@ -39,6 +40,7 @@ function load(storage) {
     const data = JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null');
     if (valid(data)) {
       const state = { ...empty(), ...data };
+      if (data.found === undefined) state.found = [...state.met];   // before animal pages, meeting one meant finding it
       if (!isSky(state.sky)) state.sky = { ...DEFAULT_SKY };
       return state;
     }
@@ -92,9 +94,12 @@ export function createProgress({ storage = browserStorage() } = {}) {
       state.lastThing[section] = id;
       save();
     },
-    /** An animal was met (found or tapped on the island). True the first time (it joins the Field guide). */
+    /** An animal was met (its page opened, or found or tapped on the island). True the first time (it joins the Field guide). */
     meet: (slug) => addOnce(state.met, slug),
     hasMet: (slug) => state.met.includes(slug),
+    /** A hidden animal was spotted on the island (its 👀 tapped). True the first time. Visiting its page only meets it. */
+    find: (slug) => addOnce(state.found, slug),
+    hasFound: (slug) => state.found.includes(slug),
     sky: () => ({ ...state.sky }),
     setSky(next) {
       if (!isSky(next)) return;

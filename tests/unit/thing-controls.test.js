@@ -242,3 +242,50 @@ describe('createThingControls', () => {
     expect(handlers.onToy).not.toHaveBeenCalled();
   });
 });
+
+describe('choice buttons (an animal’s Feed it, Hide it)', () => {
+  const FOODS = [{ label: 'Meat', icon: '🍖' }, { label: 'Grass', icon: '🌿' }, { label: 'Fruit', icon: '🍌' }];
+
+  it('show three named buttons instead of the toy button, and pass the place pressed', () => {
+    controls.show({ toy: { label: 'Feed it', icon: '🍽️' }, choices: FOODS, meter: 'Tummy' });
+    expect(container.querySelector('[data-act="toy"]').hidden).toBe(true);
+    const group = container.querySelector('.toy-choices');
+    expect(group.hidden).toBe(false);
+    expect(group.getAttribute('aria-label')).toBe('Feed it');
+    expect([...group.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['🍖 Meat', '🌿 Grass', '🍌 Fruit']);
+    button('Grass').click();
+    expect(handlers.onToy).toHaveBeenCalledWith(1);
+  });
+
+  it('take new words in a new order, and wait while Look inside is open', () => {
+    controls.show({ toy: { label: 'Feed it', icon: '🍽️' }, choices: FOODS });
+    controls.setChoices([FOODS[2], FOODS[0], FOODS[1]]);
+    expect(container.querySelector('[data-place="0"]').textContent.trim()).toBe('🍌 Fruit');
+    controls.setMode('inside');
+    expect(container.querySelector('.toy-choices').hidden).toBe(true);
+    controls.setMode('play');
+    expect(container.querySelector('.toy-choices').hidden).toBe(false);
+  });
+
+  it('say the focused button’s new food after a shuffle', () => {
+    document.body.append(container);
+    controls.show({ toy: { label: 'Feed it', icon: '🍽️' }, choices: FOODS });
+    const live = container.querySelector('[aria-live="polite"]');
+    container.querySelector('[data-place="1"]').focus();
+    controls.setChoices([FOODS[2], FOODS[0], FOODS[1]]);
+    expect(live.textContent).toBe('Meat');
+    controls.setChoices([FOODS[1], FOODS[0], FOODS[2]]);             // the focused one keeps its food: nothing new to say
+    expect(live.textContent).toBe('Meat');
+    container.querySelector('[data-place="1"]').blur();
+    controls.setChoices([FOODS[0], FOODS[1], FOODS[2]]);
+    expect(live.textContent).toBe('Meat');                           // not focused: nothing said
+    container.remove();
+  });
+
+  it('go away for a thing with a single toy button', () => {
+    controls.show({ toy: { label: 'Feed it', icon: '🍽️' }, choices: FOODS });
+    controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
+    expect(container.querySelector('.toy-choices').hidden).toBe(true);
+    expect(container.querySelector('[data-act="toy"]').hidden).toBe(false);
+  });
+});

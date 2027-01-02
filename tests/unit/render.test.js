@@ -50,6 +50,8 @@ describe('renderPage', () => {
     expect(html).toContain('<h2 class="places-title">In space</h2>');
     expect(html).toContain('Moon<small>soon</small>');
     expect(html).toContain('role="img" aria-label="Earth"');
+    expect(html).toContain('Animals<small>47 animals</small>');
+    expect(html).toContain('Nature<small>10 things</small>');
     expect(html).toContain('<span aria-current="page"><span aria-hidden="true">🌍</span> Earth</span>');
   });
 
@@ -144,13 +146,17 @@ describe('renderPage', () => {
     expect(html).toContain('href="/curiola/things/volcano/"');
   });
 
-  it('lists the habitats of the Animals island on the list page', () => {
+  it('lists the Animals island by habitat on the list page, every animal under its habitat', () => {
     const doc = new JSDOM(render(route('list'))).window.document;
     const group = [...doc.querySelectorAll('.list-section')].find((g) => g.querySelector('h2').textContent.includes('Animals'));
-    const links = [...group.querySelectorAll('a')];
-    expect(links).toHaveLength(14);
-    expect(links.map((a) => a.getAttribute('href'))).toContain('/curiola/animals/savanna/');
-    expect(links.find((a) => a.getAttribute('href') === '/curiola/animals/savanna/').textContent.trim()).toBe('🌾 Savanna');
+    const habitats = [...group.querySelectorAll('h3 a')];
+    expect(habitats).toHaveLength(14);
+    expect(habitats[7].getAttribute('href')).toBe('/curiola/animals/savanna/');
+    expect(habitats[7].textContent.trim()).toBe('🌾 Savanna');
+    const savanna = habitats[7].closest('h3').nextElementSibling;
+    expect([...savanna.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['🦁 Lion', '🦒 Giraffe', '🐘 Elephant', '🦓 Zebra', '🐾 Meerkat']);
+    expect(group.querySelectorAll('ul.things a')).toHaveLength(47);
+    expect(group.querySelector('a[href="/curiola/things/lion/"]')).not.toBeNull();
   });
 
   it('escapes habitat names on the list page', () => {
@@ -187,6 +193,7 @@ describe('habitat pages', () => {
     expect(doc.querySelector('h1').textContent).toBe('🌾 Savanna');
     expect(doc.querySelector('.lead').textContent).toBe('Hot and grassy, with a few tall trees.');
     expect([...doc.querySelectorAll('.things li')].map((li) => li.textContent.trim())).toEqual(['🦁 Lion', '🦒 Giraffe', '🐘 Elephant', '🦓 Zebra', '🐾 Meerkat']);
+    expect(doc.querySelector('.things a').getAttribute('href')).toBe('/curiola/things/lion/');
     expect(doc.querySelector('.crumbs').textContent).toContain('Animals');
     expect(doc.querySelector('.bar-actions a.back').getAttribute('href')).toBe('/curiola/animals/');
   });
@@ -202,5 +209,60 @@ describe('habitat pages', () => {
     const html = render(routes.find((r) => r.kind === 'section' && r.section === 'animals'));
     expect(html).toContain('href="/curiola/animals/savanna/"');
     expect(html).toContain('href="/curiola/animals/reef/"');
+  });
+});
+
+describe('animal pages', () => {
+  const animal = (slug) => new JSDOM(render(routes.find((r) => r.kind === 'thing' && r.slug === slug))).window.document;
+
+  it('lead back through the habitat: trail, kicker and the Back button', () => {
+    const doc = animal('lion');
+    expect(doc.title).toBe('Lion · Animals · Curiola');
+    expect(doc.body.dataset).toMatchObject({ level: 'thing', section: 'animals', slug: 'lion' });
+    expect([...doc.querySelectorAll('.crumbs a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['🌍 Earth', '/curiola/'], ['🐾 Animals', '/curiola/animals/'], ['🌾 Savanna', '/curiola/animals/savanna/'],
+    ]);
+    expect(doc.querySelector('.crumbs [aria-current]').textContent).toBe('Lion');
+    const back = doc.querySelector('.bar-actions a.back');
+    expect([back.textContent, back.getAttribute('href')]).toEqual(['↩ Back to Savanna', '/curiola/animals/savanna/']);
+    expect(doc.querySelector('.kicker').textContent).toBe('🌾 Savanna');
+  });
+
+  it('say where it lives, what it eats and its group', () => {
+    expect(animal('lion').querySelector('.animal-facts').textContent).toBe('🏠 Lives in: Savanna · 🍽️ Eats: meat · 🐾 Group: mammal');
+    expect(animal('red-fox').querySelector('.animal-facts').textContent).toBe('🏠 Lives in: Woodland · 🍽️ Eats: plants and meat · 🐾 Group: mammal');
+    expect(animal('duck').querySelector('.animal-facts').textContent).toContain('🪶 Group: bird');
+    const icons = [...animal('lion').querySelectorAll('.animal-facts [aria-hidden="true"]')].map((e) => e.textContent);
+    expect(icons).toEqual(['🏠', '🍽️', '🐾']);                          // screen readers hear the words, not the pictures
+  });
+
+  it('look inside with two steps from its group, then its own, each marked for the stage', () => {
+    const steps = [...animal('giraffe').querySelectorAll('.steps li')];
+    expect(steps.map((li) => li.querySelector('b').textContent)).toEqual(['Backbone', 'Lungs and milk', 'Neck bones']);
+    expect(steps.map((li) => li.dataset.part ?? li.dataset.at)).toEqual(['backbone', 'lungs', 'neck']);
+    expect(animal('clownfish').querySelector('.steps li b').textContent).toBe('Gills');
+  });
+
+  it('give the stage the toy kind, and the choices of a feed or hide toy', () => {
+    const lion = animal('lion').querySelector('.facts').dataset;
+    expect(lion.toyKind).toBe('feed');
+    expect(JSON.parse(lion.toyChoices)).toEqual([
+      { icon: '🍖', label: 'Meat', right: true }, { icon: '🌿', label: 'Grass' }, { icon: '🍌', label: 'Fruit' },
+    ]);
+    expect(lion.toyHint).toBe('Lions hunt other animals.');
+    expect(JSON.parse(animal('arctic-fox').querySelector('.facts').dataset.toyChoices)[0]).toEqual({ icon: '❄️', label: 'Snow', right: true, ground: 'snow' });
+    const kangaroo = animal('kangaroo').querySelector('.facts').dataset;
+    expect(kangaroo.toyKind).toBe('move');
+    expect(kangaroo.toyChoices).toBeUndefined();
+  });
+
+  it('show the animal’s emoji without WebGL (its picture comes in Part 5c)', () => {
+    const doc = animal('lion');
+    expect(doc.querySelector('.fallback .fallback-art').getAttribute('aria-label')).toBe('Lion');
+    expect(doc.querySelector('.fallback-pic')).toBeNull();
+  });
+
+  it('suggest animals to visit next', () => {
+    expect([...animal('lion').querySelectorAll('.next a')].map((a) => a.getAttribute('href'))).toEqual(['/curiola/things/giraffe/', '/curiola/things/zebra/', '/curiola/things/elephant/']);
   });
 });

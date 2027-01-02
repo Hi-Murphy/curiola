@@ -17,8 +17,10 @@ function webpSize(bytes) {
 
 describe('fallback pictures', () => {
   const { things } = loadContent(resolve('content'));
+  // Animal pictures come with Part 5c; until then an animal page without WebGL shows its emoji.
+  const pictured = Object.values(things).filter((t) => t.section !== 'animals').map((t) => t.slug);
 
-  it.each(Object.keys(things))('%s has its picture: WebP, 800 × 800, and small', (slug) => {
+  it.each(pictured)('%s has its picture: WebP, 800 × 800, and small', (slug) => {
     const file = resolve(`public/fallback/${slug}.webp`);
     expect(existsSync(file), `${file} (run npm run pictures)`).toBe(true);
     const bytes = readFileSync(file);

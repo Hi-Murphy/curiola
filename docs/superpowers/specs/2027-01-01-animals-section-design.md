@@ -147,7 +147,8 @@ island look, icon pins, zoom, hidden and night animals). Shots:
 ### 4.6 Tapping an animal
 
 - Tapping an animal's name tag (or the animal) starts the existing zoom-to-thing trip
-  to its page. Before Part 5b ships the pages, it shows Ola's one-line fact instead.
+  to its page: the camera closes in on the animal while Ola says its one-line fact, then
+  the page fades in. Back zooms out from the animal to its habitat. Name tags are links.
 - Meeting an animal, by finding it, tapping it or visiting its page, adds it to the
   Field guide.
 
@@ -270,8 +271,12 @@ facts, say-it, Did you know, three picture cards, sticker, Next to explore, grow
 tip, sources.
 
 - **Stage:** the animal on a small round piece of its habitat (that habitat's ground
-  colour and relief, two or three of its props). Sea animals get a sea plinth with a
-  sand bank for Ola, as the Ocean thing does.
+  colour and three of its props round the back, so none stands in front of the animal;
+  the top stays flat, so the animal stands level). Sea
+  animals get a sea plinth with a sand bank for Ola, as the Ocean thing does. Every
+  animal is scaled to the stage (about 1.8 tall or 2.7 long, whichever comes first) and
+  stands three-quarters on, looking left, away from Ola; fliers hover over the plinth
+  and swimmers float at the water line.
 - **Facts additions:** a line with "🏠 Lives in: Savanna · 🍽️ Eats: meat ·
   🐾 Group: mammal". "Next to explore" suggests animals from the same habitat or
   with the same toy idea.
@@ -285,6 +290,8 @@ done moment (visual burst + sticker) and a calmer version for reduced motion. Wr
 moves get a gentle Ola hint (at most every 8 s), never a fail state. The toy's choices
 are buttons under the stage (dragging the stage still spins it).
 
+- The three choices of Feed it and Hide it get their own row of buttons above Spin and
+  Look inside.
 - **🍽️ Feed it.** Three food buttons (emoji + word), one right, two wrong (for
   example Lion: 🍖 meat ✓, 🌿 grass, 🍌 fruit). Right: the food flies to the animal,
   it munches, the tummy meter fills a third. Wrong: it sniffs and turns away, Ola
@@ -313,7 +320,7 @@ parts show: a backbone or outer shell, and the breathing parts (lungs, gills, sk
 | Group | Step 1 | Step 2 |
 |---|---|---|
 | Mammal | A backbone holds it up inside. | Warm blood and lungs; babies drink milk. |
-| Bird | Light, hollow bones help it fly. | Feathers keep it warm; it lays eggs. |
+| Bird | It has light bones, a backbone and a beak with no teeth. | Feathers keep it warm, and it lays eggs. |
 | Fish | Gills take air from the water. | Fins and a backbone help it swim. |
 | Reptile | Dry, scaly skin keeps water in. | It warms up in the sun; lungs breathe air. |
 | Amphibian | It starts life in water. | It can breathe through its wet skin. |
@@ -323,6 +330,13 @@ parts show: a backbone or outer shell, and the breathing parts (lungs, gills, sk
   model), for example Giraffe: "Its long neck has 7 bones, just like yours!"; Camel:
   "Its hump stores fat for long trips."
 - Then the quick quiz (3 answers, gentle hint) and a golden feather, as on Nature.
+- The bird steps do not say "hollow bones help it fly": penguins and emus cannot fly.
+- The glass animal stays on its plinth and shows 1.5 times bigger, so its parts spread
+  out (Ola steps back to make room; the widest fliers, such as the eagle, butterfly and
+  dragonfly, show about 1.25 times bigger so they stay clear of her); on the stage the three steps are numbered dots (the words are in the numbered list
+  beside it). The own step's spot is named, not given as coordinates: `"at": "neck"`
+  (head, eyes, ears, nose, beak, neck, back, belly, legs, feet, tail, wings, fins, shell,
+  hump, trunk, tusks, antlers, mane, spikes); every body plan names those parts.
 
 ## 7. Content model
 
@@ -358,6 +372,12 @@ Antarctica!", not "the Antarctica" (Antarctica is the only one so far). Clues in
 Field guide follow the same rule.
 
 ### 7.2 Animal
+
+Refined in the Part 5b plan: the page files live in `content/things/animals/<slug>.json`
+(Nature's stay in `content/things/`), because the browser bundle reads each Nature thing's
+`island` from every file in `content/things/`. The page's toy (kind and choices) and its own
+Look inside spot reach the 3D stage through the page's HTML, like the quiz answer and toy
+labels do, so no page text is bundled.
 
 Refined in the Part 5a plan: the island data (name, emoji, group, eats, the one-line fact,
 body, `hidden`, `when`, `moves`) lives in `content/animals/<slug>.json`, and each habitat
@@ -396,6 +416,9 @@ instead of `island`, a `toy` with a `kind`, and only the special step in `inside
 }
 ```
 
+- A hide choice names its `ground`: `snow`, `rocks`, `grass`, `leaves`, `forest`, `sand`,
+  `water` or `anemone`. On the right one the ground takes on some of the animal's colour,
+  the animal turns see-through, and a dashed ring and a 👀 show where it is.
 - `toy.kind` is `feed` (3 `choices`, one `right`), `move` (`gait`), `hide`
   (3 `choices` naming grounds, one `right`) or `grow` (2–4 `stages`).
 - `hidden` and `when` are optional.
@@ -436,6 +459,10 @@ content/animal-groups.json (5b)
 - Progress adds `met: []` (animal slugs): tapping an animal or finding a hidden one
   meets it. Old saves stay valid (missing = empty). Quests on a habitats island may list
   habitats (counted when visited) and animals (counted when met).
+  `found: []` (hidden animals spotted on the island, by tapping their 👀): visiting a
+  hidden animal's page meets it but does not find it, so it stays hidden on the island
+  and does not count toward a quest until its 👀 is tapped. A save without `found`
+  starts it from its `met` list.
 - **Lazy loading:** the habitats chunk loads on `/animals/…`; animal toys load with the
   animal page.
 - **Performance:** ≤ 300 KB first-load JS (gzip). Island ≤ 60 draw calls in all skies

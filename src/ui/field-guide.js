@@ -1,7 +1,7 @@
 import { esc } from '../pages/html.js';
 
-/** The 📖 Field guide (spec Animals §4.7): a pill with the count, and a panel with every habitat's animals. */
-export function createFieldGuide(container, doc = document) {
+/** The 📖 Field guide (spec Animals §4.7): a pill with the count, and a panel with every habitat's animals (met ones link to their pages). */
+export function createFieldGuide(container, doc = document, { base = '/' } = {}) {
   const box = document.createElement('div');
   box.className = 'field-guide';
   box.hidden = true;
@@ -25,10 +25,13 @@ export function createFieldGuide(container, doc = document) {
   doc.addEventListener('click', (e) => {
     if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) open(false);
   });
+  panel.addEventListener('click', (e) => {
+    if (e.target.closest('a')) open(false);          // off to an animal: out of the way of the zoom to it
+  });
   container.append(box);
 
   const tile = (a) => (a.met
-    ? `<li class="met"><span aria-hidden="true">${esc(a.emoji)}</span> ${esc(a.name)}${a.sticker ? ' <span aria-hidden="true">🌟</span><span class="sr-only">sticker</span>' : ''}</li>`
+    ? `<li class="met"><a href="${esc(base)}things/${esc(a.slug)}/"><span aria-hidden="true">${esc(a.emoji)}</span> ${esc(a.name)}${a.sticker ? ' <span aria-hidden="true">🌟</span><span class="sr-only">sticker</span>' : ''}</a></li>`
     : `<li class="unknown"><span class="guide-q" aria-hidden="true">?</span> ${esc(a.clue)}</li>`);
 
   return {

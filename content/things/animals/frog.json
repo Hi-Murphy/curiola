@@ -1,0 +1,91 @@
+{
+  "slug": "frog",
+  "name": "Frog",
+  "emoji": "🐸",
+  "keywords": [
+    "pond",
+    "tadpole",
+    "jump",
+    "croak"
+  ],
+  "section": "animals",
+  "sayIt": "FROG",
+  "description": "How does a tadpole turn into a frog? Watch it grow, look inside and find out how it jumps. A 3D encyclopedia page for kids.",
+  "lead": "Frogs start life as eggs in the water. They hatch into tadpoles, grow legs, and become frogs that can live on land and in water.",
+  "didYouKnow": "Some frogs can jump more than twenty times the length of their body.",
+  "cards": [
+    {
+      "icon": "🥚",
+      "title": "Frogspawn",
+      "text": "Eggs in a jelly blob in the pond"
+    },
+    {
+      "icon": "👅",
+      "title": "Sticky tongue",
+      "text": "It flicks out to catch flies"
+    },
+    {
+      "icon": "🌧️",
+      "title": "Rain lover",
+      "text": "Frogs like to stay damp"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Eggs",
+        "icon": "🥚"
+      },
+      {
+        "label": "Tadpole",
+        "icon": "💧"
+      },
+      {
+        "label": "Froglet",
+        "icon": "🐸"
+      },
+      {
+        "label": "Frog",
+        "icon": "🐸"
+      }
+    ],
+    "cheer": "Ribbit! All grown up! 🐸",
+    "done": "You helped the frog grow up!"
+  },
+  "inside": [
+    {
+      "title": "Jumping legs",
+      "text": "Long, strong back legs make it a super jumper.",
+      "at": "legs"
+    }
+  ],
+  "quiz": {
+    "question": "What does a frog egg hatch into?",
+    "options": [
+      "A tadpole",
+      "A duckling",
+      "A froglet"
+    ],
+    "answer": 0,
+    "hint": "It has a tail and swims."
+  },
+  "grownUps": "Ask “What changes between a tadpole and a frog?” (Legs grow, the tail goes, and it starts breathing air.)",
+  "next": [
+    "duck",
+    "turtle",
+    "butterfly"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: American bullfrog",
+      "url": "https://kids.nationalgeographic.com/animals/amphibians/facts/american-bullfrog"
+    },
+    {
+      "name": "National Wildlife Federation: Amphibians",
+      "url": "https://www.nwf.org/Educational-Resources/Wildlife-Guide/Amphibians"
+    }
+  ]
+}

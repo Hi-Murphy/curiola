@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mammal", "bird", "fish", "reptile", "amphibian", "insect"],
+  "definitions": {
+    "text": { "type": "string", "minLength": 1 },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "emoji", "parts", "steps"],
+      "properties": {
+        "name": { "$ref": "#/definitions/text" },
+        "emoji": { "$ref": "#/definitions/text" },
+        "parts": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["backbone", "lungs", "gills", "shell"] } },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "text", "part"],
+            "properties": {
+              "title": { "$ref": "#/definitions/text" },
+              "text": { "$ref": "#/definitions/text" },
+              "part": { "enum": ["backbone", "lungs", "gills", "shell", "skin", "body"] }
+            }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "mammal": { "$ref": "#/definitions/group" },
+    "bird": { "$ref": "#/definitions/group" },
+    "fish": { "$ref": "#/definitions/group" },
+    "reptile": { "$ref": "#/definitions/group" },
+    "amphibian": { "$ref": "#/definitions/group" },
+    "insect": { "$ref": "#/definitions/group" }
+  }
+}

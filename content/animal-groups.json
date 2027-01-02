@@ -1,0 +1,56 @@
+{
+  "mammal": {
+    "name": "mammal",
+    "emoji": "🐾",
+    "parts": ["backbone", "lungs"],
+    "steps": [
+      { "title": "Backbone", "text": "A backbone holds it up inside.", "part": "backbone" },
+      { "title": "Lungs and milk", "text": "It has warm blood and breathes with lungs. Babies drink milk.", "part": "lungs" }
+    ]
+  },
+  "bird": {
+    "name": "bird",
+    "emoji": "🪶",
+    "parts": ["backbone", "lungs"],
+    "steps": [
+      { "title": "Backbone and beak", "text": "It has light bones, a backbone and a beak with no teeth.", "part": "backbone" },
+      { "title": "Feathers and eggs", "text": "Feathers keep it warm, and it lays eggs.", "part": "skin" }
+    ]
+  },
+  "fish": {
+    "name": "fish",
+    "emoji": "🐟",
+    "parts": ["backbone", "gills"],
+    "steps": [
+      { "title": "Gills", "text": "Gills take air from the water.", "part": "gills" },
+      { "title": "Fins and backbone", "text": "Fins and a backbone help it swim.", "part": "backbone" }
+    ]
+  },
+  "reptile": {
+    "name": "reptile",
+    "emoji": "🦎",
+    "parts": ["backbone", "lungs"],
+    "steps": [
+      { "title": "Scaly skin", "text": "Dry, scaly skin keeps water in.", "part": "skin" },
+      { "title": "Sun and lungs", "text": "It warms up in the sun, and lungs breathe air.", "part": "lungs" }
+    ]
+  },
+  "amphibian": {
+    "name": "amphibian",
+    "emoji": "🐸",
+    "parts": ["backbone", "lungs"],
+    "steps": [
+      { "title": "Water baby", "text": "It starts life in water.", "part": "body" },
+      { "title": "Wet skin", "text": "It can breathe through its wet skin.", "part": "skin" }
+    ]
+  },
+  "insect": {
+    "name": "insect",
+    "emoji": "🐞",
+    "parts": ["shell"],
+    "steps": [
+      { "title": "Six legs", "text": "Six legs and three body parts.", "part": "body" },
+      { "title": "Outside shell", "text": "A hard shell outside, no bones inside.", "part": "shell" }
+    ]
+  }
+}

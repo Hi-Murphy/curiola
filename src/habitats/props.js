@@ -77,6 +77,13 @@ export const PROP_KINDS = {
   },
   coral: (g, rand) => add(g, S(0.13, 6, 5), ['#f7a3b4', '#f6bd6a', '#c7a6f0', '#f28b7e'][Math.floor(rand() * 4)], [0, 0.05, 0], [1, 0.7 + rand() * 0.8, 1]),
   floe: (g, rand) => add(g, C(0.34, 0.38, 0.08, 7), '#f4f8fb', [0, 0, 0], [1, 1, 0.8 + rand() * 0.3], [0, rand() * 3, 0]),
+  anemone: (g, rand) => {              // a sea anemone, for the clownfish's Hide it (not on the island)
+    add(g, C(0.1, 0.12, 0.08, 8), '#c77fb0', [0, 0.02, 0]);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      add(g, C(0.012, 0.02, 0.2 + rand() * 0.08, 5), '#f4a0c8', [Math.cos(a) * 0.07, 0.14, Math.sin(a) * 0.07], [1, 1, 1], [Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]);
+    }
+  },
   fern: (g, rand) => {                 // low jungle plants between the few giant trees
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + rand();

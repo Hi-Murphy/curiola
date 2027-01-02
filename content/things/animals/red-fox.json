@@ -1,0 +1,90 @@
+{
+  "slug": "red-fox",
+  "name": "Red fox",
+  "emoji": "🦊",
+  "keywords": [
+    "fox",
+    "woodland",
+    "bushy tail",
+    "cub"
+  ],
+  "section": "animals",
+  "sayIt": "RED fox",
+  "description": "What does a red fox eat? Feed one, look inside and meet the clever fox of the woodland. A 3D encyclopedia page for kids.",
+  "lead": "Red foxes live in woods, fields and even towns. They are clever hunters, and they eat almost anything, from mice to berries.",
+  "didYouKnow": "A fox jumps high in the air and pounces on mice hiding under snow or grass.",
+  "cards": [
+    {
+      "icon": "👂",
+      "title": "Great hearing",
+      "text": "It hears tiny squeaks underground"
+    },
+    {
+      "icon": "🍓",
+      "title": "Eats lots",
+      "text": "Mice, bugs, berries and fruit"
+    },
+    {
+      "icon": "🏠",
+      "title": "Den home",
+      "text": "Cubs are born in a den underground"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🐭",
+        "label": "Mice",
+        "right": true
+      },
+      {
+        "icon": "🌾",
+        "label": "Hay"
+      },
+      {
+        "icon": "🐚",
+        "label": "Shells"
+      }
+    ],
+    "hint": "Foxes pounce on mice hiding in the grass.",
+    "cheer": "Yum! Thank you! 🦊",
+    "done": "You fed the red fox!"
+  },
+  "inside": [
+    {
+      "title": "Bushy tail",
+      "text": "Its big bushy tail is a warm blanket when it curls up to sleep.",
+      "at": "tail"
+    }
+  ],
+  "quiz": {
+    "question": "How does a fox catch a mouse under the snow?",
+    "options": [
+      "It digs a tunnel",
+      "It jumps and pounces",
+      "It waits for spring"
+    ],
+    "answer": 1,
+    "hint": "It leaps up high first."
+  },
+  "grownUps": "Ask “Have you ever seen a fox near where you live?” Foxes have learned to live in towns and cities too.",
+  "next": [
+    "deer",
+    "hedgehog",
+    "fennec-fox"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Red fox",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/red-fox"
+    },
+    {
+      "name": "National Wildlife Federation: Red fox",
+      "url": "https://www.nwf.org/Educational-Resources/Wildlife-Guide/Mammals/Red-Fox"
+    }
+  ]
+}

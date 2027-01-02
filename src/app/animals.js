@@ -2,11 +2,11 @@
 import { matchesWhen } from './quests.js';
 
 /** Who is in a habitat right now: how many are hiding, who waits for night or rain, who came out because of the sky. */
-export function habitatState(habitat, animals, { met, sky }) {
+export function habitatState(habitat, animals, { found, sky }) {
   const here = habitat.animals.map((slug) => ({ slug, ...animals[slug] }));
   const out = (a) => matchesWhen(a.when, sky);
   return {
-    hiding: here.filter((a) => out(a) && a.hidden && !met.includes(a.slug)).length,
+    hiding: here.filter((a) => out(a) && a.hidden && !found.includes(a.slug)).length,
     waiting: here.filter((a) => !out(a)).map((a) => a.when),
     out: here.filter((a) => out(a) && a.when).map((a) => a.slug),
   };

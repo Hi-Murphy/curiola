@@ -1,0 +1,92 @@
+{
+  "slug": "lynx",
+  "name": "Lynx",
+  "emoji": "🐈",
+  "keywords": [
+    "wild cat",
+    "forest",
+    "snow",
+    "ear tufts"
+  ],
+  "section": "animals",
+  "sayIt": "LINKS",
+  "description": "How does a lynx hide in the forest? Help it hide, look inside and meet the wild cat with snowshoe paws. A 3D encyclopedia page for kids.",
+  "lead": "The lynx is a wild cat of the snowy forest. Its spotty fur blends in with the trees, and its huge paws keep it from sinking in deep snow.",
+  "didYouKnow": "A lynx can see a mouse from the length of a football pitch away.",
+  "cards": [
+    {
+      "icon": "🐾",
+      "title": "Snowshoe paws",
+      "text": "Big, furry paws walk on top of snow"
+    },
+    {
+      "icon": "🐈",
+      "title": "Wild cat",
+      "text": "About twice as big as a pet cat"
+    },
+    {
+      "icon": "🐇",
+      "title": "Hare hunter",
+      "text": "Its favourite food is the snowshoe hare"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🌲",
+        "label": "Forest",
+        "right": true,
+        "ground": "forest"
+      },
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "ground": "sand"
+      },
+      {
+        "icon": "🌊",
+        "label": "Water",
+        "ground": "water"
+      }
+    ],
+    "hint": "Its spotty brown fur looks like tree trunks and shadows.",
+    "cheer": "Now you don’t see me! 👀",
+    "done": "You hid the lynx!"
+  },
+  "inside": [
+    {
+      "title": "Ear tufts",
+      "text": "Tufts of black fur stick up from the tips of its ears.",
+      "at": "ears"
+    }
+  ],
+  "quiz": {
+    "question": "Why does a lynx have such big paws?",
+    "options": [
+      "To swim",
+      "To walk on snow",
+      "To dig holes"
+    ],
+    "answer": 1,
+    "hint": "They work like snowshoes."
+  },
+  "grownUps": "Ask “Why do snowshoes stop you sinking?” Spread-out weight is the same trick the lynx uses.",
+  "next": [
+    "moose",
+    "wolf",
+    "snow-leopard"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic: Lynx",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/lynx"
+    },
+    {
+      "name": "National Wildlife Federation: Canada lynx",
+      "url": "https://www.nwf.org/Educational-Resources/Wildlife-Guide/Mammals/Canada-Lynx"
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { SAND_R, GRASS_R, SEA_Y, islandShape } from '../island/shape.js';
 import { mergeByMaterial } from '../core/merge.js';
 import { soften } from '../core/soften.js';
+import { seeded } from '../core/random.js';
+import { PROP_KINDS } from '../habitats/props.js';
 
 const RADIUS = 3.1;                // the round sea tile: round, so no corner is cut off when it turns
 const SHRINK = 2.75 / SAND_R;      // the island outline, shrunk to a plinth (sand radius about 2.75)
@@ -62,17 +64,43 @@ const TREES = [[150, 1.0], [200, 1.2], [245, 0.9], [300, 1.1]];
 const BUSHES = [75, 105];
 const around = (deg, r) => [Math.cos(THREE.MathUtils.degToRad(deg)) * r, -Math.sin(THREE.MathUtils.degToRad(deg)) * r];
 
+// A habitat's props on an animal's plinth (spec Animals §6): three, clear of the animal and of Ola. On land they stand
+// round the back, so a tall tree never stands in front of the animal: the camera looks from 315° (from 270° in Look
+// inside, where the stage turns), so they keep between 45° and 180°.
+const PROP_SPOTS = { land: [[65, 2.15], [120, 2.2], [170, 2.2]], sea: [[135, 2.45], [195, 2.6], [255, 2.45]] };
+const PROP_SCALE = 1.6;   // the island's props are sized for the small island animals
+
+/** Three props of a habitat's kind (see PROP_KINDS), merged, named 'Props'. Sea props float or poke out of the water. */
+export function plinthProps(kind, { sea = false } = {}) {
+  const loose = new THREE.Group();
+  const rand = seeded(3);
+  for (const [deg, r] of PROP_SPOTS[sea ? 'sea' : 'land']) {
+    const prop = new THREE.Group();
+    PROP_KINDS[kind](prop, rand);
+    const [x, z] = around(deg, r);
+    prop.position.set(x, sea ? SEA_Y + (kind === 'floe' ? 0.02 : -0.05) : 0, z);   // coral pokes out of the water
+    prop.rotation.y = rand() * Math.PI * 2;
+    prop.scale.setScalar(PROP_SCALE);
+    loose.add(prop);
+  }
+  const props = mergeByMaterial(soften(loose), { shadows: true, paint: true });
+  props.name = 'Props';
+  return props;
+}
+
 /**
  * The plinth, ground at y = 0. Slabs and decor are merged by material; the two-material layers stay whole.
  * @param land false for a thing out at sea: only the sea, and a sand bank for Ola at `bank`
+ * @param ground the grass colour (an animal's habitat; Nature's grass by default)
+ * @param props a habitat's prop kind: three of those instead of the trees and bushes
  */
-export function buildPlinth({ land = true, bank = null } = {}) {
+export function buildPlinth({ land = true, bank = null, ground = null, props = null } = {}) {
   const g = new THREE.Group();
   g.add(
     disc(RADIUS - 0.02, 0.55, '#b89574', -0.95),
     disc(RADIUS, 0.42, '#7ccbe2', SEA_Y - 0.21, { roughness: 0.25, transparent: true, opacity: 0.94 }),
   );
-  if (land) {
+  if (land && !props) {
     for (const [deg, scale] of TREES) g.add(tree(...around(deg, 2.15), scale));
     for (const deg of BUSHES) g.add(bush(...around(deg, 2.2)));
   }
@@ -80,11 +108,14 @@ export function buildPlinth({ land = true, bank = null } = {}) {
   if (land) {
     // mergeByMaterial keys on one material per mesh, so the [top, side] layers are added as they are
     const sand = mat('#f1dcae');
+    const top = ground ? new THREE.Color(ground) : new THREE.Color('#9fd486');
+    const side = ground ? top.clone().multiplyScalar(0.85) : new THREE.Color('#88b86f');
     plinth.add(soften(layer('Sand', SAND_R, 0.2, sand, sand, -0.62)));
-    plinth.add(soften(layer('Grass', GRASS_R, 0.3, mat('#9fd486'), mat('#88b86f'), -0.44)));
+    plinth.add(soften(layer('Grass', GRASS_R, 0.3, mat(top), mat(side), -0.44)));
   } else if (bank) {
     plinth.add(soften(sandBank(bank)));
   }
+  if (props) plinth.add(plinthProps(props, { sea: !land }));
   plinth.name = 'Plinth';
   plinth.traverse((o) => {
     if (!o.isMesh) return;

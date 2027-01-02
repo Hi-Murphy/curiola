@@ -1,0 +1,90 @@
+{
+  "slug": "toucan",
+  "name": "Toucan",
+  "emoji": "🐦",
+  "keywords": [
+    "bird",
+    "rainforest",
+    "beak",
+    "fruit"
+  ],
+  "section": "animals",
+  "sayIt": "TOO·kan",
+  "description": "What do toucans eat? Feed one, look inside and find out about its giant beak. A 3D encyclopedia page for kids.",
+  "lead": "Toucans are colourful birds of the rainforest. Their huge beak is light, like a sponge inside, and perfect for picking fruit.",
+  "didYouKnow": "A toucan tosses fruit in the air with its beak, then catches it and gulps it down.",
+  "cards": [
+    {
+      "icon": "🌈",
+      "title": "Bright beak",
+      "text": "Orange, yellow, green or red"
+    },
+    {
+      "icon": "🍇",
+      "title": "Fruit eater",
+      "text": "Berries and fruit from the trees"
+    },
+    {
+      "icon": "🕳️",
+      "title": "Tree-hole nest",
+      "text": "It nests in holes in tree trunks"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🍇",
+        "label": "Fruit",
+        "right": true
+      },
+      {
+        "icon": "🐟",
+        "label": "Fish"
+      },
+      {
+        "icon": "🌾",
+        "label": "Hay"
+      }
+    ],
+    "hint": "Toucans pick fruit with their long beaks.",
+    "cheer": "Tasty! Thank you! 🐦",
+    "done": "You fed the toucan!"
+  },
+  "inside": [
+    {
+      "title": "Long beak",
+      "text": "Its long beak reaches fruit at the ends of thin branches.",
+      "at": "beak"
+    }
+  ],
+  "quiz": {
+    "question": "What is a toucan’s beak like inside?",
+    "options": [
+      "Heavy like a stone",
+      "Light, like a sponge",
+      "Full of water"
+    ],
+    "answer": 1,
+    "hint": "It is huge but not heavy."
+  },
+  "grownUps": "Ask “How would you reach fruit at the end of a thin branch?” Then look at the toucan’s long beak.",
+  "next": [
+    "monkey",
+    "sloth",
+    "kingfisher"
+  ],
+  "sources": [
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Toucan",
+      "url": "https://animals.sandiegozoo.org/animals/toucan"
+    },
+    {
+      "name": "Wikipedia: Toucan",
+      "url": "https://en.wikipedia.org/wiki/Toucan"
+    }
+  ]
+}

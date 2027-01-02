@@ -31,6 +31,51 @@ const SEA_BELOW = SEA_Y + 0.05;               // a resting box down at the sea i
 // Turns on the stage (degrees) for long things: their ends go front-left and back-right, away from Ola.
 const STAGE_TURN = { rainbow: 90, river: 90, ocean: 90 };
 const OLA_HEAD = new THREE.Vector3(0, 1.0, 0);
+const OLA_OUTLINE = 0.7;                      // Ola's outline (wings and all) reaches about 0.65 from her middle; a little more
+const OLA_INSIDE_MAX = 2.35;                  // Look inside: Ola steps back at most this far, so her feet stay on the grass
+
+/**
+ * Look inside with a glass animal where the animal stood, shown bigger: how far out along Ola's line she stands
+ * (`near` to `far`), and how much the glass shrinks (1 = not at all) if even that is too close.
+ * `group` is the glass at full size (the stage is not turned yet, so world space is stage space); `line` is the unit direction of Ola's spot.
+ */
+function insideRoom(group, line, near, far) {
+  const points = [];
+  const v = new THREE.Vector3();
+  group.updateWorldMatrix(true, true);
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+      const along = v.x * line.x + v.z * line.z;
+      points.push(along, v.x * v.x + v.z * v.z - along * along);   // along Ola's line, and squared off it
+    }
+  });
+  // how far out Ola must stand with the glass scaled by k about the middle
+  const need = (k) => {
+    let most = 0;
+    for (let i = 0; i < points.length; i += 2) {
+      const off = k * k * points[i + 1];
+      if (off < OLA_OUTLINE ** 2) most = Math.max(most, k * points[i] + Math.sqrt(OLA_OUTLINE ** 2 - off));
+    }
+    return most;
+  };
+  const full = need(1);
+  const length = Math.min(far, Math.max(near, full));
+  let shrink = 1;
+  if (full > length) {
+    let lo = 0.5;
+    let hi = 1;
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      if (need(mid) <= length) lo = mid;
+      else hi = mid;
+    }
+    shrink = lo;
+  }
+  return { length, shrink };
+}
 
 /**
  * The scale that fits a model (standing at the origin, not scaled) to the stage, and whether it lives in the sea.
@@ -84,12 +129,13 @@ export function createScene({
     onHint: () => onToyHint(slug),
   }) ?? null;
   const model = made?.model ?? thingModel(slug);
-  const fit = fitModel(model, made?.size);
+  const fit = made?.fit ?? fitModel(model, made?.size);   // an animal's stage fits itself
   // Ola stands in front of the thing, pushed out along the same line when the thing is wide
   const olaSpot = OLA_SPOT.clone();
   if (fit.radius + OLA_CLEAR > olaSpot.length()) olaSpot.setLength(fit.radius + OLA_CLEAR);
-  const plinth = buildPlinth({ land: !fit.sea, bank: fit.sea ? olaSpot : null });
+  const plinth = buildPlinth({ land: !fit.sea, bank: fit.sea ? olaSpot : null, ...made?.plinth });   // an animal's: its habitat's ground and props
   stage.add(plinth);
+  made?.mount?.({ plinth });
 
   // The scene scales wrappers, so a module stays free to scale or move its own model.
   // A sea thing is scaled about the sea level, so it stays afloat.
@@ -106,7 +152,7 @@ export function createScene({
   }
   const inside = made?.inside ?? null;
   const insideHolder = new THREE.Group();
-  insideHolder.userData.pivotY = 0;
+  insideHolder.userData.pivotY = inside?.keepPlinth ? holder.userData.pivotY : 0;   // a glass animal stays where the animal was
   if (inside) {
     inside.group.visible = false;
     insideHolder.add(inside.group);
@@ -118,6 +164,18 @@ export function createScene({
   };
   setSize(holder, fit.scale);
   setSize(insideHolder, fit.scale);
+  // A glass animal shown bigger where the animal stood: Ola steps back from it (on the grass; at sea she keeps her bank),
+  // and if that is not enough, the glass is shown a little smaller.
+  let insideScale = fit.scale;
+  let insideSpot = olaSpot;
+  if (inside?.olaSpot) insideSpot = inside.olaSpot.clone().multiplyScalar(fit.scale);
+  else if (inside?.keepPlinth) {
+    const near = olaSpot.length();
+    const room = insideRoom(inside.group, olaSpot.clone().normalize(), near, fit.sea ? near : Math.max(near, OLA_INSIDE_MAX));
+    insideSpot = olaSpot.clone().setLength(room.length);
+    insideScale = fit.scale * room.shrink;
+    setSize(insideHolder, insideScale);
+  }
   const idle = createIdle([model], { rand: seeded(13) });
 
   const ola = createOla({ pose: 'wave' });
@@ -126,7 +184,6 @@ export function createScene({
   ola.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   stage.add(ola);
   const olaMotion = createOlaMotion(ola, { rand: seeded(21) });
-  const insideSpot = inside?.olaSpot ? inside.olaSpot.clone().multiplyScalar(fit.scale) : olaSpot;
 
   const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 100);
   function frame(w, h) {
@@ -160,7 +217,7 @@ export function createScene({
       const cut = mode === 'inside';
       inside.group.visible = cut;
       model.visible = !cut;
-      plinth.visible = !cut;
+      plinth.visible = !cut || Boolean(inside.keepPlinth);
       pop = reduceMotion() ? 1 : 0;
     }
     placeOla();
@@ -199,12 +256,20 @@ export function createScene({
     /** How much the thing is scaled to fit the stage. */
     thingScale: fit.scale,
     get mode() { return mode; },
-    get hasToy() { return typeof made?.press === 'function'; },
-    /** How the toy is played: 'tap', 'hold', 'two' (two buttons) or 'slide' (with a slider); null without a toy. */
-    get toyKind() { return typeof made?.press === 'function' ? made.kind ?? 'tap' : null; },
+    get hasToy() { return typeof made?.press === 'function' && made.hasToy !== false; },
+    /** How the toy is played: 'tap', 'hold', 'two' (two buttons), 'slide' (with a slider) or 'choices' (Feed it, Hide it); null without a toy. */
+    get toyKind() { return this.hasToy ? made.kind ?? 'tap' : null; },
+    /** For a 'choices' toy, the buttons' order now: indexes into the page's choices. */
+    get toyOrder() { return made?.order ?? null; },
+    /** The page's toy and Look inside spot, for an animal (see src/animals/stage.js). */
+    configure(config) {
+      made?.configure?.(config);
+    },
     /** Which of the page's toy stages the toy is at (0, 1, …), or null for a toy without stages. */
     get toyStage() { return typeof made?.stage === 'number' ? made.stage : null; },
     get hasInside() { return Boolean(inside); },
+    /** Look inside labels its steps with just their numbers (an animal: the steps are close together on it). */
+    get stepNumbers() { return Boolean(inside?.numbers); },
     /** The toy's meter 0..1, or null when it has none. */
     get meter() { return made && 'meter' in made ? made.meter : null; },
     setMode,
@@ -218,7 +283,7 @@ export function createScene({
       return true;
     },
 
-    /** Press a toy button: 'main', or 'second' for a toy with two. False when the thing has no toy. */
+    /** Press a toy button: 'main', 'second' for a toy with two, or a choice's place (0–2). False when the thing has no toy. */
     press(which = 'main') {
       return made?.press ? made.press(which) !== false : false;
     },
@@ -268,7 +333,8 @@ export function createScene({
       ola.rotation.y = FACE_CAMERA - angles.yaw;     // Ola turns with the stage but keeps facing us
 
       pop = Math.min(1, pop + dt / POP_SECONDS);
-      setSize(mode === 'inside' && inside ? insideHolder : holder, fit.scale * (0.85 + 0.15 * easeOut(pop)));
+      const cut = mode === 'inside' && inside;
+      setSize(cut ? insideHolder : holder, (cut ? insideScale : fit.scale) * (0.85 + 0.15 * easeOut(pop)));
 
       made?.update?.(dt, time);                      // the toy calms itself down with reduced motion
       const still = reduceMotion();

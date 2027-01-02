@@ -1,13 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
 import { createScene } from '../../src/scenes/thing.js';
-import { buildPlinth } from '../../src/things/plinth.js';
+import { buildPlinth, plinthProps } from '../../src/things/plinth.js';
 import { restingBox, restingSize } from '../../src/island/models.js';
 import { SEA_Y } from '../../src/island/shape.js';
+import { loadThing } from '../../src/things/index.js';
+import { GROUNDS } from '../../src/animals/toys/hide.js';
+import ANIMALS_SECTION from '../../content/sections/animals.json';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
 
 const SIZE = { width: 800, height: 600 };
+const HABITATS = ANIMALS_SECTION.island.habitats;
+const LAND_KINDS = HABITATS.filter((h) => !h.sea).map((h) => h.props);
 const make = (opts = {}) => createScene({ ...SIZE, slug: 'tree', reduceMotion: () => false, ...opts });
 const run = (view, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) view.update(dt); };
 
@@ -67,6 +73,94 @@ describe('buildPlinth', () => {
     expect(box.max.y).toBeCloseTo(0, 2);
     expect(box.getCenter(new THREE.Vector3()).x).toBeCloseTo(2, 1);
     expect((box.max.x - box.min.x) / 2).toBeLessThan(0.75);
+  });
+});
+
+describe('buildPlinth for an animal', () => {
+  it('takes its habitat’s ground colour and three of its props instead of the trees', () => {
+    const plinth = buildPlinth({ ground: '#dcc66c', props: 'acacia' });
+    const grass = plinth.getObjectByName('Grass');
+    const savanna = new THREE.Color('#dcc66c');
+    expect(grass.material[0].color.r).toBeGreaterThan(grass.material[0].color.b);   // sandy yellow, not Nature's green
+    expect(grass.material[0].color.getHexString()).not.toBe(savanna.getHexString()); // softened, like every colour
+    const props = plinth.getObjectByName('Props');
+    expect(props).toBeTruthy();
+    const box = new THREE.Box3().setFromObject(props);
+    expect(box.max.y).toBeGreaterThan(0.6);                                          // tall acacias
+    expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z)).toBeLessThan(2.9); // on the plinth
+  });
+
+  it('keeps props round the back, clear of the animal in the middle and of Ola in front on the right', () => {
+    // every land kind: the habitats' and Hide it's grounds'; Ola's spot and her Look inside spot further out (up to 2.35)
+    const kinds = new Set([...LAND_KINDS, ...Object.values(GROUNDS).map((g) => g.props)]);
+    const olaLine = new THREE.Vector3(2.0, 0, 0.4).normalize();
+    const p = new THREE.Vector3();
+    for (const kind of kinds) {
+      const props = buildPlinth({ ground: '#82c06c', props: kind }).getObjectByName('Props');
+      props.updateMatrixWorld(true);
+      for (const mesh of props.children) {
+        const pos = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i += 3) {
+          p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+          if (p.y < 0.3) expect(Math.hypot(p.x, p.z), kind).toBeGreaterThan(1.7);   // stands outside the animal (a crown may lean in overhead)
+          expect(Math.hypot(p.x, p.z), kind).toBeLessThan(2.9);                     // on the plinth
+          for (const r of [2.04, 2.35]) expect(Math.hypot(p.x - olaLine.x * r, p.z - olaLine.z * r), kind).toBeGreaterThan(1);
+        }
+      }
+    }
+  });
+
+  it('keeps every land prop out of the camera’s view of the animal, and of the glass animal in Look inside', async () => {
+    const land = HABITATS.filter((h) => !h.sea);
+    const ray = new THREE.Raycaster();
+    const v = new THREE.Vector3();
+    /** Sample points on the meshes under `object` (every fifth vertex), in world space. */
+    const samples = (object) => {
+      const points = [];
+      object.traverse((o) => {
+        if (!o.isMesh) return;
+        const pos = o.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i += 5) points.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
+      });
+      return points;
+    };
+    for (const habitat of land) {
+      for (const slug of habitat.animals) {
+        // its habitat's props, and those of the grounds Hide it can take it to
+        const toy = JSON.parse(readFileSync(`content/things/animals/${slug}.json`, 'utf8')).toy;
+        const kinds = new Set([habitat.props, ...(toy.kind === 'hide' ? toy.choices.map((c) => GROUNDS[c.ground].props) : [])]);
+        const view = createScene({ ...SIZE, slug, thing: await loadThing(slug), reduceMotion: () => false });
+        for (const mode of ['play', 'inside']) {
+          view.setMode(mode);
+          run(view, 1.5);                                                // the turn to face the camera and the pop settle
+          view.scene.updateMatrixWorld(true);
+          view.camera.updateMatrixWorld();
+          const eye = view.camera.position;
+          const points = samples(view.scene.getObjectByName(mode === 'inside' ? 'AnimalInside' : 'AnimalBody'));
+          const stage = view.scene.getObjectByName('ThingStage');
+          for (const kind of kinds) {
+            const props = plinthProps(kind);
+            stage.add(props);                                            // turned with the stage, as on the plinth
+            props.updateMatrixWorld(true);
+            let blocked = 0;
+            for (const p of points) {
+              ray.set(eye, p.clone().sub(eye).normalize());
+              ray.far = eye.distanceTo(p) - 0.01;
+              if (ray.intersectObject(props).length) blocked += 1;
+            }
+            stage.remove(props);
+            expect(blocked, `${slug} (${mode}) behind ${kind}`).toBe(0);
+          }
+        }
+      }
+    }
+  });
+
+  it('puts a sea habitat’s props in the water round the sand bank', () => {
+    const plinth = buildPlinth({ land: false, bank: new THREE.Vector3(2, 0, 0.5), props: 'coral' });
+    const box = new THREE.Box3().setFromObject(plinth.getObjectByName('Props'));
+    expect(box.min.y).toBeLessThan(SEA_Y);
+    expect(plinth.getObjectByName('Grass')).toBeUndefined();
   });
 });
 

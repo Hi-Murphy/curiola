@@ -1,0 +1,75 @@
+{
+  "slug": "wolf",
+  "name": "Wolf",
+  "emoji": "🐺",
+  "keywords": [
+    "pack",
+    "howl",
+    "forest",
+    "grey wolf"
+  ],
+  "section": "animals",
+  "sayIt": "WULF",
+  "description": "Why do wolves howl? Help a wolf run, look inside and meet the night hunter of the snowy forest. A 3D encyclopedia page for kids.",
+  "lead": "Wolves live in family groups called packs. They hunt together, look after the pups together, and howl to call each other.",
+  "didYouKnow": "A wolf’s howl can be heard many kilometres away, across the forest.",
+  "cards": [
+    {
+      "icon": "👨‍👩‍👧",
+      "title": "Family pack",
+      "text": "Mum, dad and their pups"
+    },
+    {
+      "icon": "🌙",
+      "title": "Howling",
+      "text": "Howls tell the pack where everyone is"
+    },
+    {
+      "icon": "🏃",
+      "title": "Long runner",
+      "text": "It can trot for hours without stopping"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Run!",
+    "icon": "🐺",
+    "gait": "run",
+    "meter": "Distance",
+    "cheer": "Zoom! Made it! 🚩",
+    "done": "You helped the wolf run to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Super smeller",
+      "text": "Its nose can smell other animals from very far away.",
+      "at": "nose"
+    }
+  ],
+  "quiz": {
+    "question": "What is a wolf family called?",
+    "options": [
+      "A pack",
+      "A herd",
+      "A flock"
+    ],
+    "answer": 0,
+    "hint": "It rhymes with “back”."
+  },
+  "grownUps": "Ask “Why is it easier to do things as a team?” Wolves share hunting and looking after pups.",
+  "next": [
+    "moose",
+    "lynx",
+    "red-fox"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Gray wolf",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/gray-wolf"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Wolf",
+      "url": "https://animals.sandiegozoo.org/animals/wolf"
+    }
+  ]
+}

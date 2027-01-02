@@ -31,6 +31,14 @@ describe('createFieldGuide', () => {
     expect(panel.hidden).toBe(true);
   });
 
+  it('links a met animal to its page', () => {
+    const container = document.createElement('div');
+    const ui = createFieldGuide(container, document, { base: '/curiola/' });
+    ui.set(guide);
+    expect(container.querySelector('li.met a').getAttribute('href')).toBe('/curiola/things/lion/');
+    expect(container.querySelector('li.unknown a')).toBeNull();
+  });
+
   it('marks a sticker with a star for the eyes and a word for screen readers', () => {
     const container = document.createElement('div');
     const ui = createFieldGuide(container);
@@ -60,6 +68,25 @@ describe('createFieldGuide', () => {
     button.click();
     expect(container.querySelector('.guide-panel').hidden).toBe(true);
     expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes when an animal’s link in it is tapped, so the zoom to it is not covered', () => {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const stay = (e) => e.preventDefault();                           // the app's router takes links; jsdom can't navigate
+    document.addEventListener('click', stay);
+    const ui = createFieldGuide(container);
+    ui.show(true);
+    ui.set(guide);
+    const button = container.querySelector('.guide-btn');
+    const panel = container.querySelector('.guide-panel');
+    button.click();
+    panel.querySelector('li.met a').click();
+    expect(panel.hidden).toBe(true);
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.body.classList.contains('guide-open')).toBe(false);
+    document.removeEventListener('click', stay);
+    container.remove();
   });
 
   it('closes with Escape (focus back on the pill) and with a tap outside, not inside', () => {

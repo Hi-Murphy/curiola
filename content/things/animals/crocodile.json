@@ -1,0 +1,92 @@
+{
+  "slug": "crocodile",
+  "name": "Crocodile",
+  "emoji": "🐊",
+  "keywords": [
+    "reptile",
+    "river",
+    "teeth",
+    "swamp"
+  ],
+  "section": "animals",
+  "sayIt": "KROK·uh·dile",
+  "description": "How does a crocodile hide? Help it hide in the water, look inside and meet the river’s ancient hunter. A 3D encyclopedia page for kids.",
+  "lead": "Crocodiles are big reptiles that live in rivers, swamps and mangroves. They lie still in the water, waiting for food to come close.",
+  "didYouKnow": "Crocodile mums carry their tiny babies gently in their mouths.",
+  "cards": [
+    {
+      "icon": "🦖",
+      "title": "Very ancient",
+      "text": "Around since the dinosaurs"
+    },
+    {
+      "icon": "🦷",
+      "title": "New teeth",
+      "text": "Lost teeth grow back"
+    },
+    {
+      "icon": "☀️",
+      "title": "Sunbather",
+      "text": "It warms up on the riverbank"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🌊",
+        "label": "Water",
+        "right": true,
+        "ground": "water"
+      },
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "ground": "snow"
+      },
+      {
+        "icon": "🍂",
+        "label": "Leaves",
+        "ground": "leaves"
+      }
+    ],
+    "hint": "It lies low in the water with only its eyes showing.",
+    "cheer": "Just eyes above the water! 👀",
+    "done": "You hid the crocodile!"
+  },
+  "inside": [
+    {
+      "title": "Eyes on top",
+      "text": "Its eyes and nose are on top of its head, so it can see and breathe while hiding under water.",
+      "at": "eyes"
+    }
+  ],
+  "quiz": {
+    "question": "How does a crocodile mum carry her babies?",
+    "options": [
+      "In a basket",
+      "Gently in her mouth",
+      "On her tail"
+    ],
+    "answer": 1,
+    "hint": "She is very careful with her big jaws."
+  },
+  "grownUps": "Ask “Why is it useful to have eyes on top of your head?” Try peeking over the edge of the bath!",
+  "next": [
+    "mudskipper",
+    "kingfisher",
+    "lizard"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Nile crocodile",
+      "url": "https://kids.nationalgeographic.com/animals/reptiles/facts/nile-crocodile"
+    },
+    {
+      "name": "National Geographic: Saltwater crocodile",
+      "url": "https://www.nationalgeographic.com/animals/reptiles/facts/saltwater-crocodile"
+    }
+  ]
+}

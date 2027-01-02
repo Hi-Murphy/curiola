@@ -1,0 +1,91 @@
+{
+  "slug": "butterfly",
+  "name": "Butterfly",
+  "emoji": "🦋",
+  "keywords": [
+    "insect",
+    "caterpillar",
+    "wings",
+    "flowers"
+  ],
+  "section": "animals",
+  "sayIt": "BUT·ur·fly",
+  "description": "How does a caterpillar become a butterfly? Watch it grow, look inside and find out about its wings. A 3D encyclopedia page for kids.",
+  "lead": "A butterfly starts life as a tiny egg. It hatches into a caterpillar, makes a chrysalis, and comes out with bright wings.",
+  "didYouKnow": "Butterflies taste with their feet! They stand on a leaf to check if it is good for their eggs.",
+  "cards": [
+    {
+      "icon": "🐛",
+      "title": "Hungry baby",
+      "text": "A caterpillar eats and eats"
+    },
+    {
+      "icon": "🌸",
+      "title": "Flower drinker",
+      "text": "It sips sweet nectar"
+    },
+    {
+      "icon": "🦶",
+      "title": "Tasty feet",
+      "text": "It tastes with its feet"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Egg",
+        "icon": "🥚"
+      },
+      {
+        "label": "Caterpillar",
+        "icon": "🐛"
+      },
+      {
+        "label": "Chrysalis",
+        "icon": "🫛"
+      },
+      {
+        "label": "Butterfly",
+        "icon": "🦋"
+      }
+    ],
+    "cheer": "Fly away, butterfly! 🦋",
+    "done": "You helped the butterfly grow up!"
+  },
+  "inside": [
+    {
+      "title": "Scaly wings",
+      "text": "Its wings are covered in tiny scales, like coloured dust.",
+      "at": "wings"
+    }
+  ],
+  "quiz": {
+    "question": "What does a caterpillar turn into first?",
+    "options": [
+      "A chrysalis",
+      "A butterfly",
+      "An egg"
+    ],
+    "answer": 0,
+    "hint": "It rests inside it while it changes."
+  },
+  "grownUps": "Ask “Which stage do you think lasts longest?” Draw the four stages in a circle together.",
+  "next": [
+    "dragonfly",
+    "frog",
+    "toucan"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Monarch butterfly",
+      "url": "https://kids.nationalgeographic.com/animals/invertebrates/facts/monarch-butterfly"
+    },
+    {
+      "name": "National Geographic: Monarch butterfly",
+      "url": "https://www.nationalgeographic.com/animals/invertebrates/facts/monarch-butterfly"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "slug": "shark",
+  "name": "Shark",
+  "emoji": "🦈",
+  "keywords": [
+    "fish",
+    "ocean",
+    "teeth",
+    "fin"
+  ],
+  "section": "animals",
+  "sayIt": "SHARK",
+  "description": "How do sharks swim? Help one swim across the reef, look inside and find out about its amazing skin. A 3D encyclopedia page for kids.",
+  "lead": "Sharks have lived in the oceans for hundreds of millions of years. They have a super sense of smell and grow new teeth all their lives.",
+  "didYouKnow": "A shark’s skeleton, even its backbone, is made of cartilage, the bendy stuff in your ears and nose, not bone.",
+  "cards": [
+    {
+      "icon": "🦷",
+      "title": "Tooth factory",
+      "text": "New teeth replace lost ones"
+    },
+    {
+      "icon": "👃",
+      "title": "Super smell",
+      "text": "It smells tiny traces in water"
+    },
+    {
+      "icon": "🦴",
+      "title": "Bendy skeleton",
+      "text": "Made of cartilage, not bone"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Swim!",
+    "icon": "🦈",
+    "gait": "swim",
+    "meter": "Distance",
+    "cheer": "Swoosh! Made it! 🚩",
+    "done": "You helped the shark swim to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Tooth skin",
+      "text": "Its skin is covered in tiny tooth-like scales that help it glide through water.",
+      "at": "back"
+    }
+  ],
+  "quiz": {
+    "question": "What is a shark’s skeleton made of?",
+    "options": [
+      "Bone",
+      "Cartilage",
+      "Wood"
+    ],
+    "answer": 1,
+    "hint": "The same bendy stuff as your ears."
+  },
+  "grownUps": "Ask “Are sharks scary or amazing?” Most sharks are harmless to people, and the oceans need them.",
+  "next": [
+    "blue-whale",
+    "clownfish",
+    "sea-turtle"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Great white shark",
+      "url": "https://kids.nationalgeographic.com/animals/fish/facts/great-white-shark"
+    },
+    {
+      "name": "NOAA Fisheries: White shark",
+      "url": "https://www.fisheries.noaa.gov/species/white-shark"
+    }
+  ]
+}

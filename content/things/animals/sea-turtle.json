@@ -1,0 +1,75 @@
+{
+  "slug": "sea-turtle",
+  "name": "Sea turtle",
+  "emoji": "🐢",
+  "keywords": [
+    "turtle",
+    "reef",
+    "ocean",
+    "flippers"
+  ],
+  "section": "animals",
+  "sayIt": "SEE TUR·tul",
+  "description": "How far do sea turtles swim? Help one swim across the reef, look inside and find out. A 3D encyclopedia page for kids.",
+  "lead": "Sea turtles swim through warm oceans all over the world. Green sea turtles munch sea grass and algae on the reef.",
+  "didYouKnow": "A sea turtle mum swims back to the beach where she hatched to lay her own eggs.",
+  "cards": [
+    {
+      "icon": "🌊",
+      "title": "Ocean traveller",
+      "text": "Swims across whole oceans"
+    },
+    {
+      "icon": "🏖️",
+      "title": "Beach nest",
+      "text": "Eggs are laid in the sand"
+    },
+    {
+      "icon": "🌿",
+      "title": "Sea grass",
+      "text": "Green turtles eat sea plants"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Swim!",
+    "icon": "🐢",
+    "gait": "swim",
+    "meter": "Distance",
+    "cheer": "Swoosh! Made it! 🚩",
+    "done": "You helped the sea turtle swim to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Flipper wings",
+      "text": "Big front flippers work like wings, so it “flies” through the water.",
+      "at": "legs"
+    }
+  ],
+  "quiz": {
+    "question": "Where does a sea turtle lay her eggs?",
+    "options": [
+      "On a beach",
+      "In a tree",
+      "On the sea floor"
+    ],
+    "answer": 0,
+    "hint": "She digs a hole in the sand."
+  },
+  "grownUps": "Ask “How are a sea turtle and a pond turtle different?” (Flippers instead of feet, and it can’t pull its head in.)",
+  "next": [
+    "clownfish",
+    "seahorse",
+    "turtle"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Green sea turtle",
+      "url": "https://kids.nationalgeographic.com/animals/reptiles/facts/green-sea-turtle"
+    },
+    {
+      "name": "NOAA Fisheries: Green turtle",
+      "url": "https://www.fisheries.noaa.gov/species/green-turtle"
+    }
+  ]
+}

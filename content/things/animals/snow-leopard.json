@@ -1,0 +1,92 @@
+{
+  "slug": "snow-leopard",
+  "name": "Snow leopard",
+  "emoji": "🐆",
+  "keywords": [
+    "big cat",
+    "mountain",
+    "spots",
+    "snow"
+  ],
+  "section": "animals",
+  "sayIt": "SNOH LEP·urd",
+  "description": "How does a snow leopard hide? Help it hide on the mountain, look inside and meet the ghost of the mountains. A 3D encyclopedia page for kids.",
+  "lead": "Snow leopards live high in the cold, rocky mountains of Asia. They are so hard to spot that people call them “ghosts of the mountains”.",
+  "didYouKnow": "A snow leopard can leap more than six times the length of its body.",
+  "cards": [
+    {
+      "icon": "👻",
+      "title": "Mountain ghost",
+      "text": "Very shy and hard to find"
+    },
+    {
+      "icon": "🦘",
+      "title": "Big jumper",
+      "text": "Leaps across rocky gaps"
+    },
+    {
+      "icon": "🧣",
+      "title": "Tail blanket",
+      "text": "It wraps its tail round its face to sleep"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🪨",
+        "label": "Rocks",
+        "right": true,
+        "ground": "rocks"
+      },
+      {
+        "icon": "🌿",
+        "label": "Grass",
+        "ground": "grass"
+      },
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "ground": "sand"
+      }
+    ],
+    "hint": "Grey spots look just like rocks and snow.",
+    "cheer": "A mountain ghost! 👀",
+    "done": "You hid the snow leopard!"
+  },
+  "inside": [
+    {
+      "title": "Long tail",
+      "text": "Its tail is almost as long as its body. It helps it balance on rocky ledges.",
+      "at": "tail"
+    }
+  ],
+  "quiz": {
+    "question": "What do people call snow leopards?",
+    "options": [
+      "Ghosts of the mountains",
+      "Kings of the jungle",
+      "Tigers of the sea"
+    ],
+    "answer": 0,
+    "hint": "They are very hard to see."
+  },
+  "grownUps": "Ask “Where would you hide on a mountain?” Then look at how its spots match the rocks.",
+  "next": [
+    "mountain-goat",
+    "golden-eagle",
+    "lynx"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Snow leopard",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/snow-leopard"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Snow leopard",
+      "url": "https://animals.sandiegozoo.org/animals/snow-leopard"
+    }
+  ]
+}

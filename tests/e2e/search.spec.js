@@ -27,7 +27,7 @@ test('from a thing page, search goes back to the island and on to the next thing
   await page.addInitScript(returning);
   await page.goto('things/rock/');
   await expect(html(page)).toHaveAttribute('data-scene', 'thing');
-  await search(page, 'whale');
+  await search(page, 'ocean');
   await page.keyboard.press('Enter');
   // Two trips back to back (Rock to the island, then the boat to the Ocean): ~5.6s under software WebGL.
   await expect(page).toHaveURL(/\/curiola\/things\/ocean\/$/, { timeout: 10_000 });
@@ -38,7 +38,7 @@ test('Back during a search trip ends it: the trip does not carry on to the Ocean
   await page.addInitScript(returning);
   await page.goto('things/rock/');
   await expect(html(page)).toHaveAttribute('data-scene', 'thing');
-  await search(page, 'whale');
+  await search(page, 'ocean');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/curiola\/nature\/$/);   // the first stop; its zoom-out is still playing
   await page.goBack();

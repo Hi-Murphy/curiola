@@ -12,10 +12,10 @@ const POP_SECONDS = 0.45;     // popping up when found
 
 /**
  * @param animals [{ slug, body, moves?, hidden?, when?, x, z, ground }] (ground = height of the land under it)
- * @param options.met slugs already met (hidden ones among them start found)
+ * @param options.found slugs of hidden animals already found (they start popped up)
  * @param options.sky the starting sky
  */
-export function createHerd(animals, { met = [], sky, rand = Math.random } = {}) {
+export function createHerd(animals, { found: foundAlready = [], sky, rand = Math.random } = {}) {
   const geometries = animals.map((a) => animalGeometry(a.body));
   const vertices = geometries.reduce((n, g) => n + g.getAttribute('position').count, 0);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true });
@@ -25,7 +25,7 @@ export function createHerd(animals, { met = [], sky, rand = Math.random } = {}) 
   mesh.receiveShadow = true;
   mesh.perObjectFrustumCulled = false;   // poses move every frame; the herd is small
 
-  const found = new Set(met);
+  const found = new Set(foundAlready);
   const list = animals.map((a, i) => {
     const geometry = geometries[i];
     geometry.computeBoundingBox();

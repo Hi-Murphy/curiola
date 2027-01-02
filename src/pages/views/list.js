@@ -1,22 +1,19 @@
 import { esc, crumbTrail } from '../html.js';
 import { sectionsInOrder } from '../../content/order.js';
-import { habitatLinks } from './section.js';
+import { thingLinks } from './section.js';
 
 export function listView(route, content, base) {
   const groups = sectionsInOrder(content.sections)
     .filter((s) => s.status === 'open')
     .map((s) => {
-      // A habitats island lists its habitats; other islands list their things.
-      const items = s.island?.kind === 'habitats'
-        ? habitatLinks(s, base)
-        : s.things
-          .map((slug) => content.things[slug])
-          .map(
-            (t) =>
-              `<li><a class="thing-link" href="${esc(base)}things/${esc(t.slug)}/"><span aria-hidden="true">${esc(t.emoji)}</span> ${esc(t.name)}</a></li>`,
-          )
-          .join('');
-      return `<section class="list-section"><h2><span aria-hidden="true">${esc(s.emoji)}</span> ${esc(s.name)}</h2><ul class="things">${items}</ul></section>`;
+      const title = `<h2><span aria-hidden="true">${esc(s.emoji)}</span> ${esc(s.name)}</h2>`;
+      if (s.island?.kind !== 'habitats') return `<section class="list-section">${title}<ul class="things">${thingLinks(s.things, content, base)}</ul></section>`;
+      // A habitats island lists its animals by habitat.
+      const habitats = s.island.habitats
+        .map((h) => `<h3 class="list-habitat"><a href="${esc(base)}${esc(s.id)}/${esc(h.id)}/"><span aria-hidden="true">${esc(h.emoji)}</span> ${esc(h.name)}</a></h3>
+<ul class="things">${thingLinks(h.animals, content, base)}</ul>`)
+        .join('');
+      return `<section class="list-section">${title}${habitats}</section>`;
     })
     .join('');
   return {

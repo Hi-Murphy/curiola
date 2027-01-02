@@ -265,6 +265,16 @@ describe('Animals island labels', () => {
   });
   const tag = (id) => container.querySelector(`[data-id="${id}"]`);
 
+  it('makes an animal with a page a link to it (a 👀 stays a button)', () => {
+    labels.set([
+      { id: 'animal:lion', kind: 'animal', text: 'Lion', href: '/curiola/things/lion/' },
+      { id: 'peek:meerkat', kind: 'peek', text: '👀', label: 'Someone is hiding here' },
+    ]);
+    expect(tag('animal:lion').tagName).toBe('A');
+    expect(tag('animal:lion').getAttribute('href')).toBe('/curiola/things/lion/');
+    expect(tag('peek:meerkat').tagName).toBe('BUTTON');
+  });
+
   it('makes a habitat pin a link: the emoji shows, the name slides out, and readers hear the name', () => {
     const pin = tag('habitat:savanna');
     expect(pin.tagName).toBe('A');

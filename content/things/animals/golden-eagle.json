@@ -1,0 +1,75 @@
+{
+  "slug": "golden-eagle",
+  "name": "Golden eagle",
+  "emoji": "🦅",
+  "keywords": [
+    "eagle",
+    "bird of prey",
+    "fly",
+    "talons"
+  ],
+  "section": "animals",
+  "sayIt": "GOHL·dun EE·gul",
+  "description": "How does an eagle fly so high? Help it fly, look inside and meet the hunter of the mountain sky. A 3D encyclopedia page for kids.",
+  "lead": "The golden eagle is a big bird of prey. It soars high over the mountains on wide wings, watching the ground for food.",
+  "didYouKnow": "Golden feathers on the back of its head and neck give the golden eagle its name.",
+  "cards": [
+    {
+      "icon": "🪽",
+      "title": "Huge wings",
+      "text": "Wider than a grown-up’s arms spread out"
+    },
+    {
+      "icon": "🦅",
+      "title": "Sharp talons",
+      "text": "Strong claws for catching food"
+    },
+    {
+      "icon": "🏔️",
+      "title": "Cliff nest",
+      "text": "It builds its nest high on a cliff"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Fly!",
+    "icon": "🦅",
+    "gait": "fly",
+    "meter": "Distance",
+    "cheer": "Soaring! Made it! 🚩",
+    "done": "You helped the golden eagle fly to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Sharp eyes",
+      "text": "Its eyes see far more sharply than ours. It can spot a rabbit from high in the sky.",
+      "at": "eyes"
+    }
+  ],
+  "quiz": {
+    "question": "Where does a golden eagle build its nest?",
+    "options": [
+      "On a cliff",
+      "Under water",
+      "In a burrow"
+    ],
+    "answer": 0,
+    "hint": "Somewhere high up."
+  },
+  "grownUps": "Ask “What could you see if you flew as high as an eagle?” Talk about why sharp eyes help it hunt.",
+  "next": [
+    "mountain-goat",
+    "snow-leopard",
+    "owl"
+  ],
+  "sources": [
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Golden eagle",
+      "url": "https://animals.sandiegozoo.org/animals/golden-eagle"
+    },
+    {
+      "name": "Audubon: Golden eagle",
+      "url": "https://www.audubon.org/field-guide/bird/golden-eagle"
+    }
+  ]
+}

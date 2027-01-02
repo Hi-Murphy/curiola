@@ -1,0 +1,90 @@
+{
+  "slug": "moose",
+  "name": "Moose",
+  "emoji": "🫎",
+  "keywords": [
+    "antlers",
+    "forest",
+    "deer",
+    "elk"
+  ],
+  "section": "animals",
+  "sayIt": "MOOSS",
+  "description": "What does a moose eat? Feed one, look inside and meet the biggest deer of the snowy forest. A 3D encyclopedia page for kids.",
+  "lead": "The moose is the biggest deer in the world. It lives in snowy forests and wades into lakes and rivers to eat water plants.",
+  "didYouKnow": "A moose is a great swimmer. It can even dip its head under water to reach plants.",
+  "cards": [
+    {
+      "icon": "📏",
+      "title": "Very tall",
+      "text": "Taller than a grown-up at the shoulder"
+    },
+    {
+      "icon": "🌿",
+      "title": "Plant eater",
+      "text": "Leaves, twigs and water plants"
+    },
+    {
+      "icon": "🏊",
+      "title": "Swimmer",
+      "text": "It can swim across wide lakes"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🌿",
+        "label": "Water plants",
+        "right": true
+      },
+      {
+        "icon": "🍖",
+        "label": "Meat"
+      },
+      {
+        "icon": "🐟",
+        "label": "Fish"
+      }
+    ],
+    "hint": "Moose only eat plants, like leaves, twigs and water plants.",
+    "cheer": "Munch munch! 🫎",
+    "done": "You fed the moose!"
+  },
+  "inside": [
+    {
+      "title": "New antlers",
+      "text": "Dad moose grow huge antlers, drop them in winter and grow new ones each year.",
+      "at": "antlers"
+    }
+  ],
+  "quiz": {
+    "question": "What happens to a moose’s antlers every winter?",
+    "options": [
+      "They turn blue",
+      "They fall off",
+      "They get longer"
+    ],
+    "answer": 1,
+    "hint": "It grows new ones in spring."
+  },
+  "grownUps": "Ask “Why might a moose stand in a lake?” (Food, and in summer, to stay cool and away from flies.)",
+  "next": [
+    "wolf",
+    "lynx",
+    "deer"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Moose",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/moose"
+    },
+    {
+      "name": "National Wildlife Federation: Moose",
+      "url": "https://www.nwf.org/Educational-Resources/Wildlife-Guide/Mammals/Moose"
+    }
+  ]
+}

@@ -14,8 +14,8 @@ export function tripKind(from, to, { reduce, canDive = false, canTravel = false,
   if (onIsland(from) && onIsland(to) && from.section === to.section && canGlide) return 'glide';
   if (from.level === 'earth' && to.level === 'section' && canDive) return 'dive';
   if (onIsland(from) && to.level === 'earth') return 'rise';
-  if (from.level === 'section' && to.level === 'thing' && canTravel) return 'travel';
-  if (from.level === 'thing' && to.level === 'section' && to.section === from.section) return 'back';
+  if (onIsland(from) && to.level === 'thing' && to.section === from.section && canTravel) return 'travel';
+  if (from.level === 'thing' && onIsland(to) && to.section === from.section) return 'back';   // an animal goes back to its habitat
   return 'fade';
 }
 
@@ -144,9 +144,10 @@ export function createDirector({
     await play(result.view?.rise?.(from.section), 'rise');
   }
 
+  /** Island → thing: Nature's boat sails there (travelTo); then the camera zooms in on it, and the page fades in. */
   async function travelOnIsland(to, swap, stale) {
     const loading = build(to);   // start early so the load hides behind the trip
-    await play(current.view.travelTo(to.slug), 'travel');
+    await play(current.view.travelTo?.(to.slug), 'travel');
     if (stale()) return discard(await loading);
     await play(current.view.zoomTo?.(to.slug), 'travel');
     if (stale()) return discard(await loading);
@@ -211,7 +212,7 @@ export function createDirector({
       const kind = tripKind(from, to, {
         reduce: reduceMotion(),
         canDive: Boolean(current.view?.dive),
-        canTravel: Boolean(current.view?.travelTo),
+        canTravel: Boolean(current.view?.travelTo || current.view?.zoomTo),   // Nature's boat, or the Animals island's zoom
         canGlide: Boolean(current.view?.goTo),
       });
       root.dataset.arrive = kind;   // CSS slides the new layout in after a travel

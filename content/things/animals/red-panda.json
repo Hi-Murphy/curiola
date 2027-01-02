@@ -1,0 +1,92 @@
+{
+  "slug": "red-panda",
+  "name": "Red panda",
+  "emoji": "🦝",
+  "keywords": [
+    "panda",
+    "bamboo",
+    "tree",
+    "stripy tail"
+  ],
+  "section": "animals",
+  "sayIt": "RED PAN·duh",
+  "description": "How does a red panda hide in the trees? Help it hide, look inside and meet the fluffy tree climber. A 3D encyclopedia page for kids.",
+  "lead": "Red pandas are small, fluffy climbers from the mountain forests of Asia. They spend most of their time up in the trees.",
+  "didYouKnow": "Red pandas were called pandas first. The giant panda got the name later!",
+  "cards": [
+    {
+      "icon": "🌳",
+      "title": "Tree climber",
+      "text": "It even sleeps up in the branches"
+    },
+    {
+      "icon": "🎋",
+      "title": "Bamboo too",
+      "text": "Like the giant panda, it eats bamboo"
+    },
+    {
+      "icon": "🦝",
+      "title": "Cat-sized",
+      "text": "About as big as a pet cat"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🍂",
+        "label": "Red leaves",
+        "right": true,
+        "ground": "leaves"
+      },
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "ground": "snow"
+      },
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "ground": "sand"
+      }
+    ],
+    "hint": "Its red-brown fur matches the red-brown leaves and moss in its trees.",
+    "cheer": "Hidden in the trees! 👀",
+    "done": "You hid the red panda!"
+  },
+  "inside": [
+    {
+      "title": "Furry soles",
+      "text": "Fur on the bottom of its feet keeps them warm and stops it slipping on branches.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "Where does a red panda spend most of its time?",
+    "options": [
+      "In the trees",
+      "In rivers",
+      "Underground"
+    ],
+    "answer": 0,
+    "hint": "It is a great climber."
+  },
+  "grownUps": "Ask “How are the red panda and the giant panda the same, and how are they different?”",
+  "next": [
+    "giant-panda",
+    "sloth",
+    "koala"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Red panda",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/red-panda"
+    },
+    {
+      "name": "Smithsonian’s National Zoo: Red panda",
+      "url": "https://nationalzoo.si.edu/animals/red-panda"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "slug": "hedgehog",
+  "name": "Hedgehog",
+  "emoji": "🦔",
+  "keywords": [
+    "spines",
+    "prickly",
+    "woodland",
+    "hoglet"
+  ],
+  "section": "animals",
+  "sayIt": "HEJ·hog",
+  "description": "How does a hedgehog hide? Help it hide in the leaves, look inside and count its spines. A 3D encyclopedia page for kids.",
+  "lead": "Hedgehogs are small, prickly animals that snuffle through hedges and gardens at night, looking for beetles, worms and slugs.",
+  "didYouKnow": "Hedgehogs sleep through the cold winter. This long sleep is called hibernation.",
+  "cards": [
+    {
+      "icon": "🌙",
+      "title": "Night snuffler",
+      "text": "It comes out to eat after dark"
+    },
+    {
+      "icon": "⚽",
+      "title": "Prickly ball",
+      "text": "It rolls up when it is scared"
+    },
+    {
+      "icon": "🐛",
+      "title": "Bug eater",
+      "text": "Beetles, worms and slugs"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🍂",
+        "label": "Leaves",
+        "right": true,
+        "ground": "leaves"
+      },
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "ground": "snow"
+      },
+      {
+        "icon": "🌊",
+        "label": "Water",
+        "ground": "water"
+      }
+    ],
+    "hint": "Its brown spines look like dry leaves.",
+    "cheer": "Snug in the leaves! 👀",
+    "done": "You hid the hedgehog!"
+  },
+  "inside": [
+    {
+      "title": "Lots of spines",
+      "text": "About 5,000 spines cover its back. They are made of the same stuff as your hair and nails.",
+      "at": "spikes"
+    }
+  ],
+  "quiz": {
+    "question": "What does a hedgehog do when it is scared?",
+    "options": [
+      "Rolls into a ball",
+      "Climbs a tree",
+      "Sings a song"
+    ],
+    "answer": 0,
+    "hint": "Its spines point out all around."
+  },
+  "grownUps": "Ask “How could we help hedgehogs in a garden?” (Leave a wild corner and a gap in the fence.)",
+  "next": [
+    "deer",
+    "red-fox",
+    "owl"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Hedgehog",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/hedgehog"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Hedgehog",
+      "url": "https://animals.sandiegozoo.org/animals/hedgehog"
+    }
+  ]
+}

@@ -68,6 +68,17 @@ describe('tripKind', () => {
     expect(tripKind(SAVANNA, EARTH, { reduce: false })).toBe('rise');
   });
 
+  it('zooms from a habitat to an animal’s page, and goes back to the habitat', () => {
+    const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+    const LION = { level: 'thing', section: 'animals', slug: 'lion' };
+    expect(tripKind(SAVANNA, LION, { reduce: false, canTravel: true })).toBe('travel');
+    expect(tripKind(SAVANNA, LION, { reduce: false })).toBe('fade');
+    expect(tripKind(SAVANNA, VOLCANO, { reduce: false, canTravel: true })).toBe('fade');   // another island's thing
+    expect(tripKind(LION, SAVANNA, { reduce: false })).toBe('back');
+    expect(tripKind(LION, { level: 'section', section: 'animals' }, { reduce: false })).toBe('back');
+    expect(tripKind(LION, SAVANNA, { reduce: true })).toBe('fade');
+  });
+
   it('keys scenes by level, section and slug', () => {
     expect(sceneKey(VOLCANO)).toBe('thing|nature|volcano');
     expect(sceneKey(EARTH)).toBe('earth||');
@@ -99,6 +110,37 @@ describe('createDirector', () => {
     expect(swap).toHaveBeenCalledOnce();
     expect(root().dataset.lastTrip).toBe('travel');
     expect(root().dataset.scene).toBe('thing');
+  });
+
+  it('zooms in on an animal (no boat on the Animals island) before opening its page', async () => {
+    const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+    const LION = { level: 'thing', section: 'animals', slug: 'lion' };
+    const swap = vi.fn();
+    const d = make();
+    await d.show(SAVANNA);
+    built[0].zoomTo = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+    await d.travel(SAVANNA, LION, swap);
+    expect(built[0].zoomTo).toHaveBeenCalledWith('lion');
+    expect(swap).toHaveBeenCalledOnce();
+    expect(root().dataset.lastTrip).toBe('travel');
+    expect(root().dataset.scene).toBe('thing');
+  });
+
+  it('goes back from an animal to its habitat, zoomed in on it first', async () => {
+    const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };
+    const LION = { level: 'thing', section: 'animals', slug: 'lion' };
+    const d = make();
+    await d.show(LION);
+    loadScene.mockImplementation(async (level) => (opts) => {
+      const view = makeView(level, opts);
+      view.zoomOut = vi.fn(() => { const t = fakeTrip(); t.finish(); return t; });
+      return view;
+    });
+    await d.travel(LION, SAVANNA, vi.fn());
+    const island = built.at(-1);
+    expect(island.opts).toMatchObject({ level: 'habitat', slug: 'savanna', start: { from: 'lion' } });
+    expect(island.zoomOut).toHaveBeenCalledWith('lion');
+    expect(root().dataset.scene).toBe('habitat');
   });
 
   it('goes back from a thing by building the island zoomed in and zooming out', async () => {
