@@ -1,13 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
 import { createScene } from '../../src/scenes/thing.js';
-import { buildPlinth } from '../../src/things/plinth.js';
+import { buildPlinth, plinthProps } from '../../src/things/plinth.js';
 import { restingBox, restingSize } from '../../src/island/models.js';
 import { SEA_Y } from '../../src/island/shape.js';
+import { loadThing } from '../../src/things/index.js';
+import { GROUNDS } from '../../src/animals/toys/hide.js';
+import ANIMALS_SECTION from '../../content/sections/animals.json';
 
 vi.stubGlobal('matchMedia', () => ({ matches: false }));
 
 const SIZE = { width: 800, height: 600 };
+const HABITATS = ANIMALS_SECTION.island.habitats;
+const LAND_KINDS = HABITATS.filter((h) => !h.sea).map((h) => h.props);
 const make = (opts = {}) => createScene({ ...SIZE, slug: 'tree', reduceMotion: () => false, ...opts });
 const run = (view, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) view.update(dt); };
 
@@ -85,14 +91,52 @@ describe('buildPlinth for an animal', () => {
   });
 
   it('keeps props round the back, clear of the animal in the middle and of Ola in front on the right', () => {
-    const props = buildPlinth({ ground: '#82c06c', props: 'reeds' }).getObjectByName('Props');
-    props.updateMatrixWorld(true);
-    const pos = props.children[0].geometry.getAttribute('position');
+    // every land kind: the habitats' and Hide it's grounds'; Ola's spot and her Look inside spot further out (up to 2.35)
+    const kinds = new Set([...LAND_KINDS, ...Object.values(GROUNDS).map((g) => g.props)]);
+    const olaLine = new THREE.Vector3(2.0, 0, 0.4).normalize();
     const p = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i += 7) {
-      p.fromBufferAttribute(pos, i);
-      expect(Math.hypot(p.x, p.z)).toBeGreaterThan(1.7);
-      expect(p.distanceTo(new THREE.Vector3(2.0, p.y, 0.4))).toBeGreaterThan(1);
+    for (const kind of kinds) {
+      const props = buildPlinth({ ground: '#82c06c', props: kind }).getObjectByName('Props');
+      props.updateMatrixWorld(true);
+      for (const mesh of props.children) {
+        const pos = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i += 3) {
+          p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+          if (p.y < 0.3) expect(Math.hypot(p.x, p.z), kind).toBeGreaterThan(1.7);   // stands outside the animal (a crown may lean in overhead)
+          expect(Math.hypot(p.x, p.z), kind).toBeLessThan(2.9);                     // on the plinth
+          for (const r of [2.04, 2.35]) expect(Math.hypot(p.x - olaLine.x * r, p.z - olaLine.z * r), kind).toBeGreaterThan(1);
+        }
+      }
+    }
+  });
+
+  it('keeps every land prop out of the camera’s view of the animal', async () => {
+    const land = HABITATS.filter((h) => !h.sea);
+    const ray = new THREE.Raycaster();
+    const v = new THREE.Vector3();
+    for (const habitat of land) {
+      for (const slug of habitat.animals) {
+        const view = createScene({ ...SIZE, slug, thing: await loadThing(slug), reduceMotion: () => false });
+        view.scene.updateMatrixWorld(true);
+        view.camera.updateMatrixWorld();
+        const eye = view.camera.position;
+        const body = view.scene.getObjectByName('AnimalBody');
+        const pos = body.geometry.getAttribute('position');
+        // its habitat's props, and those of the grounds Hide it can take it to
+        const toy = JSON.parse(readFileSync(`content/things/animals/${slug}.json`, 'utf8')).toy;
+        const kinds = new Set([habitat.props, ...(toy.kind === 'hide' ? toy.choices.map((c) => GROUNDS[c.ground].props) : [])]);
+        for (const kind of kinds) {
+          const props = plinthProps(kind);
+          let blocked = 0;
+          for (let i = 0; i < pos.count; i += 5) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(body.matrixWorld);
+            ray.set(eye, v.clone().sub(eye).normalize());
+            ray.far = eye.distanceTo(v) - 0.01;
+            if (ray.intersectObject(props).length) blocked += 1;
+          }
+          expect(blocked, `${slug} behind ${kind}`).toBe(0);
+        }
+      }
     }
   });
 
