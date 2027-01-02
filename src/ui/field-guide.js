@@ -25,6 +25,9 @@ export function createFieldGuide(container, doc = document, { base = '/' } = {})
   doc.addEventListener('click', (e) => {
     if (!panel.hidden && !panel.contains(e.target) && !button.contains(e.target)) open(false);
   });
+  panel.addEventListener('click', (e) => {
+    if (e.target.closest('a')) open(false);          // off to an animal: out of the way of the zoom to it
+  });
   container.append(box);
 
   const tile = (a) => (a.met
