@@ -196,7 +196,12 @@ ${toyButton('second')}
     },
     /** The three choice buttons' words, in their order now ([{ label, icon }]). */
     setChoices(list) {
-      choiceButtons.forEach((button, i) => label(button, list[i]));
+      choiceButtons.forEach((button, i) => {
+        const was = button.querySelector('.toy-label').textContent;
+        label(button, list[i]);
+        // the focused button's new name is not read out after a shuffle, so say it (as relabel does)
+        if (button === document.activeElement && list[i] && list[i].label !== was) announce.textContent = list[i].label;
+      });
     },
     /** New words for the toy button, for a toy that moves through stages (the Rock's Break, Press, Heat). */
     relabel(text) {

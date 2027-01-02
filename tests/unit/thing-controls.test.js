@@ -267,6 +267,21 @@ describe('choice buttons (an animal’s Feed it, Hide it)', () => {
     expect(container.querySelector('.toy-choices').hidden).toBe(false);
   });
 
+  it('say the focused button’s new food after a shuffle', () => {
+    document.body.append(container);
+    controls.show({ toy: { label: 'Feed it', icon: '🍽️' }, choices: FOODS });
+    const live = container.querySelector('[aria-live="polite"]');
+    container.querySelector('[data-place="1"]').focus();
+    controls.setChoices([FOODS[2], FOODS[0], FOODS[1]]);
+    expect(live.textContent).toBe('Meat');
+    controls.setChoices([FOODS[1], FOODS[0], FOODS[2]]);             // the focused one keeps its food: nothing new to say
+    expect(live.textContent).toBe('Meat');
+    container.querySelector('[data-place="1"]').blur();
+    controls.setChoices([FOODS[0], FOODS[1], FOODS[2]]);
+    expect(live.textContent).toBe('Meat');                           // not focused: nothing said
+    container.remove();
+  });
+
   it('go away for a thing with a single toy button', () => {
     controls.show({ toy: { label: 'Feed it', icon: '🍽️' }, choices: FOODS });
     controls.show({ toy: { label: 'Erupt!', icon: '🌋' } });
