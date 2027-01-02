@@ -1,0 +1,92 @@
+{
+  "slug": "lizard",
+  "name": "Lizard",
+  "emoji": "🦎",
+  "keywords": [
+    "reptile",
+    "desert",
+    "sun",
+    "scales"
+  ],
+  "section": "animals",
+  "sayIt": "LIZ·urd",
+  "description": "How does a lizard hide in the desert? Help it hide, look inside and find out about its amazing tail. A 3D encyclopedia page for kids.",
+  "lead": "Lizards are scaly reptiles. Desert lizards lie in the sun to warm up, then dart into the shade or under the sand to cool down.",
+  "didYouKnow": "Some lizards can run across the top of water on their back legs!",
+  "cards": [
+    {
+      "icon": "☀️",
+      "title": "Sun lovers",
+      "text": "They warm up in the sunshine"
+    },
+    {
+      "icon": "🦎",
+      "title": "Scaly skin",
+      "text": "Dry scales keep water in"
+    },
+    {
+      "icon": "🏃",
+      "title": "Quick darters",
+      "text": "They dash away in a flash"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "right": true,
+        "ground": "sand"
+      },
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "ground": "snow"
+      },
+      {
+        "icon": "🌊",
+        "label": "Water",
+        "ground": "water"
+      }
+    ],
+    "hint": "It is the colour of the sand.",
+    "cheer": "Sandy and sneaky! 👀",
+    "done": "You hid the lizard!"
+  },
+  "inside": [
+    {
+      "title": "Spare tail",
+      "text": "Many lizards can drop their tail to escape, then grow a new one.",
+      "at": "tail"
+    }
+  ],
+  "quiz": {
+    "question": "Why does a lizard lie in the sun?",
+    "options": [
+      "To get a tan",
+      "To warm up",
+      "To sleep"
+    ],
+    "answer": 1,
+    "hint": "Reptiles need outside heat."
+  },
+  "grownUps": "Ask “How do you warm up when you are cold?” A lizard uses the sun instead of making its own heat.",
+  "next": [
+    "camel",
+    "fennec-fox",
+    "crocodile"
+  ],
+  "sources": [
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Lizard",
+      "url": "https://animals.sandiegozoo.org/animals/lizard"
+    },
+    {
+      "name": "National Geographic: Lizards",
+      "url": "https://www.nationalgeographic.com/animals/reptiles/facts/lizards"
+    }
+  ]
+}

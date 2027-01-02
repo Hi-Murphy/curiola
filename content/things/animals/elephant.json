@@ -1,0 +1,83 @@
+{
+  "slug": "elephant",
+  "name": "Elephant",
+  "emoji": "🐘",
+  "keywords": [
+    "savanna",
+    "trunk",
+    "tusks",
+    "calf"
+  ],
+  "section": "animals",
+  "sayIt": "EL·uh·funt",
+  "description": "How does an elephant calf grow up? Watch it grow, look inside its trunk and meet the biggest land animal. A 3D encyclopedia page for kids.",
+  "lead": "African elephants are the biggest animals on land. They live in close families led by the oldest mum, called the matriarch.",
+  "didYouKnow": "A baby elephant sometimes sucks its trunk, like a child sucks a thumb.",
+  "cards": [
+    {
+      "icon": "⚖️",
+      "title": "Heaviest",
+      "text": "The biggest animal on land"
+    },
+    {
+      "icon": "👂",
+      "title": "Fan ears",
+      "text": "Flapping ears keep it cool"
+    },
+    {
+      "icon": "👵",
+      "title": "Wise leader",
+      "text": "The oldest mum leads the family"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Calf",
+        "icon": "🐘"
+      },
+      {
+        "label": "Elephant",
+        "icon": "🐘"
+      }
+    ],
+    "cheer": "All grown up! 🐘",
+    "done": "You helped the elephant grow up!"
+  },
+  "inside": [
+    {
+      "title": "Trunk",
+      "text": "Its trunk is its nose and top lip together, with lots of muscles and no bones.",
+      "at": "trunk"
+    }
+  ],
+  "quiz": {
+    "question": "What is an elephant’s trunk?",
+    "options": [
+      "Its nose and lip",
+      "Its tail",
+      "A very long tooth"
+    ],
+    "answer": 0,
+    "hint": "It breathes and smells with it."
+  },
+  "grownUps": "Ask “What can an elephant do with its trunk?” (Smell, drink, grab, hug, spray.) Try it with your arm!",
+  "next": [
+    "giraffe",
+    "lion",
+    "zebra"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: African elephant",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/african-elephant"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Elephant",
+      "url": "https://animals.sandiegozoo.org/animals/elephant"
+    }
+  ]
+}

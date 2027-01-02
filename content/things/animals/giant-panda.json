@@ -1,0 +1,90 @@
+{
+  "slug": "giant-panda",
+  "name": "Giant panda",
+  "emoji": "🐼",
+  "keywords": [
+    "panda",
+    "bamboo",
+    "bear",
+    "china"
+  ],
+  "section": "animals",
+  "sayIt": "JY·unt PAN·duh",
+  "description": "What do giant pandas eat? Feed one bamboo, look inside and find its special thumb. A 3D encyclopedia page for kids.",
+  "lead": "Giant pandas are black-and-white bears from the misty bamboo forests of China. They spend most of the day munching bamboo.",
+  "didYouKnow": "A panda can eat as much bamboo in a day as a child weighs.",
+  "cards": [
+    {
+      "icon": "🎋",
+      "title": "Bamboo lover",
+      "text": "Almost all it eats is bamboo"
+    },
+    {
+      "icon": "🐻",
+      "title": "A real bear",
+      "text": "A bear with a black-and-white coat"
+    },
+    {
+      "icon": "👶",
+      "title": "Tiny babies",
+      "text": "A newborn is smaller than a banana"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🎋",
+        "label": "Bamboo",
+        "right": true
+      },
+      {
+        "icon": "🍖",
+        "label": "Meat"
+      },
+      {
+        "icon": "🐟",
+        "label": "Fish"
+      }
+    ],
+    "hint": "Pandas munch bamboo almost all day long.",
+    "cheer": "Crunch crunch! 🐼",
+    "done": "You fed the giant panda!"
+  },
+  "inside": [
+    {
+      "title": "Special thumb",
+      "text": "A bump on its wrist bone works like a thumb, so it can hold bamboo.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "What does a giant panda eat most?",
+    "options": [
+      "Fish",
+      "Bamboo",
+      "Honey"
+    ],
+    "answer": 1,
+    "hint": "It grows in the panda’s forest."
+  },
+  "grownUps": "Ask “What would it be like to eat one food all day?” Bamboo isn’t very filling, so pandas eat a lot of it.",
+  "next": [
+    "red-panda",
+    "koala",
+    "polar-bear"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Giant panda",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/giant-panda"
+    },
+    {
+      "name": "Smithsonian’s National Zoo: Giant panda",
+      "url": "https://nationalzoo.si.edu/animals/giant-panda"
+    }
+  ]
+}

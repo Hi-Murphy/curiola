@@ -1,0 +1,75 @@
+{
+  "slug": "dragonfly",
+  "name": "Dragonfly",
+  "emoji": "🪰",
+  "keywords": [
+    "insect",
+    "pond",
+    "wings",
+    "fly"
+  ],
+  "section": "animals",
+  "sayIt": "DRAG·un·fly",
+  "description": "How does a dragonfly fly? Help it zoom across the pond, look inside and find out about its huge eyes. A 3D encyclopedia page for kids.",
+  "lead": "Dragonflies zip over ponds on four see-through wings. They catch flies and midges in the air as they go.",
+  "didYouKnow": "Dragonflies lived long before the dinosaurs. Some early ones had wings as wide as a seagull’s.",
+  "cards": [
+    {
+      "icon": "🪽",
+      "title": "Four wings",
+      "text": "Each wing can move on its own"
+    },
+    {
+      "icon": "🔄",
+      "title": "Any direction",
+      "text": "It can even fly backwards"
+    },
+    {
+      "icon": "💧",
+      "title": "Water babies",
+      "text": "Young dragonflies grow up in ponds"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Fly!",
+    "icon": "🪰",
+    "gait": "fly",
+    "meter": "Distance",
+    "cheer": "Zip! Made it! 🚩",
+    "done": "You helped the dragonfly fly to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Huge eyes",
+      "text": "Its giant eyes are made of thousands of tiny eyes, and see almost all the way round.",
+      "at": "eyes"
+    }
+  ],
+  "quiz": {
+    "question": "How many wings does a dragonfly have?",
+    "options": [
+      "Two",
+      "Four",
+      "Six"
+    ],
+    "answer": 1,
+    "hint": "Two on each side."
+  },
+  "grownUps": "Ask “Why would eyes that see all around help catch flies?” Look for dragonflies near a pond in summer.",
+  "next": [
+    "duck",
+    "frog",
+    "butterfly"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic: Dragonfly",
+      "url": "https://www.nationalgeographic.com/animals/invertebrates/facts/dragonfly"
+    },
+    {
+      "name": "Wikipedia: Dragonfly",
+      "url": "https://en.wikipedia.org/wiki/Dragonfly"
+    }
+  ]
+}

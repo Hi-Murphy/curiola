@@ -1,0 +1,90 @@
+{
+  "slug": "lion",
+  "name": "Lion",
+  "emoji": "🦁",
+  "keywords": [
+    "big cat",
+    "savanna",
+    "mane",
+    "pride"
+  ],
+  "section": "animals",
+  "sayIt": "LY·un",
+  "description": "What do lions eat? Feed one, look inside and meet the big cat of the savanna. A 3D encyclopedia page for kids.",
+  "lead": "Lions live on the grassy savanna in family groups called prides. The mums do most of the hunting, and the cubs play together.",
+  "didYouKnow": "A lion’s roar can be heard about eight kilometres away.",
+  "cards": [
+    {
+      "icon": "👨‍👩‍👧",
+      "title": "Family pride",
+      "text": "Mums, cubs and a few dads"
+    },
+    {
+      "icon": "😴",
+      "title": "Sleepy cats",
+      "text": "They nap most of the day"
+    },
+    {
+      "icon": "📣",
+      "title": "Loud roar",
+      "text": "Heard far across the savanna"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🍖",
+        "label": "Meat",
+        "right": true
+      },
+      {
+        "icon": "🌿",
+        "label": "Grass"
+      },
+      {
+        "icon": "🍌",
+        "label": "Fruit"
+      }
+    ],
+    "hint": "Lions hunt other animals.",
+    "cheer": "Yum! 🦁",
+    "done": "You fed the lion!"
+  },
+  "inside": [
+    {
+      "title": "Big mane",
+      "text": "A dad lion’s shaggy mane makes him look big and strong.",
+      "at": "mane"
+    }
+  ],
+  "quiz": {
+    "question": "What is a lion family called?",
+    "options": [
+      "A pack",
+      "A pride",
+      "A school"
+    ],
+    "answer": 1,
+    "hint": "It starts with the letter P."
+  },
+  "grownUps": "Ask “Why do lions sleep so much?” (Hunting takes lots of energy, and the savanna is hot.)",
+  "next": [
+    "giraffe",
+    "zebra",
+    "elephant"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Lion",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/lion"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Lion",
+      "url": "https://animals.sandiegozoo.org/animals/lion"
+    }
+  ]
+}

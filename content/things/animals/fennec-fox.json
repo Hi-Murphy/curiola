@@ -1,0 +1,90 @@
+{
+  "slug": "fennec-fox",
+  "name": "Fennec fox",
+  "emoji": "🦊",
+  "keywords": [
+    "fox",
+    "desert",
+    "big ears",
+    "night"
+  ],
+  "section": "animals",
+  "sayIt": "FEN·ik fox",
+  "description": "What do fennec foxes eat? Feed one, look inside and find out why its ears are so big. A 3D encyclopedia page for kids.",
+  "lead": "The fennec fox is the smallest fox in the world. It lives in the Sahara desert and comes out at night, when the sand is cool.",
+  "didYouKnow": "A fennec fox’s ears can be as long as half its body.",
+  "cards": [
+    {
+      "icon": "👂",
+      "title": "Giant ears",
+      "text": "They let heat out and catch sounds"
+    },
+    {
+      "icon": "🌙",
+      "title": "Night time",
+      "text": "It sleeps in a burrow by day"
+    },
+    {
+      "icon": "🐾",
+      "title": "Tiny fox",
+      "text": "Smaller than a pet cat"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🦗",
+        "label": "Bugs",
+        "right": true
+      },
+      {
+        "icon": "🐟",
+        "label": "Fish"
+      },
+      {
+        "icon": "🎋",
+        "label": "Bamboo"
+      }
+    ],
+    "hint": "Fennec foxes dig for bugs in the sand.",
+    "cheer": "Crunchy! Thank you! 🦊",
+    "done": "You fed the fennec fox!"
+  },
+  "inside": [
+    {
+      "title": "Furry feet",
+      "text": "Fur on the soles of its feet keeps it from burning its paws on hot sand.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "Why does a fennec fox have such big ears?",
+    "options": [
+      "To stay cool and hear well",
+      "To fly",
+      "To carry food"
+    ],
+    "answer": 0,
+    "hint": "Think about the hot desert."
+  },
+  "grownUps": "Ask “Why come out at night in the desert?” The sand is much cooler after dark.",
+  "next": [
+    "camel",
+    "lizard",
+    "arctic-fox"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Fennec fox",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/fennec-fox"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Fennec fox",
+      "url": "https://animals.sandiegozoo.org/animals/fennec-fox"
+    }
+  ]
+}

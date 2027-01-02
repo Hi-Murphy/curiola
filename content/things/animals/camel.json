@@ -1,0 +1,75 @@
+{
+  "slug": "camel",
+  "name": "Camel",
+  "emoji": "🐪",
+  "keywords": [
+    "desert",
+    "hump",
+    "sand",
+    "dromedary"
+  ],
+  "section": "animals",
+  "sayIt": "KAM·ul",
+  "description": "How does a camel cross the desert? Help one walk, look inside its hump and find out. A 3D encyclopedia page for kids.",
+  "lead": "Camels are made for the hot, dry desert. They can walk for days across the sand, and go a long time without a drink.",
+  "didYouKnow": "A thirsty camel can drink a bathtub full of water in just a few minutes.",
+  "cards": [
+    {
+      "icon": "👀",
+      "title": "Long eyelashes",
+      "text": "Two rows keep sand out"
+    },
+    {
+      "icon": "👃",
+      "title": "Closing nose",
+      "text": "It shuts its nose in sandstorms"
+    },
+    {
+      "icon": "🦶",
+      "title": "Wide feet",
+      "text": "Big pads don’t sink in sand"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Walk!",
+    "icon": "🐪",
+    "gait": "walk",
+    "meter": "Distance",
+    "cheer": "Plod, plod, made it! 🚩",
+    "done": "You helped the camel walk to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Fat hump",
+      "text": "Its hump stores fat, not water. It is food for long trips.",
+      "at": "hump"
+    }
+  ],
+  "quiz": {
+    "question": "What is inside a camel’s hump?",
+    "options": [
+      "Water",
+      "Fat",
+      "Sand"
+    ],
+    "answer": 1,
+    "hint": "It is a food store."
+  },
+  "grownUps": "Ask “What would you pack for a long trip across the desert?” Then talk about what the camel carries in its body.",
+  "next": [
+    "fennec-fox",
+    "lizard",
+    "kangaroo"
+  ],
+  "sources": [
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Camel",
+      "url": "https://animals.sandiegozoo.org/animals/camel"
+    },
+    {
+      "name": "National Geographic: Arabian camel",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/arabian-camel"
+    }
+  ]
+}

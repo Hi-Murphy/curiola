@@ -1,0 +1,71 @@
+{
+  "slug": "mountain-goat",
+  "name": "Mountain goat",
+  "emoji": "🐐",
+  "keywords": [
+    "goat",
+    "climb",
+    "mountain",
+    "cliff"
+  ],
+  "section": "animals",
+  "sayIt": "MOWN·tun goat",
+  "description": "How do mountain goats climb cliffs? Help one climb, look inside and find out. A 3D encyclopedia page for kids.",
+  "lead": "Mountain goats live high in the mountains, on steep and rocky cliffs. They leap from ledge to ledge where other animals can’t follow.",
+  "didYouKnow": "A baby mountain goat can climb steep rocks just hours after it is born.",
+  "cards": [
+    {
+      "icon": "🧗",
+      "title": "Cliff climber",
+      "text": "It walks on ledges as thin as a book"
+    },
+    {
+      "icon": "🧥",
+      "title": "Two coats",
+      "text": "A woolly coat under a long shaggy one"
+    },
+    {
+      "icon": "⛰️",
+      "title": "High up",
+      "text": "It lives above where trees can grow"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Climb!",
+    "icon": "🐐",
+    "gait": "climb",
+    "meter": "Distance",
+    "cheer": "To the top! 🚩",
+    "done": "You helped the mountain goat climb to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Grippy hooves",
+      "text": "Each hoof has a soft, grippy pad in the middle, like the sole of a trainer.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "What helps a mountain goat grip the rocks?",
+    "options": [
+      "Sticky fur",
+      "Soft pads on its hooves",
+      "Its long tail"
+    ],
+    "answer": 1,
+    "hint": "Look at its feet."
+  },
+  "grownUps": "Ask “Which shoes are best for climbing, and why?” Compare them with the goat’s grippy hooves.",
+  "next": [
+    "snow-leopard",
+    "golden-eagle",
+    "camel"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic: Mountain goat",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/mountain-goat"
+    }
+  ]
+}

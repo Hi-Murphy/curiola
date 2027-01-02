@@ -1,0 +1,79 @@
+{
+  "slug": "deer",
+  "name": "Deer",
+  "emoji": "🦌",
+  "keywords": [
+    "fawn",
+    "antlers",
+    "woodland",
+    "forest"
+  ],
+  "section": "animals",
+  "sayIt": "DEER",
+  "description": "How does a fawn grow into a deer? Watch it grow, look inside and meet the deer of the woodland. A 3D encyclopedia page for kids.",
+  "lead": "Deer live in woods and meadows. They nibble leaves, grass and acorns, and run away fast if they sense danger.",
+  "didYouKnow": "A baby deer, called a fawn, can stand up and walk within an hour of being born.",
+  "cards": [
+    {
+      "icon": "🦌",
+      "title": "Spotty babies",
+      "text": "Fawns have white spots for hiding"
+    },
+    {
+      "icon": "👂",
+      "title": "Big ears",
+      "text": "They turn to catch every sound"
+    },
+    {
+      "icon": "🏃",
+      "title": "Fast runner",
+      "text": "It leaps away with big bounds"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Fawn",
+        "icon": "🦌"
+      },
+      {
+        "label": "Deer",
+        "icon": "🦌"
+      }
+    ],
+    "cheer": "All grown up! 🦌",
+    "done": "You helped the deer grow up!"
+  },
+  "inside": [
+    {
+      "title": "New antlers",
+      "text": "Dad deer grow antlers, drop them, and grow new ones every year.",
+      "at": "antlers"
+    }
+  ],
+  "quiz": {
+    "question": "What is a baby deer called?",
+    "options": [
+      "A cub",
+      "A fawn",
+      "A chick"
+    ],
+    "answer": 1,
+    "hint": "It starts with the letter F."
+  },
+  "grownUps": "Ask “Why do fawns have spots, but grown-up deer don’t?” Spots help babies hide while they lie still.",
+  "next": [
+    "red-fox",
+    "hedgehog",
+    "owl"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic: White-tailed deer",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/white-tailed-deer"
+    }
+  ]
+}

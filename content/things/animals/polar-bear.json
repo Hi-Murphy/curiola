@@ -1,0 +1,90 @@
+{
+  "slug": "polar-bear",
+  "name": "Polar bear",
+  "emoji": "🐻‍❄️",
+  "keywords": [
+    "bear",
+    "arctic",
+    "ice",
+    "white bear"
+  ],
+  "section": "animals",
+  "sayIt": "POH·lur bair",
+  "description": "What do polar bears eat? Feed one, look inside and find out how it lives on the sea ice. A 3D encyclopedia page for kids.",
+  "lead": "Polar bears live in the far north, where the sea freezes into ice. They walk and swim between the ice sheets to hunt for seals.",
+  "didYouKnow": "Under its white fur, a polar bear has black skin. Dark skin soaks up the sun’s warmth.",
+  "cards": [
+    {
+      "icon": "🏊",
+      "title": "Strong swimmer",
+      "text": "It paddles with its big front paws"
+    },
+    {
+      "icon": "🧊",
+      "title": "Sea ice home",
+      "text": "It hunts from the floating ice"
+    },
+    {
+      "icon": "👃",
+      "title": "Super nose",
+      "text": "It can smell a seal under the snow"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🦭",
+        "label": "Seals",
+        "right": true
+      },
+      {
+        "icon": "🌿",
+        "label": "Grass"
+      },
+      {
+        "icon": "🍌",
+        "label": "Bananas"
+      }
+    ],
+    "hint": "Polar bears hunt seals on the sea ice.",
+    "cheer": "Yum! A big meal! 🐻‍❄️",
+    "done": "You fed the polar bear!"
+  },
+  "inside": [
+    {
+      "title": "Giant paws",
+      "text": "Its paws are as wide as a dinner plate, with little bumps that grip the ice.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "What colour is a polar bear’s skin, under its fur?",
+    "options": [
+      "White",
+      "Black",
+      "Pink"
+    ],
+    "answer": 1,
+    "hint": "It is dark, to soak up the sun."
+  },
+  "grownUps": "Ask “Why is it good for a polar bear to be white?” Then talk about the sea ice it needs to hunt.",
+  "next": [
+    "arctic-fox",
+    "walrus",
+    "seal"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Polar bear",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/polar-bear"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Polar bear",
+      "url": "https://animals.sandiegozoo.org/animals/polar-bear"
+    }
+  ]
+}

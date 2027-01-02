@@ -1,0 +1,90 @@
+{
+  "slug": "koala",
+  "name": "Koala",
+  "emoji": "🐨",
+  "keywords": [
+    "outback",
+    "gum tree",
+    "eucalyptus",
+    "sleepy"
+  ],
+  "section": "animals",
+  "sayIt": "koh·AH·luh",
+  "description": "What do koalas eat? Feed one gum leaves, look inside and meet the sleepy tree-dweller of Australia. A 3D encyclopedia page for kids.",
+  "lead": "Koalas live in the gum trees of Australia. They eat gum leaves and sleep most of the day, wedged in a comfy fork of a branch.",
+  "didYouKnow": "Koalas are not bears. Like kangaroos, they carry their babies in a pouch.",
+  "cards": [
+    {
+      "icon": "😴",
+      "title": "Big sleeper",
+      "text": "Up to twenty hours a day"
+    },
+    {
+      "icon": "🌿",
+      "title": "Leaf eater",
+      "text": "Gum leaves, and little else"
+    },
+    {
+      "icon": "👶",
+      "title": "Pouch baby",
+      "text": "A baby koala is called a joey too"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🌿",
+        "label": "Gum leaves",
+        "right": true
+      },
+      {
+        "icon": "🍖",
+        "label": "Meat"
+      },
+      {
+        "icon": "🐟",
+        "label": "Fish"
+      }
+    ],
+    "hint": "Koalas eat the leaves of gum trees.",
+    "cheer": "Munch… yawn! 🐨",
+    "done": "You fed the koala!"
+  },
+  "inside": [
+    {
+      "title": "Sniffy nose",
+      "text": "Its big nose sniffs out the best gum leaves to eat.",
+      "at": "nose"
+    }
+  ],
+  "quiz": {
+    "question": "Is a koala a bear?",
+    "options": [
+      "Yes",
+      "No, it has a pouch like a kangaroo",
+      "Only when it sleeps"
+    ],
+    "answer": 1,
+    "hint": "Its baby grows in a pouch."
+  },
+  "grownUps": "Ask “Why might a koala sleep so much?” Gum leaves give it very little energy.",
+  "next": [
+    "kangaroo",
+    "emu",
+    "giant-panda"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Koala",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/koala"
+    },
+    {
+      "name": "Australian Museum: Koala",
+      "url": "https://australian.museum/learn/animals/mammals/koala/"
+    }
+  ]
+}

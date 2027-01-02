@@ -1,0 +1,92 @@
+{
+  "slug": "clownfish",
+  "name": "Clownfish",
+  "emoji": "🐠",
+  "keywords": [
+    "fish",
+    "reef",
+    "anemone",
+    "orange"
+  ],
+  "section": "animals",
+  "sayIt": "KLOWN·fish",
+  "description": "Where does a clownfish hide? Help it hide in an anemone, look inside and find out why it doesn’t get stung. A 3D encyclopedia page for kids.",
+  "lead": "Clownfish are small orange-and-white fish of the coral reef. They live among the stinging arms of sea anemones, where they are safe.",
+  "didYouKnow": "A clownfish and its anemone help each other. The fish cleans the anemone and chases away fish that would eat it.",
+  "cards": [
+    {
+      "icon": "🪸",
+      "title": "Reef home",
+      "text": "It lives in warm, shallow seas"
+    },
+    {
+      "icon": "🤝",
+      "title": "Best friends",
+      "text": "Clownfish and anemone help each other"
+    },
+    {
+      "icon": "🧡",
+      "title": "Bright stripes",
+      "text": "Orange with white bands"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🪸",
+        "label": "Anemone",
+        "right": true,
+        "ground": "anemone"
+      },
+      {
+        "icon": "🏖️",
+        "label": "Sand",
+        "ground": "sand"
+      },
+      {
+        "icon": "🌊",
+        "label": "Open water",
+        "ground": "water"
+      }
+    ],
+    "hint": "It hides among the wiggly arms of a sea anemone.",
+    "cheer": "Safe in the anemone! 👀",
+    "done": "You hid the clownfish!"
+  },
+  "inside": [
+    {
+      "title": "Slimy coat",
+      "text": "A slimy coat on its skin stops the anemone from stinging it.",
+      "at": "back"
+    }
+  ],
+  "quiz": {
+    "question": "Why doesn’t the anemone sting the clownfish?",
+    "options": [
+      "It is asleep",
+      "A slimy coat protects it",
+      "Clownfish are made of rubber"
+    ],
+    "answer": 1,
+    "hint": "It is on the fish’s skin."
+  },
+  "grownUps": "Ask “How do the clownfish and the anemone help each other?” Talk about friends who help each other out.",
+  "next": [
+    "sea-turtle",
+    "seahorse",
+    "shark"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Clown anemonefish",
+      "url": "https://kids.nationalgeographic.com/animals/fish/facts/clown-anemonefish"
+    },
+    {
+      "name": "National Geographic: Clownfish",
+      "url": "https://www.nationalgeographic.com/animals/fish/facts/clownfish"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 // Search (spec §10): what can be found, how well it fits a query, and the pages a search trip passes through.
+import { thingsOf } from '../content/order.js';
 
 const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const words = (text) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -20,7 +21,7 @@ export function searchItems(sections, things, base) {
   const items = [];
   for (const s of sections) {
     if (s.status !== 'open') continue;
-    for (const slug of s.things) {
+    for (const slug of thingsOf(s)) {
       const t = things[slug];
       if (!t) continue;
       items.push({

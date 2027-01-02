@@ -1,0 +1,87 @@
+{
+  "slug": "emu",
+  "name": "Emu",
+  "emoji": "🐦",
+  "keywords": [
+    "bird",
+    "outback",
+    "run",
+    "chick"
+  ],
+  "section": "animals",
+  "sayIt": "EE·myoo",
+  "description": "How does an emu chick grow up? Watch it grow, look inside and meet the fast-running bird of Australia. A 3D encyclopedia page for kids.",
+  "lead": "Emus are huge birds from Australia. They can’t fly, but their long, strong legs make them very fast runners.",
+  "didYouKnow": "Emu dads sit on the eggs for about eight weeks and look after the stripy chicks.",
+  "cards": [
+    {
+      "icon": "🏃",
+      "title": "Fast runner",
+      "text": "As fast as a car in town"
+    },
+    {
+      "icon": "🥚",
+      "title": "Green eggs",
+      "text": "Big, dark green eggs"
+    },
+    {
+      "icon": "👨",
+      "title": "Dad’s job",
+      "text": "Dad hatches and raises the chicks"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Egg",
+        "icon": "🥚"
+      },
+      {
+        "label": "Chick",
+        "icon": "🐣"
+      },
+      {
+        "label": "Emu",
+        "icon": "🐦"
+      }
+    ],
+    "cheer": "All grown up! 🐦",
+    "done": "You helped the emu grow up!"
+  },
+  "inside": [
+    {
+      "title": "Long legs",
+      "text": "Strong legs let it run fast and take big strides.",
+      "at": "legs"
+    }
+  ],
+  "quiz": {
+    "question": "Who sits on emu eggs?",
+    "options": [
+      "The mum",
+      "The dad",
+      "Nobody"
+    ],
+    "answer": 1,
+    "hint": "It is his job in the emu family."
+  },
+  "grownUps": "Ask “Which other birds can’t fly?” (Penguins, ostriches, kiwis.) What do they do instead?",
+  "next": [
+    "kangaroo",
+    "koala",
+    "emperor-penguin"
+  ],
+  "sources": [
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Emu",
+      "url": "https://animals.sandiegozoo.org/animals/emu"
+    },
+    {
+      "name": "Australian Museum: Emu",
+      "url": "https://australian.museum/learn/animals/birds/emu/"
+    }
+  ]
+}

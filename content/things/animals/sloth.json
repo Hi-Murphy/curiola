@@ -1,0 +1,92 @@
+{
+  "slug": "sloth",
+  "name": "Sloth",
+  "emoji": "🦥",
+  "keywords": [
+    "slow",
+    "rainforest",
+    "hang",
+    "trees"
+  ],
+  "section": "animals",
+  "sayIt": "SLOHTH",
+  "description": "How does a sloth hide in the trees? Help it hide, look inside and meet the slowest animal of the rainforest. A 3D encyclopedia page for kids.",
+  "lead": "Sloths hang upside down in the rainforest trees. They move so slowly that tiny green plants grow in their fur!",
+  "didYouKnow": "Sloths come down from their tree only about once a week, to go to the toilet.",
+  "cards": [
+    {
+      "icon": "🐢",
+      "title": "Very slow",
+      "text": "Slower than a walking person by far"
+    },
+    {
+      "icon": "🙃",
+      "title": "Upside down",
+      "text": "It eats, sleeps and even has babies hanging"
+    },
+    {
+      "icon": "🏊",
+      "title": "Good swimmer",
+      "text": "It swims much faster than it walks"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "🌳",
+        "label": "Green trees",
+        "right": true,
+        "ground": "forest"
+      },
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "ground": "snow"
+      },
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "ground": "sand"
+      }
+    ],
+    "hint": "Tiny green plants grow on its fur.",
+    "cheer": "Hanging out, hidden! 👀",
+    "done": "You hid the sloth!"
+  },
+  "inside": [
+    {
+      "title": "Hook claws",
+      "text": "Long, curved claws hook over branches, so it can hang without trying.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "What grows in a sloth’s fur?",
+    "options": [
+      "Flowers",
+      "Tiny green plants",
+      "Mushrooms"
+    ],
+    "answer": 1,
+    "hint": "They make it look green."
+  },
+  "grownUps": "Ask “Why might being slow help a sloth hide?” Predators spot movement.",
+  "next": [
+    "monkey",
+    "toucan",
+    "koala"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Sloth",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/sloth"
+    },
+    {
+      "name": "Smithsonian’s National Zoo: Two-toed sloth",
+      "url": "https://nationalzoo.si.edu/animals/two-toed-sloth"
+    }
+  ]
+}

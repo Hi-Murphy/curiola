@@ -1,0 +1,92 @@
+{
+  "slug": "arctic-fox",
+  "name": "Arctic fox",
+  "emoji": "🦊",
+  "keywords": [
+    "fox",
+    "arctic",
+    "snow",
+    "white fox"
+  ],
+  "section": "animals",
+  "sayIt": "ARK·tik fox",
+  "description": "How does an arctic fox hide in the snow? Help it hide, look inside and meet the fox of the frozen north. A 3D encyclopedia page for kids.",
+  "lead": "The arctic fox lives in the coldest places in the north. Its thick, fluffy coat keeps it warm, even when it is far below freezing.",
+  "didYouKnow": "Its coat changes colour! It is white in winter and brown or grey in summer, when the snow melts.",
+  "cards": [
+    {
+      "icon": "❄️",
+      "title": "Winter white",
+      "text": "Its coat matches the snow"
+    },
+    {
+      "icon": "🦊",
+      "title": "Small fox",
+      "text": "About as big as a house cat"
+    },
+    {
+      "icon": "🧣",
+      "title": "Tail scarf",
+      "text": "It curls its tail over its nose to sleep"
+    }
+  ],
+  "toy": {
+    "kind": "hide",
+    "label": "Hide it",
+    "icon": "🫥",
+    "choices": [
+      {
+        "icon": "❄️",
+        "label": "Snow",
+        "right": true,
+        "ground": "snow"
+      },
+      {
+        "icon": "🌿",
+        "label": "Grass",
+        "ground": "grass"
+      },
+      {
+        "icon": "🏜️",
+        "label": "Sand",
+        "ground": "sand"
+      }
+    ],
+    "hint": "Look at its white coat. Where would white be hard to see?",
+    "cheer": "Where did it go? 👀",
+    "done": "You hid the arctic fox!"
+  },
+  "inside": [
+    {
+      "title": "Furry feet",
+      "text": "Thick fur on the bottom of its paws keeps its feet warm on the ice.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "What colour is an arctic fox in winter?",
+    "options": [
+      "White",
+      "Orange",
+      "Black"
+    ],
+    "answer": 0,
+    "hint": "Think of the colour of snow."
+  },
+  "grownUps": "Ask “What colour would it be in summer, and why?” Look for other animals that change colour with the seasons.",
+  "next": [
+    "polar-bear",
+    "walrus",
+    "snow-petrel"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Arctic fox",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/arctic-fox"
+    },
+    {
+      "name": "National Geographic: Arctic fox",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/arctic-fox"
+    }
+  ]
+}

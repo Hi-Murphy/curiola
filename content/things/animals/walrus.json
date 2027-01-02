@@ -1,0 +1,75 @@
+{
+  "slug": "walrus",
+  "name": "Walrus",
+  "emoji": "🦭",
+  "keywords": [
+    "tusks",
+    "arctic",
+    "ice",
+    "whiskers"
+  ],
+  "section": "animals",
+  "sayIt": "WALL·russ",
+  "description": "Why does a walrus have tusks? Watch it flop across the ice and look inside. A 3D encyclopedia page for kids.",
+  "lead": "Walruses are big, whiskery animals of the Arctic sea. They rest in huge groups on the ice and dive to the sea floor to find clams.",
+  "didYouKnow": "A walrus feels for food on the dark sea floor with hundreds of stiff whiskers.",
+  "cards": [
+    {
+      "icon": "🦷",
+      "title": "Long tusks",
+      "text": "Both mums and dads have them"
+    },
+    {
+      "icon": "🐚",
+      "title": "Clam feast",
+      "text": "It sucks clams right out of their shells"
+    },
+    {
+      "icon": "🛌",
+      "title": "Big groups",
+      "text": "Hundreds rest together on the ice"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Flop!",
+    "icon": "🦭",
+    "gait": "flop",
+    "meter": "Distance",
+    "cheer": "Flop, flop, made it! 🚩",
+    "done": "You helped the walrus flop to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Ice hooks",
+      "text": "It digs its long tusks into the ice to pull itself out of the water.",
+      "at": "tusks"
+    }
+  ],
+  "quiz": {
+    "question": "What does a walrus use its tusks for?",
+    "options": [
+      "Pulling itself onto the ice",
+      "Eating grass",
+      "Flying"
+    ],
+    "answer": 0,
+    "hint": "It has to climb out of the sea somehow."
+  },
+  "grownUps": "Ask “How would you climb onto slippery ice with no hands?” Then look at how the walrus does it.",
+  "next": [
+    "polar-bear",
+    "seal",
+    "narwhal"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Walrus",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/walrus"
+    },
+    {
+      "name": "National Geographic: Walrus",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/walrus"
+    }
+  ]
+}

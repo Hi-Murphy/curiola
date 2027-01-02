@@ -12,11 +12,17 @@ const thing = (slug, section = 'nature') => ({ level: 'thing', section, slug });
 
 describe('searchItems', () => {
   it('lists the open sections’ things in order, then every place', () => {
-    expect(items.filter((i) => i.kind === 'thing')).toHaveLength(10);
+    expect(items.filter((i) => i.kind === 'thing')).toHaveLength(57);   // 10 Nature things, then the 47 animals in habitat order
     expect(items[0]).toMatchObject({ kind: 'thing', id: 'volcano', section: 'nature', name: 'Volcano', note: 'Nature', href: '/curiola/things/volcano/' });
     expect(items.find((i) => i.id === 'nature')).toMatchObject({ kind: 'place', open: true, note: 'Place', href: '/curiola/nature/' });
     expect(items.find((i) => i.id === 'animals')).toMatchObject({ kind: 'place', open: true, note: 'Place', href: '/curiola/animals/' });
     expect(items.find((i) => i.id === 'city')).toMatchObject({ kind: 'place', open: false, note: 'Soon', href: null });
+  });
+
+  it('finds animals by name and by their search words', () => {
+    expect(items.find((i) => i.id === 'polar-bear')).toMatchObject({ kind: 'thing', section: 'animals', note: 'Animals', href: '/curiola/things/polar-bear/' });
+    expect(names(findMatches(items, 'giraffe'))[0]).toBe('Giraffe');
+    expect(names(findMatches(items, 'pouch'))).toContain('Seahorse');
   });
 });
 
@@ -30,14 +36,14 @@ describe('matchScore and findMatches', () => {
   });
 
   it('finds things by name or search word, best first, ignoring case and accents', () => {
-    expect(names(findMatches(items, 'rain'))).toEqual(['Rainbow', 'Cloud']);
-    expect(names(findMatches(items, 'WHALE'))).toEqual(['Ocean']);
+    expect(names(findMatches(items, 'rain'))).toEqual(['Rainbow', 'Cloud', 'Monkey', 'Toucan', 'Sloth', 'Jaguar']);   // then the rainforest animals
+    expect(names(findMatches(items, 'WHALE'))).toEqual(['Blue whale', 'Ocean', 'Narwhal']);
     expect(names(findMatches(items, 'ánim'))).toEqual(['Animals']);
     expect(findMatches(items, 'zzz')).toEqual([]);
   });
 
   it('lists every thing for an empty query', () => {
-    expect(findMatches(items, '  ')).toHaveLength(10);
+    expect(findMatches(items, '  ')).toHaveLength(57);
   });
 });
 

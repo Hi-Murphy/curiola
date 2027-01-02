@@ -1,0 +1,75 @@
+{
+  "slug": "jaguar",
+  "name": "Jaguar",
+  "emoji": "🐆",
+  "keywords": [
+    "big cat",
+    "rainforest",
+    "spots",
+    "night"
+  ],
+  "section": "animals",
+  "sayIt": "JAG·war",
+  "description": "Can jaguars swim? Help one swim across the river, look inside and meet the big cat of the rainforest. A 3D encyclopedia page for kids.",
+  "lead": "Jaguars are big cats of the rainforest. Unlike most cats, they love water, and they swim across rivers to hunt.",
+  "didYouKnow": "The spots on a jaguar have little dots inside them, like rosettes.",
+  "cards": [
+    {
+      "icon": "🏊",
+      "title": "Swimmer",
+      "text": "It loves the water"
+    },
+    {
+      "icon": "🌙",
+      "title": "Night prowler",
+      "text": "It often hunts at night"
+    },
+    {
+      "icon": "🌹",
+      "title": "Rose spots",
+      "text": "Its spots are shaped like roses"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Swim!",
+    "icon": "🐆",
+    "gait": "swim",
+    "meter": "Distance",
+    "cheer": "Splash! Made it! 🚩",
+    "done": "You helped the jaguar swim to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Powerful bite",
+      "text": "For its size, it has the strongest bite of all the big cats.",
+      "at": "head"
+    }
+  ],
+  "quiz": {
+    "question": "What do jaguars love that most cats don’t?",
+    "options": [
+      "Water",
+      "Snow",
+      "Bananas"
+    ],
+    "answer": 0,
+    "hint": "They cross rivers to hunt."
+  },
+  "grownUps": "Ask “How are a jaguar and a pet cat alike?” Then talk about what makes the jaguar different.",
+  "next": [
+    "monkey",
+    "sloth",
+    "lion"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Jaguar",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/jaguar"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Jaguar",
+      "url": "https://animals.sandiegozoo.org/animals/jaguar"
+    }
+  ]
+}

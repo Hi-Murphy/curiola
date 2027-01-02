@@ -1,0 +1,71 @@
+{
+  "slug": "mudskipper",
+  "name": "Mudskipper",
+  "emoji": "🐟",
+  "keywords": [
+    "fish",
+    "mud",
+    "mangrove",
+    "walking fish"
+  ],
+  "section": "animals",
+  "sayIt": "MUD·skip·ur",
+  "description": "Can a fish walk? Help a mudskipper skip across the mud, look inside and find out how. A 3D encyclopedia page for kids.",
+  "lead": "Mudskippers are fish that spend lots of time out of the water. They skip and crawl across muddy mangrove shores on their fins.",
+  "didYouKnow": "A mudskipper carries a gulp of water in its gill space, so it can breathe on land.",
+  "cards": [
+    {
+      "icon": "🐟",
+      "title": "Land fish",
+      "text": "It lives on the mud at low tide"
+    },
+    {
+      "icon": "👀",
+      "title": "Pop-up eyes",
+      "text": "Its eyes poke up like a frog’s"
+    },
+    {
+      "icon": "🤸",
+      "title": "Skipper",
+      "text": "It flips its tail to jump"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Skip!",
+    "icon": "🐟",
+    "gait": "skip",
+    "meter": "Distance",
+    "cheer": "Skip, skip, made it! 🚩",
+    "done": "You helped the mudskipper skip to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Walking fins",
+      "text": "It uses its strong front fins like little arms to skip across the mud.",
+      "at": "fins"
+    }
+  ],
+  "quiz": {
+    "question": "How does a mudskipper move on land?",
+    "options": [
+      "It flies",
+      "It skips on its fins",
+      "It rolls"
+    ],
+    "answer": 1,
+    "hint": "Its fins work like arms."
+  },
+  "grownUps": "Ask “How is a mudskipper like a frog, and how is it different?” It is still a fish, with gills.",
+  "next": [
+    "crocodile",
+    "kingfisher",
+    "frog"
+  ],
+  "sources": [
+    {
+      "name": "Wikipedia: Mudskipper",
+      "url": "https://en.wikipedia.org/wiki/Mudskipper"
+    }
+  ]
+}

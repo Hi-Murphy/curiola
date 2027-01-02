@@ -1,0 +1,75 @@
+{
+  "slug": "zebra",
+  "name": "Zebra",
+  "emoji": "🦓",
+  "keywords": [
+    "savanna",
+    "stripes",
+    "herd",
+    "horse"
+  ],
+  "section": "animals",
+  "sayIt": "ZEB·ruh",
+  "description": "How fast can a zebra run? Help one run across the savanna, look inside and find out about its stripes. A 3D encyclopedia page for kids.",
+  "lead": "Zebras are striped cousins of horses. They live in herds on the savanna and graze on grass all day.",
+  "didYouKnow": "Every zebra has its own stripe pattern, like a fingerprint.",
+  "cards": [
+    {
+      "icon": "🦓",
+      "title": "Own stripes",
+      "text": "No two zebras are the same"
+    },
+    {
+      "icon": "🌾",
+      "title": "Grass eater",
+      "text": "It grazes most of the day"
+    },
+    {
+      "icon": "🐴",
+      "title": "Horse cousin",
+      "text": "A wild relative of horses"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Run!",
+    "icon": "🦓",
+    "gait": "run",
+    "meter": "Distance",
+    "cheer": "Gallop! Made it! 🚩",
+    "done": "You helped the zebra run to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Under the stripes",
+      "text": "Under its fur, a zebra’s skin is dark all over.",
+      "at": "back"
+    }
+  ],
+  "quiz": {
+    "question": "What is special about every zebra’s stripes?",
+    "options": [
+      "They glow at night",
+      "Each pattern is different",
+      "They wash off"
+    ],
+    "answer": 1,
+    "hint": "Like your fingerprints."
+  },
+  "grownUps": "Ask “How might stripes help a whole herd?” Scientists think they may confuse biting flies and hunters.",
+  "next": [
+    "lion",
+    "giraffe",
+    "meerkat"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Zebra",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/zebra"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Zebra",
+      "url": "https://animals.sandiegozoo.org/animals/zebra"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "slug": "kingfisher",
+  "name": "Kingfisher",
+  "emoji": "🐦",
+  "keywords": [
+    "bird",
+    "fish",
+    "dive",
+    "river"
+  ],
+  "section": "animals",
+  "sayIt": "KING·fish·ur",
+  "description": "What do kingfishers eat? Feed one, look inside and find out how it dives for fish. A 3D encyclopedia page for kids.",
+  "lead": "Kingfishers are bright little birds that live by rivers and mangroves. They watch the water from a branch, then dive in to catch fish.",
+  "didYouKnow": "A kingfisher bashes its fish on a branch before swallowing it head-first.",
+  "cards": [
+    {
+      "icon": "🎯",
+      "title": "Diver",
+      "text": "It plunges head-first into water"
+    },
+    {
+      "icon": "💙",
+      "title": "Bright colours",
+      "text": "Flashing blue and orange"
+    },
+    {
+      "icon": "🕳️",
+      "title": "Tunnel nest",
+      "text": "It digs a nest in a muddy bank"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🐟",
+        "label": "Fish",
+        "right": true
+      },
+      {
+        "icon": "🌰",
+        "label": "Nuts"
+      },
+      {
+        "icon": "🌾",
+        "label": "Hay"
+      }
+    ],
+    "hint": "Kingfishers dive into the water for little fish.",
+    "cheer": "Splash! Got it! 🐦",
+    "done": "You fed the kingfisher!"
+  },
+  "inside": [
+    {
+      "title": "Dagger beak",
+      "text": "Its long, pointed beak slices into the water with hardly a splash.",
+      "at": "beak"
+    }
+  ],
+  "quiz": {
+    "question": "How does a kingfisher catch its food?",
+    "options": [
+      "It dives into the water",
+      "It digs in the ground",
+      "It chases it on foot"
+    ],
+    "answer": 0,
+    "hint": "It goes head-first."
+  },
+  "grownUps": "Ask “Why might a pointed beak be good for diving?” Fast trains have pointed noses for the same reason.",
+  "next": [
+    "crocodile",
+    "mudskipper",
+    "toucan"
+  ],
+  "sources": [
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Kingfisher",
+      "url": "https://animals.sandiegozoo.org/animals/kingfisher"
+    },
+    {
+      "name": "Audubon: Belted kingfisher",
+      "url": "https://www.audubon.org/field-guide/bird/belted-kingfisher"
+    }
+  ]
+}

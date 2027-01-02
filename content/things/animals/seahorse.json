@@ -1,0 +1,87 @@
+{
+  "slug": "seahorse",
+  "name": "Seahorse",
+  "emoji": "🐴",
+  "keywords": [
+    "fish",
+    "reef",
+    "pouch",
+    "curly tail"
+  ],
+  "section": "animals",
+  "sayIt": "SEE·horss",
+  "description": "How do baby seahorses grow? Watch them grow, look inside and find out why seahorse dads are special. A 3D encyclopedia page for kids.",
+  "lead": "Seahorses are little fish with a head like a horse. They swim upright and hold on to sea grass with their curly tails.",
+  "didYouKnow": "Seahorse dads carry the eggs in a pouch on their belly until the babies are born.",
+  "cards": [
+    {
+      "icon": "🐴",
+      "title": "Horse head",
+      "text": "A fish with a horse-shaped head"
+    },
+    {
+      "icon": "👨",
+      "title": "Dad’s pouch",
+      "text": "Dads carry the babies"
+    },
+    {
+      "icon": "🐢",
+      "title": "Slow swimmer",
+      "text": "It flutters a tiny back fin"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Eggs in dad’s pouch",
+        "icon": "🥚"
+      },
+      {
+        "label": "Babies",
+        "icon": "🐣"
+      },
+      {
+        "label": "Seahorse",
+        "icon": "🐴"
+      }
+    ],
+    "cheer": "All grown up! 🐴",
+    "done": "You helped the seahorse grow up!"
+  },
+  "inside": [
+    {
+      "title": "Curly tail",
+      "text": "It wraps its curly tail around sea grass to hold on in the current.",
+      "at": "tail"
+    }
+  ],
+  "quiz": {
+    "question": "Who carries baby seahorses before they are born?",
+    "options": [
+      "The mum",
+      "The dad",
+      "A crab"
+    ],
+    "answer": 1,
+    "hint": "He has a pouch on his belly."
+  },
+  "grownUps": "Ask “Which other animal dads do a lot of baby care?” (Emperor penguins and emus too!)",
+  "next": [
+    "clownfish",
+    "sea-turtle",
+    "emperor-penguin"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Seahorse",
+      "url": "https://kids.nationalgeographic.com/animals/fish/facts/seahorse"
+    },
+    {
+      "name": "National Geographic: Seahorses",
+      "url": "https://www.nationalgeographic.com/animals/fish/facts/seahorses"
+    }
+  ]
+}

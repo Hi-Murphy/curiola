@@ -1,0 +1,75 @@
+{
+  "slug": "kangaroo",
+  "name": "Kangaroo",
+  "emoji": "🦘",
+  "keywords": [
+    "hop",
+    "outback",
+    "pouch",
+    "joey"
+  ],
+  "section": "animals",
+  "sayIt": "kang·guh·ROO",
+  "description": "How far can a kangaroo hop? Help one hop, look inside and meet the bouncy animal of Australia. A 3D encyclopedia page for kids.",
+  "lead": "Kangaroos live in Australia. They hop on their big back feet, and a baby kangaroo, called a joey, grows up in its mum’s pouch.",
+  "didYouKnow": "A red kangaroo can cover about eight metres in one hop.",
+  "cards": [
+    {
+      "icon": "🦘",
+      "title": "Super hopper",
+      "text": "It can hop very fast"
+    },
+    {
+      "icon": "👶",
+      "title": "Joey",
+      "text": "The baby lives in a pouch"
+    },
+    {
+      "icon": "🌾",
+      "title": "Grass eater",
+      "text": "It grazes in the cool of evening"
+    }
+  ],
+  "toy": {
+    "kind": "move",
+    "label": "Hop!",
+    "icon": "🦘",
+    "gait": "hop",
+    "meter": "Distance",
+    "cheer": "Boing! Made it! 🚩",
+    "done": "You helped the kangaroo hop to the flag!"
+  },
+  "inside": [
+    {
+      "title": "Strong tail",
+      "text": "Its thick tail helps it balance, and it can lean on it like a stool.",
+      "at": "tail"
+    }
+  ],
+  "quiz": {
+    "question": "What is a baby kangaroo called?",
+    "options": [
+      "A cub",
+      "A joey",
+      "A kid"
+    ],
+    "answer": 1,
+    "hint": "It rhymes with “Zoey”."
+  },
+  "grownUps": "Ask “How far can you jump?” Measure it, then compare with a kangaroo’s eight-metre hop.",
+  "next": [
+    "koala",
+    "emu",
+    "camel"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Kangaroo",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/kangaroo"
+    },
+    {
+      "name": "Australian Museum: Red kangaroo",
+      "url": "https://australian.museum/learn/animals/mammals/red-kangaroo/"
+    }
+  ]
+}

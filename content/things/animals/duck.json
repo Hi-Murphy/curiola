@@ -1,0 +1,87 @@
+{
+  "slug": "duck",
+  "name": "Duck",
+  "emoji": "🦆",
+  "keywords": [
+    "bird",
+    "pond",
+    "quack",
+    "duckling"
+  ],
+  "section": "animals",
+  "sayIt": "DUK",
+  "description": "How does a duckling grow into a duck? Watch it grow, look inside and find out why water rolls off its back. A 3D encyclopedia page for kids.",
+  "lead": "Ducks live on ponds, lakes and rivers. They paddle with their feet and tip upside down to reach plants under the water.",
+  "didYouKnow": "Ducklings can swim on the very first day after they hatch.",
+  "cards": [
+    {
+      "icon": "💧",
+      "title": "Waterproof",
+      "text": "Oily feathers keep it dry"
+    },
+    {
+      "icon": "🐣",
+      "title": "Follow mum",
+      "text": "Ducklings swim in a line behind her"
+    },
+    {
+      "icon": "🙃",
+      "title": "Bottoms up",
+      "text": "It tips over to feed under water"
+    }
+  ],
+  "toy": {
+    "kind": "grow",
+    "label": "Grow!",
+    "icon": "🐣",
+    "stages": [
+      {
+        "label": "Egg",
+        "icon": "🥚"
+      },
+      {
+        "label": "Duckling",
+        "icon": "🐥"
+      },
+      {
+        "label": "Duck",
+        "icon": "🦆"
+      }
+    ],
+    "cheer": "All grown up! Quack! 🦆",
+    "done": "You helped the duck grow up!"
+  },
+  "inside": [
+    {
+      "title": "Webbed feet",
+      "text": "Skin between its toes makes its feet into paddles.",
+      "at": "feet"
+    }
+  ],
+  "quiz": {
+    "question": "Why does water roll off a duck’s back?",
+    "options": [
+      "Its feathers are oily",
+      "It is made of plastic",
+      "It dries very fast"
+    ],
+    "answer": 0,
+    "hint": "Oil and water don’t mix."
+  },
+  "grownUps": "Ask “What would happen if you spread your fingers in the bath, then closed them?” That’s how webbed feet help.",
+  "next": [
+    "frog",
+    "turtle",
+    "dragonfly"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Mallard duck",
+      "url": "https://kids.nationalgeographic.com/animals/birds/facts/mallard-duck"
+    },
+    {
+      "name": "Audubon: Mallard",
+      "url": "https://www.audubon.org/field-guide/bird/mallard"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "slug": "giraffe",
+  "name": "Giraffe",
+  "emoji": "🦒",
+  "keywords": [
+    "savanna",
+    "tall",
+    "long neck",
+    "spots"
+  ],
+  "section": "animals",
+  "sayIt": "juh·RAF",
+  "description": "What do giraffes eat? Feed one, look inside its long neck and meet the tallest animal in the world. A 3D encyclopedia page for kids.",
+  "lead": "Giraffes are the tallest animals in the world. Their long necks reach the leaves at the tops of trees that other animals can’t.",
+  "didYouKnow": "A newborn giraffe is already taller than most grown-up people.",
+  "cards": [
+    {
+      "icon": "📏",
+      "title": "Super tall",
+      "text": "Taller than a double-decker bus"
+    },
+    {
+      "icon": "👅",
+      "title": "Long tongue",
+      "text": "As long as your arm"
+    },
+    {
+      "icon": "🦒",
+      "title": "Own pattern",
+      "text": "No two giraffes have the same spots"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🌿",
+        "label": "Tree leaves",
+        "right": true
+      },
+      {
+        "icon": "🍖",
+        "label": "Meat"
+      },
+      {
+        "icon": "🐟",
+        "label": "Fish"
+      }
+    ],
+    "hint": "Giraffes reach up high for leaves.",
+    "cheer": "Munch! Delicious! 🦒",
+    "done": "You fed the giraffe!"
+  },
+  "inside": [
+    {
+      "title": "Neck bones",
+      "text": "Its long neck has just 7 bones, the same as yours! Each one is very long.",
+      "at": "neck"
+    }
+  ],
+  "quiz": {
+    "question": "How many bones are in a giraffe’s neck?",
+    "options": [
+      "7",
+      "70",
+      "700"
+    ],
+    "answer": 0,
+    "hint": "The same number as in your neck."
+  },
+  "grownUps": "Ask “What can a giraffe reach that you can’t?” Then measure how tall a giraffe is against your house.",
+  "next": [
+    "lion",
+    "elephant",
+    "zebra"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic Kids: Giraffe",
+      "url": "https://kids.nationalgeographic.com/animals/mammals/facts/giraffe"
+    },
+    {
+      "name": "San Diego Zoo Wildlife Alliance: Giraffe",
+      "url": "https://animals.sandiegozoo.org/animals/giraffe"
+    }
+  ]
+}

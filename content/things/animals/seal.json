@@ -1,0 +1,90 @@
+{
+  "slug": "seal",
+  "name": "Seal",
+  "emoji": "🦭",
+  "keywords": [
+    "antarctica",
+    "ice",
+    "swim",
+    "whiskers"
+  ],
+  "section": "animals",
+  "sayIt": "SEEL",
+  "description": "What do seals eat? Feed one, look inside and meet the speedy swimmer of the icy sea. A 3D encyclopedia page for kids.",
+  "lead": "Seals live in the icy seas around Antarctica. They look clumsy on land, but under water they are fast, graceful swimmers.",
+  "didYouKnow": "Weddell seals can stay under water for more than an hour, and keep breathing holes open in the ice with their teeth.",
+  "cards": [
+    {
+      "icon": "🏊",
+      "title": "Speedy swimmer",
+      "text": "Graceful under water"
+    },
+    {
+      "icon": "🧊",
+      "title": "Ice breather",
+      "text": "It comes up at holes in the ice"
+    },
+    {
+      "icon": "🧥",
+      "title": "Blubber",
+      "text": "A thick fat layer keeps it warm"
+    }
+  ],
+  "toy": {
+    "kind": "feed",
+    "label": "Feed it",
+    "icon": "🍽️",
+    "meter": "Tummy",
+    "choices": [
+      {
+        "icon": "🐟",
+        "label": "Fish",
+        "right": true
+      },
+      {
+        "icon": "🌿",
+        "label": "Grass"
+      },
+      {
+        "icon": "🍌",
+        "label": "Bananas"
+      }
+    ],
+    "hint": "Seals catch fish under the ice.",
+    "cheer": "Fishy! Yum! 🦭",
+    "done": "You fed the seal!"
+  },
+  "inside": [
+    {
+      "title": "Feeling whiskers",
+      "text": "Its whiskers feel the water move, so it can find fish even in the dark.",
+      "at": "nose"
+    }
+  ],
+  "quiz": {
+    "question": "What keeps a seal warm in icy water?",
+    "options": [
+      "A woolly jumper",
+      "A thick layer of fat",
+      "Hot water"
+    ],
+    "answer": 1,
+    "hint": "It is called blubber."
+  },
+  "grownUps": "Ask “How do you keep warm when it’s cold outside?” A seal’s blubber works like a thick coat.",
+  "next": [
+    "emperor-penguin",
+    "snow-petrel",
+    "walrus"
+  ],
+  "sources": [
+    {
+      "name": "National Geographic: Weddell seal",
+      "url": "https://www.nationalgeographic.com/animals/mammals/facts/weddell-seal"
+    },
+    {
+      "name": "Australian Antarctic Program: Weddell seal",
+      "url": "https://www.antarctica.gov.au/about-antarctica/animals/seals/weddell-seals/"
+    }
+  ]
+}

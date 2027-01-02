@@ -198,6 +198,13 @@ export function loadContent(root) {
   for (const slug of anyIsland ? Object.keys(animals) : []) {
     if (!homeOf.has(slug)) errors.push(`animals/${slug}.json: no habitat lists this animal`);
   }
+  // Every animal of an open Animals island has its page.
+  for (const s of Object.values(sections)) {
+    if (s.status !== 'open' || s.island?.kind !== 'habitats') continue;
+    for (const slug of thingsOf(s)) {
+      if (animals[slug] && !things[slug]) errors.push(`animals/${slug}.json: no page (things/animals/${slug}.json)`);
+    }
+  }
   const groups = anyIsland ? readGroups(root, errors) : {};
 
   if (errors.length) throw new Error(`Content is invalid:\n- ${errors.join('\n- ')}`);

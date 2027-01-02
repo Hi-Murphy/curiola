@@ -5,27 +5,21 @@ import { buildPageFiles, entryAssets } from '../../src/pages/emit.js';
 
 describe('buildPageFiles', () => {
   it('builds one HTML file per route plus 404.html', () => {
-    const files = buildPageFiles(loadContent(resolve('content')), { base: '/curiola/', scripts: [], styles: [] });
+    const content = loadContent(resolve('content'));
+    const files = buildPageFiles(content, { base: '/curiola/', scripts: [], styles: [] });
     expect(files.map((f) => f.fileName)).toEqual([
       'index.html',
       'nature/index.html',
       'animals/index.html',
       ...['arctic', 'taiga', 'mountains', 'woodland', 'bamboo', 'pond', 'rainforest', 'savanna', 'mangrove', 'desert', 'outback', 'antarctica', 'polarsea', 'reef']
         .map((id) => `animals/${id}/index.html`),
-      'things/cloud/index.html',
-      'things/crystal/index.html',
-      'things/mountain/index.html',
-      'things/mushroom/index.html',
-      'things/ocean/index.html',
-      'things/rainbow/index.html',
-      'things/river/index.html',
-      'things/rock/index.html',
-      'things/tree/index.html',
-      'things/volcano/index.html',
+      ...Object.keys(content.things).map((slug) => `things/${slug}/index.html`),   // 10 Nature things and 47 animals
       'list/index.html',
       '404.html',
     ]);
     expect(files.find((f) => f.fileName === 'things/volcano/index.html').source).toContain('<h1>Volcano</h1>');
+    expect(files.find((f) => f.fileName === 'things/lion/index.html').source).toContain('<h1>Lion</h1>');
+    expect(files.filter((f) => f.fileName.startsWith('things/'))).toHaveLength(57);
   });
 });
 

@@ -29,7 +29,7 @@ describe('loadContent', () => {
     const content = loadContent(REAL);
     expect(Object.keys(content.sections)).toEqual(['animals', 'city', 'home', 'moon', 'nature', 'station']);
     expect(content.things.volcano.name).toBe('Volcano');
-    expect(Object.keys(content.things)).toHaveLength(10);
+    expect(Object.keys(content.things)).toHaveLength(57);   // 10 Nature things, 47 animals
     expect(content.sections.nature.things).toHaveLength(10);
   });
 
@@ -366,12 +366,30 @@ describe('animal pages', () => {
     if (groups) writeFileSync(join(dir, 'animal-groups.json'), readFileSync(join(REAL, 'animal-groups.json')));
   }
 
+  it('loads the real animal pages: every animal has one, with a toy kind and its own Look inside step', () => {
+    const { things, animals, groups } = loadContent(REAL);
+    for (const slug of Object.keys(animals)) {
+      const t = things[slug];
+      expect(t?.section, slug).toBe('animals');
+      expect(t.inside, slug).toHaveLength(1);
+      expect(['feed', 'move', 'hide', 'grow'], slug).toContain(t.toy.kind);
+    }
+    const kinds = Object.keys(animals).map((slug) => things[slug].toy.kind);
+    expect(['feed', 'move', 'hide', 'grow'].map((k) => kinds.filter((x) => x === k).length)).toEqual([12, 15, 11, 9]);
+    expect(Object.keys(groups)).toEqual(['mammal', 'bird', 'fish', 'reptile', 'amphibian', 'insect']);
+  });
+
   it('loads an animal page without an island', () => {
     writeDuck(page());
     expect(loadContent(dir).things.duck.toy.kind).toBe('feed');
   });
 
-  it('needs the animal groups', () => {
+  it('needs a page for every animal, and the animal groups', () => {
+    writeDuck(null);
+    expect(() => loadContent(dir)).toThrow('animals/duck.json: no page (things/animals/duck.json)');
+    rmSync(dir, { recursive: true });
+    mkdirSync(join(dir, 'sections'), { recursive: true });
+    mkdirSync(join(dir, 'things'));
     writeDuck(page(), { groups: false });
     expect(() => loadContent(dir)).toThrow('animal-groups.json: missing');
   });
