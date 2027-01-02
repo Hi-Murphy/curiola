@@ -70,6 +70,40 @@ describe('buildPlinth', () => {
   });
 });
 
+describe('buildPlinth for an animal', () => {
+  it('takes its habitat’s ground colour and three of its props instead of the trees', () => {
+    const plinth = buildPlinth({ ground: '#dcc66c', props: 'acacia' });
+    const grass = plinth.getObjectByName('Grass');
+    const savanna = new THREE.Color('#dcc66c');
+    expect(grass.material[0].color.r).toBeGreaterThan(grass.material[0].color.b);   // sandy yellow, not Nature's green
+    expect(grass.material[0].color.getHexString()).not.toBe(savanna.getHexString()); // softened, like every colour
+    const props = plinth.getObjectByName('Props');
+    expect(props).toBeTruthy();
+    const box = new THREE.Box3().setFromObject(props);
+    expect(box.max.y).toBeGreaterThan(0.6);                                          // tall acacias
+    expect(Math.max(-box.min.x, box.max.x, -box.min.z, box.max.z)).toBeLessThan(2.9); // on the plinth
+  });
+
+  it('keeps props round the back, clear of the animal in the middle and of Ola in front on the right', () => {
+    const props = buildPlinth({ ground: '#82c06c', props: 'reeds' }).getObjectByName('Props');
+    props.updateMatrixWorld(true);
+    const pos = props.children[0].geometry.getAttribute('position');
+    const p = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 7) {
+      p.fromBufferAttribute(pos, i);
+      expect(Math.hypot(p.x, p.z)).toBeGreaterThan(1.7);
+      expect(p.distanceTo(new THREE.Vector3(2.0, p.y, 0.4))).toBeGreaterThan(1);
+    }
+  });
+
+  it('puts a sea habitat’s props in the water round the sand bank', () => {
+    const plinth = buildPlinth({ land: false, bank: new THREE.Vector3(2, 0, 0.5), props: 'coral' });
+    const box = new THREE.Box3().setFromObject(plinth.getObjectByName('Props'));
+    expect(box.min.y).toBeLessThan(SEA_Y);
+    expect(plinth.getObjectByName('Grass')).toBeUndefined();
+  });
+});
+
 /** The scaled resting size of a thing on its stage: radius from the middle, height above the ground. */
 function stageSize(view, slug) {
   const model = view.scene.getObjectByName(`Thing:${slug}`);
