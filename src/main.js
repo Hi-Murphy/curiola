@@ -217,7 +217,7 @@ async function boot() {
     if (on) guide.set(fieldGuide(section, ANIMALS, progress.get()));
   }
 
-  /** An animal was met on the island (tapped, or found): the Field guide and the quest count it. */
+  /** A hidden animal was found on the island (its 👀 tapped): the Field guide and the quest count it. */
   function meetAnimal(slug, text) {
     const view = director?.view;
     const route = routeOf(document.body);

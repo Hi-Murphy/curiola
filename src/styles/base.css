@@ -102,7 +102,6 @@ h1 { font-size: clamp(36px, 5vw, 52px); line-height: 1.05; letter-spacing: -1px;
 .fallback-pic { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 1; margin: 0 auto; border-radius: var(--radius-lg); background: linear-gradient(var(--sky-top), var(--sky-bottom)); }
 .list-section h2 { font-size: 24px; margin: 20px 0 8px; }
 .list-habitat { font-size: 17px; margin: 14px 0 6px; }
-.list-habitat a { color: inherit; }
 
 /* ---------- Earth home, overlay, passport (Part 2) ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

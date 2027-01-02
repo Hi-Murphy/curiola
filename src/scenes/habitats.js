@@ -392,7 +392,7 @@ export function createScene({
       if (done) metSet.add(slugToFind);
       return done;
     },
-    /** An animal was met (tapped): its tag gets the found look. */
+    /** An animal was met (a hidden one found): its tag gets the found look. */
     meet(slugMet) {
       metSet.add(slugMet);
     },

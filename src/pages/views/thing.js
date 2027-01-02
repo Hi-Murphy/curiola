@@ -15,7 +15,7 @@ function animalPage(t, s, content, base) {
   return {
     habitat,
     habitatHref: `${base}${s.id}/${habitat.id}/`,
-    line: `<p class="animal-facts">🏠 Lives in: ${esc(habitat.name)} · 🍽️ Eats: ${esc(EATS[animal.eats])} · ${esc(group.emoji)} Group: ${esc(group.name)}</p>`,
+    line: `<p class="animal-facts"><span aria-hidden="true">🏠</span> Lives in: ${esc(habitat.name)} · <span aria-hidden="true">🍽️</span> Eats: ${esc(EATS[animal.eats])} · <span aria-hidden="true">${esc(group.emoji)}</span> Group: ${esc(group.name)}</p>`,
     steps: [...group.steps.map((step) => ({ ...step, mark: ` data-part="${esc(step.part)}"` })), { ...own, mark: ` data-at="${esc(own.at)}"` }],
   };
 }

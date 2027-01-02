@@ -232,6 +232,8 @@ describe('animal pages', () => {
     expect(animal('lion').querySelector('.animal-facts').textContent).toBe('🏠 Lives in: Savanna · 🍽️ Eats: meat · 🐾 Group: mammal');
     expect(animal('red-fox').querySelector('.animal-facts').textContent).toBe('🏠 Lives in: Woodland · 🍽️ Eats: plants and meat · 🐾 Group: mammal');
     expect(animal('duck').querySelector('.animal-facts').textContent).toContain('🪶 Group: bird');
+    const icons = [...animal('lion').querySelectorAll('.animal-facts [aria-hidden="true"]')].map((e) => e.textContent);
+    expect(icons).toEqual(['🏠', '🍽️', '🐾']);                          // screen readers hear the words, not the pictures
   });
 
   it('look inside with two steps from its group, then its own, each marked for the stage', () => {

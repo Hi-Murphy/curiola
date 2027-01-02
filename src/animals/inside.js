@@ -111,7 +111,7 @@ export function createInside(animal, { spot = null } = {}) {
   shape.traverse((o) => {
     if (!o.isMesh) return;
     o.material = glass(o.material.color, { shell: insect });
-    o.renderOrder = 1;                              // glass draws after the parts inside it
+    o.renderOrder = 1;                              // after other see-through things (such as the sea plinth's water)
   });
   group.add(shape);
 

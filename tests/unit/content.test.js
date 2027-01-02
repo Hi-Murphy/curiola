@@ -438,5 +438,15 @@ describe('animal pages', () => {
   it('rejects an unknown Look inside spot or hide ground', () => {
     writeDuck(page({ inside: [{ title: 'Feet', text: 'Paddles.', at: 'wheels' }] }));
     expect(() => loadContent(dir)).toThrow(/\/inside\/0\/at must be equal to one of the allowed values/);
+    rmSync(join(dir, 'animals'), { recursive: true });
+    const places = [{ icon: '🌋', label: 'Lava', ground: 'lava', right: true }, { icon: '🌿', label: 'Grass', ground: 'grass' }, { icon: '🏜️', label: 'Sand', ground: 'sand' }];
+    writeDuck(page({ toy: { kind: 'hide', label: 'Hide it', icon: '🫥', choices: places, cheer: 'Where is it?', done: 'You hid the duck!' } }));
+    expect(() => loadContent(dir)).toThrow(/\/toy\/choices\/0\/ground must be equal to one of the allowed values/);
+  });
+
+  it('says a habitats island lists its animals in habitats, not "things"', () => {
+    writeDuck(page());
+    write({ sections: [nature(), { ...zoo(), things: ['duck'] }] });
+    expect(() => loadContent(dir)).toThrow('sections/zoo.json: a habitats island lists its animals in habitats, not "things"');
   });
 });

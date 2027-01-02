@@ -126,6 +126,7 @@ export function loadContent(root) {
     if (s.status === 'open' && s.things.length === 0 && habitats.length === 0) errors.push(`${file}: open section "${s.id}" has no things`);
     if (s.status === 'open' && !s.island) errors.push(`${file}: open section "${s.id}" needs an island`);
     if (habitats.length) {
+      if (s.things.length) errors.push(`${file}: a habitats island lists its animals in habitats, not "things"`);
       const ids = habitats.map((h) => h.id);
       const again = ids.find((id, i) => ids.indexOf(id) !== i);
       if (again) errors.push(`${file}: habitat "${again}" is listed twice`);
