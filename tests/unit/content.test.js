@@ -276,10 +276,20 @@ describe('habitats islands', () => {
   });
   const pond = (animals = ['duck']) => ({ id: 'pond', name: 'Pond', emoji: '🪷', at: [0, 0], about: 'Still water.', ground: '#82c06c', relief: 'bowl', animals });
   const duck = (slug = 'duck') => ({ slug, name: 'Duck', emoji: '🦆', group: 'bird', eats: 'plants', line: 'Quack.', body: { plan: 'bird', color: '#c9a878', size: 0.8 } });
-  function writeZoo(section, animals = [duck()]) {
+  // An animal's page: a thing of the zoo section, with a toy kind and one Look inside step.
+  const duckPage = (slug = 'duck', extra = {}) => ({
+    ...volcano(), slug, name: 'Duck', emoji: '🦆', section: 'zoo', island: undefined, next: [],
+    toy: { kind: 'feed', label: 'Feed it', icon: '🍽️', choices: [{ icon: '🌿', label: 'Weed', right: true }, { icon: '🍖', label: 'Meat' }, { icon: '🐟', label: 'Fish' }], cheer: 'Yum!', done: 'You fed the duck!' },
+    inside: [{ title: 'Webbed feet', text: 'Paddles.', at: 'feet' }],
+    ...extra,
+  });
+  function writeZoo(section, animals = [duck()], pages = animals.map((a) => duckPage(a.slug))) {
     write({ sections: [nature(), section] });
+    mkdirSync(join(dir, 'things', 'animals'), { recursive: true });
+    for (const p of pages) writeJson(`things/animals/${p.slug}.json`, p);
     mkdirSync(join(dir, 'animals'));
     for (const a of animals) writeJson(`animals/${a.slug}.json`, a);
+    writeFileSync(join(dir, 'animal-groups.json'), readFileSync(join(REAL, 'animal-groups.json')));
   }
 
   it('loads a habitats island and its animals', () => {
@@ -332,5 +342,83 @@ describe('habitats islands', () => {
   it('lets quests count habitats and animals', () => {
     writeZoo(zoo([pond()], { quests: [{ id: 'visit', text: 'Visit the pond and meet the duck.', things: ['pond', 'duck'] }] }));
     expect(() => loadContent(dir)).not.toThrow();
+  });
+});
+
+describe('animal pages', () => {
+  const zoo = (animals = ['duck']) => ({
+    ...nature(), id: 'zoo', order: 9, things: [], quests: [], feathers: [],
+    island: { kind: 'habitats', home: { habitat: 'pond' }, habitats: [{ id: 'pond', name: 'Pond', emoji: '🪷', at: [0, 0], about: 'Still water.', ground: '#82c06c', relief: 'bowl', animals }] },
+  });
+  const duck = { slug: 'duck', name: 'Duck', emoji: '🦆', group: 'bird', eats: 'plants', line: 'Quack.', body: { plan: 'bird', color: '#c9a878', size: 0.8 } };
+  const page = (extra = {}) => ({
+    ...volcano(), slug: 'duck', name: 'Duck', emoji: '🦆', section: 'zoo', island: undefined, next: [],
+    toy: { kind: 'feed', label: 'Feed it', icon: '🍽️', choices: [{ icon: '🌿', label: 'Weed', right: true }, { icon: '🍖', label: 'Meat' }, { icon: '🐟', label: 'Fish' }], cheer: 'Yum!', done: 'You fed the duck!' },
+    inside: [{ title: 'Webbed feet', text: 'Paddles.', at: 'feet' }],
+    ...extra,
+  });
+  function writeDuck(duckPage, { groups = true, folder = 'things/animals' } = {}) {
+    write({ sections: [nature(), zoo()] });
+    mkdirSync(join(dir, 'things', 'animals'), { recursive: true });
+    if (duckPage) writeJson(`${folder}/duck.json`, duckPage);
+    mkdirSync(join(dir, 'animals'));
+    writeJson('animals/duck.json', duck);
+    if (groups) writeFileSync(join(dir, 'animal-groups.json'), readFileSync(join(REAL, 'animal-groups.json')));
+  }
+
+  it('loads an animal page without an island', () => {
+    writeDuck(page());
+    expect(loadContent(dir).things.duck.toy.kind).toBe('feed');
+  });
+
+  it('needs the animal groups', () => {
+    writeDuck(page(), { groups: false });
+    expect(() => loadContent(dir)).toThrow('animal-groups.json: missing');
+  });
+
+  it('keeps animals and Nature things apart: island, toy kind and Look inside steps', () => {
+    writeDuck(page({ island: { x: 0, z: 0 } }));
+    expect(() => loadContent(dir)).toThrow('things/animals/duck.json: an animal has no "island"');
+    rmSync(join(dir, 'animals'), { recursive: true });
+    writeDuck(page({ inside: [{ title: 'Feet', text: 'Paddles.' }] }));
+    expect(() => loadContent(dir)).toThrow('an animal\'s Look inside has 1 step, with "at"');
+    rmSync(join(dir, 'animals'), { recursive: true });
+    write({ things: [{ ...volcano(), toy: { ...volcano().toy, kind: 'feed' } }] });
+    expect(() => loadContent(dir)).toThrow('things/volcano.json: toy "kind" is only for animals');
+    write({ things: [{ ...volcano(), inside: volcano().inside.slice(0, 1) }] });
+    expect(() => loadContent(dir)).toThrow('things/volcano.json: Look inside needs 3 steps');
+  });
+
+  it('needs one right choice for feed and hide, a ground for every hide choice, a gait and stages', () => {
+    const choices = (rights) => [0, 1, 2].map((i) => ({ icon: '🌿', label: `C${i}`, ...(i < rights ? { right: true } : {}) }));
+    const cases = [
+      [{ kind: 'feed', choices: choices(0) }, 'a feed toy needs exactly one right choice'],
+      [{ kind: 'feed', choices: choices(2) }, 'a feed toy needs exactly one right choice'],
+      [{ kind: 'hide', choices: choices(1) }, 'every choice of a hide toy needs a "ground"'],
+      [{ kind: 'move' }, 'a move toy needs a "gait"'],
+      [{ kind: 'grow' }, 'a grow toy needs "stages"'],
+      [{ kind: undefined }, 'an animal\'s toy needs a "kind"'],
+    ];
+    for (const [toy, message] of cases) {
+      rmSync(join(dir, 'animals'), { recursive: true, force: true });
+      writeDuck(page({ toy: { label: 'Play', icon: '🎲', cheer: 'Yay!', done: 'You did it!', ...toy } }));
+      expect(() => loadContent(dir), message).toThrow(message);
+    }
+  });
+
+  it('keeps animal pages in things/animals/, and Nature things out of it', () => {
+    writeDuck(page(), { folder: 'things' });
+    expect(() => loadContent(dir)).toThrow('things/duck.json: animal pages go in things/animals/');
+    rmSync(join(dir, 'animals'), { recursive: true });
+    rmSync(join(dir, 'things', 'duck.json'));
+    writeDuck(page());
+    writeJson('things/animals/volcano.json', volcano());
+    rmSync(join(dir, 'things', 'volcano.json'));
+    expect(() => loadContent(dir)).toThrow('things/animals/volcano.json: only animal pages go in things/animals/');
+  });
+
+  it('rejects an unknown Look inside spot or hide ground', () => {
+    writeDuck(page({ inside: [{ title: 'Feet', text: 'Paddles.', at: 'wheels' }] }));
+    expect(() => loadContent(dir)).toThrow(/\/inside\/0\/at must be equal to one of the allowed values/);
   });
 });

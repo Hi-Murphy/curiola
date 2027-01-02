@@ -3,11 +3,15 @@
   "additionalProperties": false,
   "required": [
     "slug", "name", "emoji", "keywords", "section", "sayIt", "description", "lead", "didYouKnow",
-    "cards", "toy", "inside", "quiz", "grownUps", "next", "island", "sources"
+    "cards", "toy", "inside", "quiz", "grownUps", "next", "sources"
   ],
   "definitions": {
     "slug": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-    "text": { "type": "string", "minLength": 1 }
+    "text": { "type": "string", "minLength": 1 },
+    "spot": {
+      "enum": ["head", "eyes", "ears", "nose", "beak", "neck", "back", "belly", "legs", "feet", "tail", "wings", "fins",
+        "shell", "hump", "trunk", "tusks", "antlers", "mane", "spikes"]
+    }
   },
   "properties": {
     "slug": { "$ref": "#/definitions/slug" },
@@ -39,6 +43,7 @@
       "additionalProperties": false,
       "required": ["label", "icon", "cheer", "done"],
       "properties": {
+        "kind": { "enum": ["feed", "move", "hide", "grow"] },
         "label": { "$ref": "#/definitions/text" },
         "icon": { "$ref": "#/definitions/text" },
         "meter": { "$ref": "#/definitions/text" },
@@ -73,13 +78,30 @@
             }
           }
         },
+        "choices": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["icon", "label"],
+            "properties": {
+              "icon": { "$ref": "#/definitions/text" },
+              "label": { "$ref": "#/definitions/text" },
+              "right": { "const": true },
+              "ground": { "enum": ["snow", "rocks", "grass", "leaves", "forest", "sand", "water", "anemone"] }
+            }
+          }
+        },
+        "gait": { "enum": ["hop", "run", "walk", "climb", "swing", "fly", "swim", "skip", "flop"] },
         "cheer": { "$ref": "#/definitions/text" },
         "done": { "type": "string", "pattern": "^You " }
       }
     },
     "inside": {
       "type": "array",
-      "minItems": 3,
+      "minItems": 1,
       "maxItems": 3,
       "items": {
         "type": "object",
@@ -87,7 +109,8 @@
         "required": ["title", "text"],
         "properties": {
           "title": { "$ref": "#/definitions/text" },
-          "text": { "$ref": "#/definitions/text" }
+          "text": { "$ref": "#/definitions/text" },
+          "at": { "$ref": "#/definitions/spot" }
         }
       }
     },
