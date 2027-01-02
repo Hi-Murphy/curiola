@@ -459,6 +459,10 @@ content/animal-groups.json (5b)
 - Progress adds `met: []` (animal slugs): tapping an animal or finding a hidden one
   meets it. Old saves stay valid (missing = empty). Quests on a habitats island may list
   habitats (counted when visited) and animals (counted when met).
+  `found: []` (hidden animals spotted on the island, by tapping their 👀): visiting a
+  hidden animal's page meets it but does not find it, so it stays hidden on the island
+  and does not count toward a quest until its 👀 is tapped. A save without `found`
+  starts it from its `met` list.
 - **Lazy loading:** the habitats chunk loads on `/animals/…`; animal toys load with the
   animal page.
 - **Performance:** ≤ 300 KB first-load JS (gzip). Island ≤ 60 draw calls in all skies

@@ -7,10 +7,10 @@ const DAY = { weather: 'sun', time: 'day' };
 const NIGHT = { weather: 'sun', time: 'night' };
 
 describe('habitatState', () => {
-  it('counts hidden animals not met yet, and who waits for night or rain', () => {
-    expect(habitatState(habitat('woodland'), ANIMALS, { met: [], sky: DAY })).toEqual({ hiding: 1, waiting: [{ time: 'night' }], out: [] });
-    expect(habitatState(habitat('woodland'), ANIMALS, { met: ['hedgehog'], sky: NIGHT })).toEqual({ hiding: 0, waiting: [], out: ['owl'] });
-    expect(habitatState(habitat('pond'), ANIMALS, { met: [], sky: DAY }).waiting).toEqual([{ weather: 'rain' }]);
+  it('counts hidden animals not found yet, and who waits for night or rain', () => {
+    expect(habitatState(habitat('woodland'), ANIMALS, { found: [], sky: DAY })).toEqual({ hiding: 1, waiting: [{ time: 'night' }], out: [] });
+    expect(habitatState(habitat('woodland'), ANIMALS, { found: ['hedgehog'], sky: NIGHT })).toEqual({ hiding: 0, waiting: [], out: ['owl'] });
+    expect(habitatState(habitat('pond'), ANIMALS, { found: [], sky: DAY }).waiting).toEqual([{ weather: 'rain' }]);
   });
 });
 

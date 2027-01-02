@@ -94,10 +94,17 @@ describe('gliding into a habitat', () => {
   });
 
   it('remembers met animals: found hidden ones start found, tapped ones get a star', () => {
-    const view = make({ level: 'habitat', slug: 'savanna', met: ['meerkat', 'lion'] });
+    const view = make({ level: 'habitat', slug: 'savanna', met: ['meerkat', 'lion'], foundAnimals: ['meerkat'] });
     view.update(0);
     expect(ids(view)).toContain('animal:meerkat');
     expect(view.labelItems.find((i) => i.id === 'animal:lion').found).toBe(true);
+  });
+
+  it('keeps a hidden animal hiding when it was only met, not found', () => {
+    const view = make({ level: 'habitat', slug: 'savanna', met: ['meerkat'] });
+    view.update(0);
+    expect(ids(view)).toContain('peek:meerkat');
+    expect(ids(view)).not.toContain('animal:meerkat');
   });
 
   it('puts Ola in the last habitat visited, or an animal’s habitat', () => {

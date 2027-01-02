@@ -41,8 +41,8 @@ describe('createHerd', () => {
     expect(herd.isOut('frog')).toBe(true);
   });
 
-  it('tucks hidden animals down until found, and remembers met ones', () => {
-    const herd = make({ met: ['lynx'] });
+  it('tucks hidden animals down until found, and remembers found ones', () => {
+    const herd = make({ found: ['lynx'] });
     expect(herd.isHiding('arctic-fox')).toBe(true);
     expect(herd.isHiding('lynx')).toBe(false);
     expect(herd.isHiding('lion')).toBe(false);

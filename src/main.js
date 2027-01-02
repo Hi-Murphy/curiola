@@ -203,9 +203,9 @@ async function boot() {
     if (route.level !== 'habitat') return null;
     const habitat = SECTIONS[route.section].island.habitats.find((h) => h.id === route.slug);
     if (!habitat) return null;   // old cached page, new script
-    const { met } = progress.get();
-    const was = habitatState(habitat, ANIMALS, { met, sky: before }).out;
-    const fresh = habitatState(habitat, ANIMALS, { met, sky }).out.filter((slug) => !was.includes(slug));
+    const { found } = progress.get();
+    const was = habitatState(habitat, ANIMALS, { found, sky: before }).out;
+    const fresh = habitatState(habitat, ANIMALS, { found, sky }).out.filter((slug) => !was.includes(slug));
     return fresh.length ? cameOutText(fresh.map((slug) => ANIMALS[slug])) : null;
   }
 
@@ -222,6 +222,7 @@ async function boot() {
     const view = director?.view;
     const route = routeOf(document.body);
     progress.meet(slug);
+    progress.find(slug);
     view?.meet?.(slug);
     const visit = recordVisit({ section: SECTIONS[route.section], slug, sky: progress.sky(), progress });
     if (view) labels.set(view.labelItems);
@@ -293,6 +294,7 @@ async function boot() {
         at: route.level === 'section' || route.level === 'habitat' ? progress.lastThingIn(route.section) : null,
         found: progress.get().things,
         met: progress.get().met,
+        foundAnimals: progress.get().found,
         sky: progress.sky(),
         feathersFound: progress.get().feathers,
       }),
@@ -342,6 +344,7 @@ async function boot() {
     if (route.level === 'thing') {
       progress.visit(route.slug, route.section);
       if (ANIMALS[route.slug]) progress.meet(route.slug);   // visiting an animal's page meets it (the Field guide)
+      if (ANIMALS[route.slug]?.hidden && !progress.hasFound(route.slug)) return null;   // but a hidden one stays hidden, and off the quest, until its 👀 is tapped
       return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
     }
     if (route.level === 'section' || route.level === 'habitat') {
@@ -375,7 +378,7 @@ async function boot() {
         return;
       }
       if (visit?.step) showQuest(route.section);   // a glide or fade counted this visit after the card was drawn
-      const hello = habitatGreeting(habitat, habitatState(habitat, ANIMALS, { met: progress.get().met, sky: progress.sky() }));
+      const hello = habitatGreeting(habitat, habitatState(habitat, ANIMALS, { found: progress.get().found, sky: progress.sky() }));
       bubble.say(visit?.completed ? `${hello} ${QUEST_DONE}` : hello);
       return;
     }

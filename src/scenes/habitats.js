@@ -43,7 +43,8 @@ const prefersReducedMotion = () =>
 /**
  * @param habitat the habitat to start in (a habitat page), or null for the whole island
  * @param at where Ola last was: a habitat id (or an animal slug, then its habitat)
- * @param met animal slugs already met (found hidden animals stay found)
+ * @param met animal slugs already met (their tags get a star)
+ * @param foundAnimals slugs of hidden animals already found (they start popped up; meeting one on its page does not find it)
  */
 export function createScene({
   width,
@@ -55,6 +56,7 @@ export function createScene({
   at = null,
   start = null,
   met = [],
+  foundAnimals = [],
   sky: startSky = DEFAULT_SKY,
   feathersFound = [],
   onPick = () => {},
@@ -93,7 +95,7 @@ export function createScene({
   ];
   world.add(buildProps(land, { rand: seeded(5), keepOut, seen: [...placed, ...olaSpots.values()], turn }).group);
   const metSet = new Set(met);                             // the scene's own copy: the caller's array stays as it was
-  const herd = createHerd(placed, { met: metSet, sky: startSky, rand: seeded(17) });
+  const herd = createHerd(placed, { found: foundAnimals, sky: startSky, rand: seeded(17) });
   world.add(herd.mesh);
 
   const night = createNight({ rand: seeded(11) });
@@ -392,7 +394,7 @@ export function createScene({
       if (done) metSet.add(slugToFind);
       return done;
     },
-    /** An animal was met (a hidden one found): its tag gets the found look. */
+    /** An animal was met (a hidden one found): its tag gets the star. */
     meet(slugMet) {
       metSet.add(slugMet);
     },

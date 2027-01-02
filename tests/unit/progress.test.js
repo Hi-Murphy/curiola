@@ -14,7 +14,7 @@ function fakeStorage(initial = {}) {
 describe('createProgress', () => {
   it('starts empty', () => {
     expect(createProgress({ storage: fakeStorage() }).get()).toEqual({
-      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], met: [], sky: { weather: 'sun', time: 'day' }, last: null,
+      v: 1, stamps: [], seen: [], things: [], lastThing: {}, quests: {}, feathers: [], stickers: [], met: [], found: [], sky: { weather: 'sun', time: 'day' }, last: null,
     });
   });
 
@@ -28,6 +28,29 @@ describe('createProgress', () => {
     const old = fakeStorage();
     old.setItem('curiola:progress', JSON.stringify({ v: 1, stamps: ['nature'], seen: [], things: [] }));
     expect(createProgress({ storage: old }).get()).toMatchObject({ stamps: ['nature'], met: [] });
+  });
+
+  it('keeps found hidden animals, once each, apart from met ones', () => {
+    const storage = fakeStorage();
+    const progress = createProgress({ storage });
+    progress.meet('meerkat');
+    expect(progress.hasFound('meerkat')).toBe(false);
+    expect(progress.find('meerkat')).toBe(true);
+    expect(progress.find('meerkat')).toBe(false);
+    expect(progress.hasFound('meerkat')).toBe(true);
+    expect(createProgress({ storage }).get().found).toEqual(['meerkat']);
+  });
+
+  it('starts an old save\'s found animals from the ones it had met', () => {
+    const old = fakeStorage({ [PROGRESS_KEY]: JSON.stringify({ v: 1, stamps: [], seen: [], met: ['lion', 'meerkat'] }) });
+    const progress = createProgress({ storage: old });
+    expect(progress.get().found).toEqual(['lion', 'meerkat']);
+    progress.find('owl');
+    expect(progress.get().met).toEqual(['lion', 'meerkat']);   // a copy, not the same list
+    const none = fakeStorage({ [PROGRESS_KEY]: JSON.stringify({ v: 1, stamps: [], seen: [] }) });
+    expect(createProgress({ storage: none }).get().found).toEqual([]);
+    const kept = fakeStorage({ [PROGRESS_KEY]: JSON.stringify({ v: 1, stamps: [], seen: [], met: ['lion'], found: [] }) });
+    expect(createProgress({ storage: kept }).get().found).toEqual([]);   // a save that has `found` is left alone
   });
 
   it('remembers the last habitat on an island without visiting a thing', () => {
@@ -163,6 +186,7 @@ describe('createProgress', () => {
     const corrupt = createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":1,"stamps":["nature"],"met":"x"}' }) });
     expect(corrupt.get().stamps).toEqual([]);
     expect(corrupt.get().met).toEqual([]);
+    expect(createProgress({ storage: fakeStorage({ [PROGRESS_KEY]: '{"v":1,"stamps":[],"seen":[],"found":"x"}' }) }).get().found).toEqual([]);
   });
 
   it('keeps working in memory when storage is missing or throws', () => {

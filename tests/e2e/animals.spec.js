@@ -44,6 +44,24 @@ test('finding a hidden animal: Ola says how it hides, and the Field guide counts
   await expect(page.locator('.quest-count')).toHaveText('1 of 3');
 });
 
+test('visiting a hidden animal\'s page meets it but leaves it hidden until its 👀 is tapped', async ({ page }) => {
+  await page.addInitScript(returning);
+  await page.goto('things/meerkat/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Meerkat');
+  await page.getByRole('link', { name: '↩ Back to Savanna' }).click();
+  await expect(html(page)).toHaveAttribute('data-scene', 'habitat');
+  const peek = page.locator('.tags button.tag.peek:not(.away)');
+  await expect(peek).toBeVisible();   // still hiding
+  await expect(page.locator('.tags a.tag.animal', { hasText: 'Meerkat' })).toHaveCount(0);
+  await expect(page.locator('.guide-btn')).toHaveText(/Field guide 1\/47/);   // but the page met it
+  await expect(page.locator('.quest-count')).toHaveText('0 of 3');
+  await expect(page.locator('.bubble')).toContainText('hiding');
+  await peek.dispatchEvent('click');
+  await expect(page.locator('.bubble')).toContainText('You found the Meerkat!');
+  await expect(page.locator('.quest-count')).toHaveText('1 of 3');
+  await expect(page.locator('.guide-btn')).toHaveText(/Field guide 1\/47/);
+});
+
 test('night brings the Owl out in the Woodland', async ({ page }) => {
   await page.addInitScript(returning);
   await page.goto('animals/woodland/');
