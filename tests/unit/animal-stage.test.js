@@ -100,6 +100,50 @@ describe('Look inside an animal', () => {
     expect(marker.y).toBeGreaterThan(0.5);
   });
 
+  it('keeps the bigger glass animal clear of Ola, with Ola still on the grass and in view', async () => {
+    for (const slug of ['frog', 'golden-eagle', 'butterfly', 'dragonfly', 'giraffe', 'elephant']) {
+      const { view } = await stage(slug);
+      view.configure(configFor(slug));
+      view.setMode('inside');
+      run(view, 1);                                                      // the turn and the pop settle
+      view.scene.updateMatrixWorld(true);
+      const ola = view.scene.getObjectByName('Ola');
+      const middle = ola.getWorldPosition(new THREE.Vector3());
+      const v = new THREE.Vector3();
+      const spread = (object, far) => {                                  // the nearest (or farthest) point from Ola's middle, across the ground
+        let best = far ? 0 : Infinity;
+        object.traverse((o) => {
+          if (!o.isMesh) return;
+          const p = o.geometry.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+            const d = Math.hypot(v.x - middle.x, v.z - middle.z);
+            best = far ? Math.max(best, d) : Math.min(best, d);
+          }
+        });
+        return best;
+      };
+      const outline = spread(ola, true);
+      expect(spread(view.scene.getObjectByName('AnimalInside'), false), slug).toBeGreaterThan(outline + 0.03);
+      const down = new THREE.Raycaster(middle.clone().setY(5), new THREE.Vector3(0, -1, 0));
+      const ground = down.intersectObject(view.scene.getObjectByName('Grass'))[0];
+      expect(ground?.point.y, `${slug}: Ola on the grass`).toBeGreaterThan(-0.01);
+      view.camera.updateMatrixWorld();
+      const seen = middle.clone().project(view.camera);
+      expect(Math.abs(seen.x), slug).toBeLessThan(0.95);
+      expect(Math.abs(seen.y), slug).toBeLessThan(0.95);
+    }
+  });
+
+  it('leaves Ola on her sand bank for a sea animal', async () => {
+    const { view } = await stage('blue-whale');
+    view.setMode('inside');
+    run(view, 1);
+    const ola = view.scene.getObjectByName('Ola').position;
+    const bank = view.scene.getObjectByName('SandBank').position;
+    expect(Math.hypot(ola.x - bank.x, ola.z - bank.z)).toBeLessThan(0.01);
+  });
+
   it('shows gills for a fish and a shell for an insect', async () => {
     const fish = (await stage('shark')).view.scene.getObjectByName('AnimalInside');
     expect(fish.getObjectByName('Gills')).toBeTruthy();
