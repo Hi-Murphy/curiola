@@ -30,6 +30,8 @@ const CAMERA_OFFSET = new THREE.Vector3(20, 20, 20).sub(LOOK);
 export const wholeZoom = (aspect) => (aspect < 1.2 ? 1 : 1.1);
 export const HABITAT_ZOOM = 2.8;                      // orthographic zoom inside a habitat
 export const GLIDE_SECONDS = 1.2;
+export const ANIMAL_ZOOM = 6.5;                       // close on an animal, before its page opens (and after Back)
+export const ZOOM_SECONDS = 0.9;
 const OLA_SCALE = 0.45;
 const HEAD = new THREE.Vector3(0, 0.6, 0);
 const FACE_CAMERA = Math.PI / 4;
@@ -189,6 +191,7 @@ export function createScene({
     world.rotation.y = angles.yaw;
   }
   aim(goalFor(current));
+  let focus = null;                                        // the animal the camera is close on (zoomTo), or null
 
   let turnTarget = null;
   let easedYaw = angles.yaw;
@@ -230,7 +233,7 @@ export function createScene({
       for (const a of placed) {
         if (a.habitat !== current || !herd.isOut(a.slug)) continue;
         if (herd.isHiding(a.slug)) items.push({ id: `peek:${a.slug}`, kind: 'peek', text: '👀', label: 'Someone is hiding here' });
-        else items.push({ id: `animal:${a.slug}`, kind: 'animal', text: a.name, found: metSet.has(a.slug) });
+        else items.push({ id: `animal:${a.slug}`, kind: 'animal', text: a.name, href: `${base}things/${a.slug}/`, found: metSet.has(a.slug) });
       }
     }
     return [...items, ...feathers.labelItems()];
@@ -307,6 +310,7 @@ export function createScene({
     landTrips();
     quietLanding = false;
     current = id;
+    focus = null;
     const flight = (id && id !== olaHabitat) || wasFlying ? { from, to: standAt(id ?? olaHabitat) } : null;
     if (id) olaHabitat = id;
     if (controls) controls.enabled = false;
@@ -334,6 +338,43 @@ export function createScene({
     return next;
   }
 
+  // ---------- close on an animal (its page) ----------
+  /** Where the camera looks close on an animal (world space: the island may have turned). */
+  function animalGoal(slug) {
+    world.rotation.y = angles.yaw;
+    world.updateMatrixWorld(true);
+    return { zoom: ANIMAL_ZOOM, look: herd.top(slug).applyMatrix4(world.matrixWorld).add(new THREE.Vector3(0, -0.2, 0)) };
+  }
+
+  /** From wherever the camera is now, close on `slug` ('in', its page opens next) or back out to the view ('out'). */
+  function zoomTrip(slug, toward) {
+    const fromZoom = camera.zoom;                          // taken before the skip, so a cut-short trip does not jump
+    const fromLook = lookNow.clone();
+    quietLanding = true;
+    landTrips();
+    quietLanding = false;
+    focus = toward === 'in' ? slug : null;
+    if (controls) controls.enabled = false;
+    const next = createTrip({
+      duration: ZOOM_SECONDS,
+      onUpdate: (t) => {
+        const e = easeInOut(t);
+        const goal = toward === 'in' ? animalGoal(slug) : goalFor(current);
+        aim({ zoom: THREE.MathUtils.lerp(fromZoom, goal.zoom, e), look: fromLook.clone().lerp(goal.look, e) });
+        if (t < 1) return;
+        trip = null;
+        if (toward === 'out' && controls) controls.enabled = true;
+      },
+    });
+    trip = next;
+    return next;
+  }
+  // Back from an animal's page: start close on it (zoomOut then glides out).
+  if (start?.from && habitatOf.has(start.from)) {
+    focus = start.from;
+    aim(animalGoal(start.from));
+  }
+
   return {
     scene,
     camera,
@@ -358,6 +399,14 @@ export function createScene({
     anchors,
     pickAt,
     goTo,
+    /** Close on an animal; its page opens next. Null for an animal not on this island. */
+    zoomTo(slug) {
+      return habitatOf.has(slug) ? zoomTrip(slug, 'in') : null;
+    },
+    /** Back from an animal's page: from close on it out to the habitat (or the whole island). */
+    zoomOut(slug) {
+      return habitatOf.has(slug) ? zoomTrip(slug, 'out') : null;
+    },
     get altitude() { return 'land'; },
     get heading() { return THREE.MathUtils.radToDeg(-angles.yaw); },
     get turning() { return turnTarget !== null; },
@@ -368,6 +417,7 @@ export function createScene({
       landTrips();
       quietLanding = false;
       trip = null;
+      focus = null;
       aim(goalFor(current));
       if (controls) controls.enabled = true;
     },
@@ -409,7 +459,7 @@ export function createScene({
       }
       easedYaw = angles.yaw;
       world.rotation.y = angles.yaw;
-      if (!trip && current) aim(goalFor(current));            // inside a habitat the camera follows it round as the island turns
+      if (!trip && (focus || current)) aim(focus ? animalGoal(focus) : goalFor(current));   // the camera follows its habitat (or animal) round as the island turns
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       resting.rotation.y = FACE_CAMERA - angles.yaw;
       const still = reduceMotion();

@@ -31,6 +31,14 @@ describe('createFieldGuide', () => {
     expect(panel.hidden).toBe(true);
   });
 
+  it('links a met animal to its page', () => {
+    const container = document.createElement('div');
+    const ui = createFieldGuide(container, document, { base: '/curiola/' });
+    ui.set(guide);
+    expect(container.querySelector('li.met a').getAttribute('href')).toBe('/curiola/things/lion/');
+    expect(container.querySelector('li.unknown a')).toBeNull();
+  });
+
   it('marks a sticker with a star for the eyes and a word for screen readers', () => {
     const container = document.createElement('div');
     const ui = createFieldGuide(container);

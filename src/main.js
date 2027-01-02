@@ -57,7 +57,7 @@ async function boot() {
   const rotate = createRotateControl(overlay, { onTurn: (degrees) => director?.view?.rotateBy?.(degrees) });
   const skyControl = createSkyControl(overlay, { onChange: (sky) => changeSky(sky) });
   const questCard = createQuestCard(overlay);
-  const guide = createFieldGuide(overlay);
+  const guide = createFieldGuide(overlay, document, { base });
   let thingPage = null;
   const thingControls = createThingControls(overlay, {
     onSpin: () => thingPage.spin(),
@@ -260,8 +260,8 @@ async function boot() {
       router.navigate(`${base}${director.view.section}/${key}/`);
       return;
     }
-    if (kind === 'animal') {
-      meetAnimal(key, meetText(ANIMALS[key]));
+    if (kind === 'animal') {             // its page (visiting it meets the animal)
+      router.navigate(`${base}things/${key}/`);
       return;
     }
     if (kind === 'peek') {
@@ -341,6 +341,7 @@ async function boot() {
   function record(route) {
     if (route.level === 'thing') {
       progress.visit(route.slug, route.section);
+      if (ANIMALS[route.slug]) progress.meet(route.slug);   // visiting an animal's page meets it (the Field guide)
       return recordVisit({ section: SECTIONS[route.section], slug: route.slug, sky: progress.sky(), progress });
     }
     if (route.level === 'section' || route.level === 'habitat') {
@@ -399,7 +400,9 @@ async function boot() {
     transition: (swap, trip) => {
       bubble.hide();
       const thing = trip.to.level === 'thing' ? THINGS[trip.to.slug] : null;
-      if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
+      const animal = thing && ANIMALS[thing.slug];
+      if (director && animal && trip.from.level === 'habitat' && !reduceMotion()) bubble.say(meetText(animal), { seconds: 3 });   // its fact while the camera zooms in
+      else if (director && thing && trip.from.level === 'section' && !reduceMotion() && director.view?.olaAt?.thing !== trip.to.slug) bubble.say(travelText(thing), { seconds: 3 });
       return director ? director.travel(trip.from, trip.to, swap) : fadeSwap(document, swap);
     },
     onRoute: (route, { quiet } = {}) => arrive(route, { quiet }),

@@ -56,7 +56,7 @@ export function deoverlap(boxes, gap = 4, fixed = [], bounds = { width: Infinity
 
 function makeTag(item, onSoon, onFocus, onFeather, onAnimal) {
   let el;
-  if (item.kind === 'open' || item.kind === 'thing' || item.kind === 'pin') {
+  if (item.kind === 'open' || item.kind === 'thing' || item.kind === 'pin' || (item.kind === 'animal' && item.href)) {
     el = document.createElement('a');
     el.href = item.href;
   } else if (item.kind === 'animal' || item.kind === 'peek') {
@@ -123,7 +123,7 @@ function makeTag(item, onSoon, onFocus, onFeather, onAnimal) {
 /**
  * Labels inside `container`. set(items) builds them ({ id, kind: open|thing|pin|soon|fog|feather|animal|peek|step, text, href?, label?, found? });
  * things, open places and habitat pins are links; a found thing or animal gets a ★ and the `found` class.
- * Animals and 👀 tags are buttons: onAnimal(id) fires on a press.
+ * An animal with a page (href) is a link too; 👀 tags (and animals without one) are buttons: onAnimal(id) fires on a press.
  * place(points) moves them each frame (points: { id, x, y, visible } in stage pixels).
  * `place(points, { avoid })` keeps labels out of the `avoid` boxes (the bubble and the buttons over the stage).
  * Labels that are not visible from here get the `away` class (faded, but still reachable by Tab);
