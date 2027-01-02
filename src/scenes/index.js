@@ -1,6 +1,6 @@
 // One lazy chunk per level; a thing page also loads its thing's own module, when it has one.
 import { loadThing } from '../things/index.js';
-import { SECTIONS } from '../content/client.js';
+import { SECTIONS, ANIMALS } from '../content/client.js';
 
 /** The island scene for a section: the habitats island (Animals) or the river island (Nature). */
 const island = (route) => (SECTIONS[route.section]?.island?.kind === 'habitats'
@@ -12,7 +12,8 @@ const LOADERS = {
   section: (route) => island(route),
   habitat: (route) => island(route),
   thing: async (route, { toys }) => {
-    const [{ createScene }, thing] = await Promise.all([import('./thing.js'), toys ? loadThing(route.slug) : null]);
+    // An animal's stage is its model too, so it loads even without toys (its toy waits for the page to configure it).
+    const [{ createScene }, thing] = await Promise.all([import('./thing.js'), toys || ANIMALS[route.slug] ? loadThing(route.slug) : null]);
     return (options) => createScene({ ...options, thing });
   },
 };

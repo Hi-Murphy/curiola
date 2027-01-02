@@ -84,12 +84,13 @@ export function createScene({
     onHint: () => onToyHint(slug),
   }) ?? null;
   const model = made?.model ?? thingModel(slug);
-  const fit = fitModel(model, made?.size);
+  const fit = made?.fit ?? fitModel(model, made?.size);   // an animal's stage fits itself
   // Ola stands in front of the thing, pushed out along the same line when the thing is wide
   const olaSpot = OLA_SPOT.clone();
   if (fit.radius + OLA_CLEAR > olaSpot.length()) olaSpot.setLength(fit.radius + OLA_CLEAR);
-  const plinth = buildPlinth({ land: !fit.sea, bank: fit.sea ? olaSpot : null });
+  const plinth = buildPlinth({ land: !fit.sea, bank: fit.sea ? olaSpot : null, ...made?.plinth });   // an animal's: its habitat's ground and props
   stage.add(plinth);
+  made?.mount?.({ plinth });
 
   // The scene scales wrappers, so a module stays free to scale or move its own model.
   // A sea thing is scaled about the sea level, so it stays afloat.
@@ -106,7 +107,7 @@ export function createScene({
   }
   const inside = made?.inside ?? null;
   const insideHolder = new THREE.Group();
-  insideHolder.userData.pivotY = 0;
+  insideHolder.userData.pivotY = inside?.keepPlinth ? holder.userData.pivotY : 0;   // a glass animal stays where the animal was
   if (inside) {
     inside.group.visible = false;
     insideHolder.add(inside.group);
@@ -160,7 +161,7 @@ export function createScene({
       const cut = mode === 'inside';
       inside.group.visible = cut;
       model.visible = !cut;
-      plinth.visible = !cut;
+      plinth.visible = !cut || Boolean(inside.keepPlinth);
       pop = reduceMotion() ? 1 : 0;
     }
     placeOla();
@@ -199,12 +200,20 @@ export function createScene({
     /** How much the thing is scaled to fit the stage. */
     thingScale: fit.scale,
     get mode() { return mode; },
-    get hasToy() { return typeof made?.press === 'function'; },
-    /** How the toy is played: 'tap', 'hold', 'two' (two buttons) or 'slide' (with a slider); null without a toy. */
-    get toyKind() { return typeof made?.press === 'function' ? made.kind ?? 'tap' : null; },
+    get hasToy() { return typeof made?.press === 'function' && made.hasToy !== false; },
+    /** How the toy is played: 'tap', 'hold', 'two' (two buttons), 'slide' (with a slider) or 'choices' (Feed it, Hide it); null without a toy. */
+    get toyKind() { return this.hasToy ? made.kind ?? 'tap' : null; },
+    /** For a 'choices' toy, the buttons' order now: indexes into the page's choices. */
+    get toyOrder() { return made?.order ?? null; },
+    /** The page's toy and Look inside spot, for an animal (see src/animals/stage.js). */
+    configure(config) {
+      made?.configure?.(config);
+    },
     /** Which of the page's toy stages the toy is at (0, 1, …), or null for a toy without stages. */
     get toyStage() { return typeof made?.stage === 'number' ? made.stage : null; },
     get hasInside() { return Boolean(inside); },
+    /** Look inside labels its steps with just their numbers (an animal: the steps are close together on it). */
+    get stepNumbers() { return Boolean(inside?.numbers); },
     /** The toy's meter 0..1, or null when it has none. */
     get meter() { return made && 'meter' in made ? made.meter : null; },
     setMode,
@@ -218,7 +227,7 @@ export function createScene({
       return true;
     },
 
-    /** Press a toy button: 'main', or 'second' for a toy with two. False when the thing has no toy. */
+    /** Press a toy button: 'main', 'second' for a toy with two, or a choice's place (0–2). False when the thing has no toy. */
     press(which = 'main') {
       return made?.press ? made.press(which) !== false : false;
     },
