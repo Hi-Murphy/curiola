@@ -292,10 +292,10 @@ function fish(g, o) {
   if (o.stripes) for (const x of [0.2, -0.12]) ring(g, o.stripes, [0, 0], [len / 2, h / 2, w / 2], x * len, len * 0.045);
   tag(add(g, K(h * 0.42, len * 0.32, 4), o.fins ?? color, [-len * 0.6, 0, 0], [1, 1, 0.3], [0, 0, Math.PI / 2]), 'tail');
   add(g, K(h * 0.2, h * (o.tall ? 0.75 : 0.45), 4), o.fins ?? color, [len * 0.02, h * (o.tall ? 0.72 : 0.55), 0], [1, 1, 0.3], [0, 0, 0.4]);
-  sides((s) => tag(add(g, S(1, 6, 4), o.fins ?? color, [len * 0.12, -h * 0.2, s * w * 0.5], [len * 0.12, 0.012, h * 0.2], [0, s * 0.5, 0]), 'fins', s));
+  sides((s) => tag(add(g, S(1, 6, 4), o.fins ?? color, [len * 0.12, -h * 0.2, s * w * 0.5], [len * 0.12, 0.012, h * 0.2], [0, s * 0.5, 0]), 'fins', o.walker ? 0 : s));
   const eyeR = o.bulgy ? 0.5 : 0.36;
   eyes(g, len * 0.3, o.bulgy ? h * 0.35 : h * 0.05, h * 0.5, { spread: o.bulgy ? 0.55 : 0.82, up: o.bulgy ? 0.6 : 0.15, size: eyeR });
-  if (o.walker) sides((s) => tag(add(g, C(0.02, 0.025, h * 0.6, 5), o.fins ?? color, [len * 0.2, -h * 0.5, s * w * 0.55], [1, 1, 1], [s * 0.4, 0, 0.3]), 'fins', s));   // walking fins win
+  if (o.walker) sides((s) => tag(add(g, C(0.02, 0.025, h * 0.6, 5), o.fins ?? color, [len * 0.2, -h * 0.5, s * w * 0.55], [1, 1, 1], [s * 0.4, 0, 0.3]), 'fins', s));   // a walker's fins are its walking fins
 }
 
 function seahorse(g, o) {

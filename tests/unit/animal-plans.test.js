@@ -69,4 +69,10 @@ describe('spotOf', () => {
     expect(spotOf(lion, 'feet').y).toBeLessThan(0.05);                 // a four-legged animal's feet: the bottom of a leg
     expect(spotOf(lion, 'wings')).toBeNull();
   });
+
+  it('points at a walking fish’s walking fins, not its side fins', () => {
+    const mudskipper = buildAnimal(ANIMALS.mudskipper.body);
+    const body = new THREE.Box3().setFromObject(mudskipper.getObjectByName('body'));
+    expect(spotOf(mudskipper, 'fins').y).toBeLessThan(body.min.y);      // the walking fins reach below the body
+  });
 });
