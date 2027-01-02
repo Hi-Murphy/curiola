@@ -12,7 +12,7 @@
   "sayIt": "EM·pur·ur PENG·gwin",
   "description": "How does a penguin chick grow up? Watch it grow, look inside and meet the biggest penguin of all. A 3D encyclopedia page for kids.",
   "lead": "Emperor penguins are the biggest penguins. They live on the ice of Antarctica, the coldest place on Earth, and swim to catch fish.",
-  "didYouKnow": "Penguin dads keep the egg warm on their feet, under a flap of belly skin, all through the dark winter.",
+  "didYouKnow": "Emperor penguin dads keep the egg warm on their feet, under a flap of belly skin, all through the dark winter.",
   "cards": [
     {
       "icon": "🥶",
@@ -59,7 +59,7 @@
     }
   ],
   "quiz": {
-    "question": "Where does a penguin dad keep the egg?",
+    "question": "Where does an emperor penguin dad keep the egg?",
     "options": [
       "In a nest",
       "On his feet",
