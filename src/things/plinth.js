@@ -65,8 +65,9 @@ const BUSHES = [75, 105];
 const around = (deg, r) => [Math.cos(THREE.MathUtils.degToRad(deg)) * r, -Math.sin(THREE.MathUtils.degToRad(deg)) * r];
 
 // A habitat's props on an animal's plinth (spec Animals §6): three, clear of the animal and of Ola. On land they stand
-// round the back (the camera looks from 315°), so a tall tree never stands in front of the animal.
-const PROP_SPOTS = { land: [[90, 2.15], [150, 2.2], [210, 2.15]], sea: [[135, 2.45], [195, 2.6], [255, 2.45]] };
+// round the back, so a tall tree never stands in front of the animal: the camera looks from 315° (from 270° in Look
+// inside, where the stage turns), so they keep between 45° and 180°.
+const PROP_SPOTS = { land: [[65, 2.15], [120, 2.2], [170, 2.2]], sea: [[135, 2.45], [195, 2.6], [255, 2.45]] };
 const PROP_SCALE = 1.6;   // the island's props are sized for the small island animals
 
 /** Three props of a habitat's kind (see PROP_KINDS), merged, named 'Props'. Sea props float or poke out of the water. */

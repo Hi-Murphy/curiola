@@ -110,31 +110,47 @@ describe('buildPlinth for an animal', () => {
     }
   });
 
-  it('keeps every land prop out of the camera’s view of the animal', async () => {
+  it('keeps every land prop out of the camera’s view of the animal, and of the glass animal in Look inside', async () => {
     const land = HABITATS.filter((h) => !h.sea);
     const ray = new THREE.Raycaster();
     const v = new THREE.Vector3();
+    /** Sample points on the meshes under `object` (every fifth vertex), in world space. */
+    const samples = (object) => {
+      const points = [];
+      object.traverse((o) => {
+        if (!o.isMesh) return;
+        const pos = o.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i += 5) points.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
+      });
+      return points;
+    };
     for (const habitat of land) {
       for (const slug of habitat.animals) {
-        const view = createScene({ ...SIZE, slug, thing: await loadThing(slug), reduceMotion: () => false });
-        view.scene.updateMatrixWorld(true);
-        view.camera.updateMatrixWorld();
-        const eye = view.camera.position;
-        const body = view.scene.getObjectByName('AnimalBody');
-        const pos = body.geometry.getAttribute('position');
         // its habitat's props, and those of the grounds Hide it can take it to
         const toy = JSON.parse(readFileSync(`content/things/animals/${slug}.json`, 'utf8')).toy;
         const kinds = new Set([habitat.props, ...(toy.kind === 'hide' ? toy.choices.map((c) => GROUNDS[c.ground].props) : [])]);
-        for (const kind of kinds) {
-          const props = plinthProps(kind);
-          let blocked = 0;
-          for (let i = 0; i < pos.count; i += 5) {
-            v.fromBufferAttribute(pos, i).applyMatrix4(body.matrixWorld);
-            ray.set(eye, v.clone().sub(eye).normalize());
-            ray.far = eye.distanceTo(v) - 0.01;
-            if (ray.intersectObject(props).length) blocked += 1;
+        const view = createScene({ ...SIZE, slug, thing: await loadThing(slug), reduceMotion: () => false });
+        for (const mode of ['play', 'inside']) {
+          view.setMode(mode);
+          run(view, 1.5);                                                // the turn to face the camera and the pop settle
+          view.scene.updateMatrixWorld(true);
+          view.camera.updateMatrixWorld();
+          const eye = view.camera.position;
+          const points = samples(view.scene.getObjectByName(mode === 'inside' ? 'AnimalInside' : 'AnimalBody'));
+          const stage = view.scene.getObjectByName('ThingStage');
+          for (const kind of kinds) {
+            const props = plinthProps(kind);
+            stage.add(props);                                            // turned with the stage, as on the plinth
+            props.updateMatrixWorld(true);
+            let blocked = 0;
+            for (const p of points) {
+              ray.set(eye, p.clone().sub(eye).normalize());
+              ray.far = eye.distanceTo(p) - 0.01;
+              if (ray.intersectObject(props).length) blocked += 1;
+            }
+            stage.remove(props);
+            expect(blocked, `${slug} (${mode}) behind ${kind}`).toBe(0);
           }
-          expect(blocked, `${slug} behind ${kind}`).toBe(0);
         }
       }
     }

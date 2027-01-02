@@ -49,7 +49,7 @@ function insideRoom(group, line, near, far) {
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
       const along = v.x * line.x + v.z * line.z;
-      points.push(along, Math.hypot(v.x, v.z) ** 2 - along * along);   // along Ola's line, and squared off it
+      points.push(along, v.x * v.x + v.z * v.z - along * along);   // along Ola's line, and squared off it
     }
   });
   // how far out Ola must stand with the glass scaled by k about the middle
@@ -61,9 +61,10 @@ function insideRoom(group, line, near, far) {
     }
     return most;
   };
-  const length = Math.min(far, Math.max(near, need(1)));
+  const full = need(1);
+  const length = Math.min(far, Math.max(near, full));
   let shrink = 1;
-  if (need(1) > length) {
+  if (full > length) {
     let lo = 0.5;
     let hi = 1;
     for (let i = 0; i < 16; i++) {

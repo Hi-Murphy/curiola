@@ -94,14 +94,18 @@ describe('Feed it', () => {
       toy.press(place(toy, FOODS, true));
       run(toy, 1.3);
     }
-    run(toy, 1);
+    run(toy, 1.4);                                                     // near the end of the cheer: the pieces have landed
     holder.updateMatrixWorld(true);
     const burst = stage.model.getObjectByName('FeedBurst');
     const matrix = new THREE.Matrix4();
-    burst.getMatrixAt(0, matrix);
-    const piece = new THREE.Vector3().setFromMatrixPosition(matrix.premultiply(burst.matrixWorld));
     const mouth = stage.mouth.clone().applyMatrix4(stage.model.matrixWorld);
-    expect(piece.y).toBeLessThan(mouth.y);
+    const floor = new THREE.Vector3(0, stage.floor, 0).applyMatrix4(stage.model.matrixWorld).y;
+    for (let i = 0; i < burst.count; i++) {
+      burst.getMatrixAt(i, matrix);
+      const piece = new THREE.Vector3().setFromMatrixPosition(matrix.premultiply(burst.matrixWorld));
+      expect(piece.y).toBeLessThan(mouth.y);
+      expect(piece.y).toBeCloseTo(floor, 5);                           // resting on the ground, not under it
+    }
   });
 
   it('sniffs and turns away from a wrong food, and asks for a hint', () => {
