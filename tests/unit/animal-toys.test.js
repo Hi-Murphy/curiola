@@ -1,0 +1,140 @@
+// Feed it and Hide it (spec Animals §6.1), on a hand-built stage.
+import { describe, it, expect, vi } from 'vitest';
+import * as THREE from 'three';
+import { createFeed, FEEDS, shuffled } from '../../src/animals/toys/feed.js';
+import { createHide, GROUNDS } from '../../src/animals/toys/hide.js';
+import { buildPlinth } from '../../src/things/plinth.js';
+
+const FOODS = [{ icon: '🍖', label: 'Meat', right: true }, { icon: '🌿', label: 'Grass' }, { icon: '🍌', label: 'Fruit' }];
+const PLACES = [{ icon: '❄️', label: 'Snow', ground: 'snow', right: true }, { icon: '🌿', label: 'Grass', ground: 'grass' }, { icon: '🏜️', label: 'Sand', ground: 'sand' }];
+
+/** What a toy gets from the animal stage (see src/animals/stage.js), for a small animal at the middle of a plinth. */
+function fakeStage({ sea = false } = {}) {
+  const model = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.2), new THREE.MeshStandardMaterial());
+  model.add(body);
+  const plinth = buildPlinth(sea ? { land: false, props: 'coral' } : { ground: '#f4f8fb', props: 'ice' });
+  return {
+    model, body, plinth, sea, scale: 5, floor: 0, top: 0.3, radius: 0.25, color: '#f6f5f1',
+    mouth: new THREE.Vector3(0.2, 0.25, 0), toward: new THREE.Vector3(0, 0, 1),
+  };
+}
+const run = (toy, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) toy.update(dt); };
+const place = (toy, choices, right) => toy.order.findIndex((i) => Boolean(choices[i].right) === right);
+
+describe('Feed it', () => {
+  it('flies the right food to the mouth, munches, and fills the tummy a third', () => {
+    const stage = fakeStage();
+    const toy = createFeed({ stage, choices: FOODS, rand: () => 0.3 });
+    expect(toy.kind).toBe('choices');
+    expect(toy.press(place(toy, FOODS, true))).toBe(true);
+    const food = stage.model.getObjectByName('Food');
+    expect(food).toBeTruthy();
+    const start = food.position.distanceTo(stage.mouth);
+    run(toy, 0.3);
+    expect(food.position.distanceTo(stage.mouth)).toBeLessThan(start);
+    run(toy, 1.2);
+    expect(stage.model.getObjectByName('Food')).toBeUndefined();        // eaten
+    expect(toy.meter).toBeCloseTo(1 / FEEDS);
+  });
+
+  it('is done after three meals, once, and starts a new meal after a rest', () => {
+    const onDone = vi.fn();
+    const toy = createFeed({ stage: fakeStage(), choices: FOODS, onDone });
+    for (let i = 0; i < FEEDS; i++) {
+      toy.press(place(toy, FOODS, true));
+      run(toy, 1.5);
+    }
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(toy.meter).toBe(1);
+    run(toy, 1.6);                                                     // the rest after the cheer
+    toy.press(place(toy, FOODS, true));
+    expect(toy.meter).toBe(0);
+  });
+
+  it('sniffs and turns away from a wrong food, and asks for a hint', () => {
+    const onHint = vi.fn();
+    const toy = createFeed({ stage: fakeStage(), choices: FOODS, onHint });
+    toy.press(place(toy, FOODS, false));
+    expect(onHint).toHaveBeenCalledOnce();
+    run(toy, 0.7);
+    expect(toy.motion.lean).toBeGreaterThan(0);                        // a sniff
+    run(toy, 0.2);
+    expect(Math.abs(toy.motion.yaw)).toBeGreaterThan(0.3);             // a turn away
+    run(toy, 0.5);
+    expect(toy.meter).toBe(0);
+  });
+
+  it('holds still with reduced motion, but still eats', () => {
+    const toy = createFeed({ stage: fakeStage(), choices: FOODS, reduceMotion: () => true });
+    toy.press(place(toy, FOODS, false));
+    run(toy, 0.9);
+    expect(toy.motion).toEqual({ dy: 0, yaw: 0, lean: 0, sy: 1 });
+    run(toy, 0.5);
+    toy.press(place(toy, FOODS, true));
+    run(toy, 1.5);
+    expect(toy.meter).toBeCloseTo(1 / FEEDS);
+  });
+
+  it('shuffles the three choices', () => {
+    expect(shuffled([0, 1, 2], () => 0)).toEqual([1, 2, 0]);
+    expect(shuffled([0, 1, 2], () => 0.99)).toEqual([0, 1, 2]);
+  });
+});
+
+describe('Hide it', () => {
+  it('repaints the ground and swaps the props for the chosen place', () => {
+    const stage = fakeStage();
+    const toy = createHide({ stage, choices: PLACES });
+    const props = stage.plinth.getObjectByName('Props');
+    toy.press(2);                                                      // sand
+    expect(stage.plinth.getObjectByName('Props')).not.toBe(props);
+    const grass = stage.plinth.getObjectByName('Grass').material[0].color;
+    expect(grass.r).toBeGreaterThan(grass.b);                          // sandy
+  });
+
+  it('blends the animal in on the right ground, with a ring and a 👀; done', () => {
+    const stage = fakeStage();
+    const onDone = vi.fn();
+    const toy = createHide({ stage, choices: PLACES, onDone });
+    toy.press(0);
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(toy.hidden).toBe(true);
+    run(toy, 1);
+    expect(stage.body.material.opacity).toBeLessThan(0.5);
+    expect(stage.model.getObjectByName('HideRing').visible).toBe(true);
+    expect(stage.model.getObjectByName('Peek').visible).toBe(true);
+  });
+
+  it('on a wrong ground the animal stands out with a hop, and Ola gets a hint', () => {
+    const stage = fakeStage();
+    const onHint = vi.fn();
+    const toy = createHide({ stage, choices: PLACES, onHint });
+    toy.press(0);
+    run(toy, 1);
+    toy.press(1);
+    expect(onHint).toHaveBeenCalledOnce();
+    run(toy, 0.2);
+    expect(toy.motion.dy).toBeGreaterThan(0);
+    run(toy, 1);
+    expect(stage.body.material.opacity).toBe(1);
+    expect(stage.model.getObjectByName('HideRing').visible).toBe(false);
+  });
+
+  it('at sea, changes only the props: an anemone grows round the animal', () => {
+    const stage = fakeStage({ sea: true });
+    const toy = createHide({ stage, choices: [
+      { icon: '🪸', label: 'Anemone', ground: 'anemone', right: true }, { icon: '🏖️', label: 'Sand', ground: 'sand' }, { icon: '🌊', label: 'Open water', ground: 'water' },
+    ] });
+    toy.press(1);
+    expect(stage.plinth.getObjectByName('Props')).toBeUndefined();     // bare sand: nothing to hide in
+    toy.press(0);
+    const box = new THREE.Box3().setFromObject(stage.plinth.getObjectByName('Props'));
+    expect(box.min.x).toBeLessThan(0.3);                               // one right round the animal in the middle
+    expect(box.max.x).toBeGreaterThan(-0.3);
+  });
+
+  it('knows a look for every ground', () => {
+    for (const [name, look] of Object.entries(GROUNDS)) expect(look.props, name).toBeTruthy();
+  });
+});
