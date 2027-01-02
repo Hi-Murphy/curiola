@@ -169,6 +169,38 @@ describe('createDirector', () => {
     expect(world.querySelector('.cover').classList.contains('on')).toBe(false);
   });
 
+  it('loads the section during the dive but builds it under the cover, so a slow build cannot stutter the dive', async () => {
+    const trip = fakeTrip();
+    const d = make();
+    await d.show(EARTH);
+    built[0].dive = vi.fn(() => trip);
+    let coverOnAtBuild = null;
+    loadScene.mockImplementation(async (level) => (opts) => {
+      coverOnAtBuild = world.querySelector('.cover').classList.contains('on');
+      return makeView(level, opts);
+    });
+    const travel = d.travel(EARTH, NATURE, vi.fn());
+    await vi.waitFor(() => expect(loadScene).toHaveBeenCalledWith('section', NATURE));   // the code loads while diving
+    await Promise.resolve();
+    expect(built).toHaveLength(1);                                                       // but nothing is built yet
+    trip.finish();
+    await travel;
+    expect(coverOnAtBuild).toBe(true);
+    expect(built[1].opts.start).toEqual({ dive: true });
+  });
+
+  it('builds nothing when the dive is cut short by another trip', async () => {
+    const trip = fakeTrip();
+    const d = make();
+    await d.show(EARTH);
+    built[0].dive = vi.fn(() => trip);
+    const diving = d.travel(EARTH, NATURE, vi.fn());
+    await vi.waitFor(() => expect(root().dataset.trip).toBe('dive'));
+    const away = d.travel(EARTH, LIST, vi.fn());   // skips the dive
+    await Promise.all([diving, away]);
+    expect(built.filter((v) => v.level === 'section')).toHaveLength(0);
+  });
+
   it('glides into a habitat on the same scene: no rebuild, one swap, the new level', async () => {
     const ANIMALS = { level: 'section', section: 'animals' };
     const SAVANNA = { level: 'habitat', section: 'animals', slug: 'savanna' };

@@ -9,7 +9,7 @@ import { buildProps } from '../habitats/props.js';
 import { animalSpots, olaSpot } from '../habitats/layout.js';
 import { createHerd } from '../animals/herd.js';
 import { flyArc } from '../island/travel.js';
-import { createTrip, easeInOut, easeOut } from '../core/trip.js';
+import { createTrip, easeInOut } from '../core/trip.js';
 import { createTurntable } from '../earth/controls.js';
 import { createOla } from '../actors/ola.js';
 import { createOlaMotion } from '../actors/ola-motion.js';
@@ -17,13 +17,11 @@ import { seeded } from '../core/random.js';
 import { soften } from '../core/soften.js';
 import { disposeObject } from '../core/dispose.js';
 import { projectAnchors } from '../ui/project.js';
-import { DEFAULT_SKY, skyLook } from '../island/sky.js';
-import { setSnow, setRainGrey } from '../island/looks.js';
+import { DEFAULT_SKY } from '../island/sky.js';
 import { createRain, createSnow } from '../island/weather.js';
 import { createNight } from '../island/night.js';
-import { createSkyBlend } from '../island/sky-blend.js';
-import { createFeather } from '../island/feather.js';
-import { visibleFeathers, islandFeather } from '../app/quests.js';
+import { createSkyRig } from '../island/sky-rig.js';
+import { createFeathers } from '../island/feathers.js';
 import { viewHeight, startTurn } from '../island/view.js';
 
 const LOOK = new THREE.Vector3(0.4, 0.1, 0.4);
@@ -67,16 +65,6 @@ export function createScene({
   const habitatOf = new Map(data.island.habitats.flatMap((h) => h.animals.map((a) => [a, h.id])));
 
   const scene = new THREE.Scene();
-  const hemi = new THREE.HemisphereLight('#ffffff', '#cfe0cf', 1.3);
-  const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
-  sun.position.set(6, 10, 4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 0.5, far: 60 });
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.02;
-  scene.add(hemi, sun);
-
   const world = new THREE.Group();
   world.name = 'AnimalsIsland';
   scene.add(world);
@@ -108,19 +96,20 @@ export function createScene({
 
   const night = createNight({ rand: seeded(11) });
   world.add(night.group);
+  const onLand = (x, z) => land.inland(x, z) > 0.6 && land.heightAt(x, z) > -0.3;
+  const skyRig = createSkyRig({
+    scene,
+    world,
+    night,
+    start: startSky,
+    makeWeather: (kind) => {
+      if (kind === 'rain') return createRain({ rand: seeded(9), onLand, heightAt: land.heightAt, keepOut });
+      if (kind === 'snow') return createSnow({ rand: seeded(9) });
+      return null;
+    },
+  });
 
-  const featherModels = new Map();
-  for (const f of data.feathers ?? []) {
-    const model = createFeather();
-    model.position.set(f.x, f.y, f.z);
-    model.userData.featherId = f.id;
-    model.userData.baseY = f.y;
-    model.visible = false;
-    world.add(model);
-    featherModels.set(f.id, model);
-  }
-  const collected = new Set(feathersFound);
-  const sizeFeather = (model) => model.scale.setScalar(Math.max(easeOut(model.userData.grow ?? 1), 1e-3));
+  const feathers = createFeathers(data, world, feathersFound);
 
   // Ola: standing (awake or resting at night) or flying between habitats.
   const guide = createOla({ pose: 'wave' });
@@ -154,9 +143,8 @@ export function createScene({
     return new THREE.Vector3(p.x, Math.max(land.heightAt(p.x, p.z), land.inland(p.x, p.z) > 0 ? 0 : -0.3), p.z);
   };
 
-  let sky = { ...DEFAULT_SKY };
   function showStanding(position) {
-    const sleepy = sky.time === 'night';
+    const sleepy = skyRig.sky.time === 'night';
     guide.position.copy(position);
     resting.position.copy(position);
     guide.visible = !sleepy;
@@ -210,62 +198,14 @@ export function createScene({
   let wasStill = false;
 
   // ---------- sky ----------
-  let weather = null;
-  let weatherKind = 'sun';
-  let leaving = null;
-  const blend = createSkyBlend(startSky);
-  const onLand = (x, z) => land.inland(x, z) > 0.6 && land.heightAt(x, z) > -0.3;
-  function makeWeather(kind) {
-    if (kind === 'rain') return createRain({ rand: seeded(9), onLand, heightAt: land.heightAt, keepOut });
-    if (kind === 'snow') return createSnow({ rand: seeded(9) });
-    return null;
-  }
-  function dropWeather(effect) {
-    world.remove(effect.group);
-    disposeObject(effect.group);
-  }
-  function paintLook(state) {
-    hemi.color.set(state.hemi.sky);
-    hemi.groundColor.set(state.hemi.ground);
-    hemi.intensity = state.hemi.intensity;
-    sun.color.set(state.sun.color);
-    sun.intensity = state.sun.intensity;
-    sun.position.set(...state.sun.position);
-    setSnow(world, state.snow);
-    setRainGrey(world, state.rain);
-    night.setAmount(state.night, state.night * (1 - state.rain - state.snow));
-    weather?.setAmount(state[weatherKind]);
-    leaving?.effect.setAmount(state[leaving.kind]);
-  }
   function applySky(next, { instant = false } = {}) {
-    const wasNight = sky.time === 'night';
-    sky = { weather: next.weather, time: next.time };
-    if (sky.weather !== weatherKind) {
-      const back = leaving?.kind === sky.weather ? leaving.effect : null;
-      if (leaving && !back) dropWeather(leaving.effect);
-      leaving = weather ? { effect: weather, kind: weatherKind } : null;
-      weatherKind = sky.weather;
-      weather = back ?? makeWeather(sky.weather);
-      if (weather && !back) world.add(weather.group);
-    }
-    blend.set(sky, { instant });
-    if (instant && leaving) {
-      dropWeather(leaving.effect);
-      leaving = null;
-    }
-    paintLook(blend.state);
+    const before = skyRig.set(next, { instant });
+    const sky = skyRig.sky;
     herd.setSky(sky, { instant });
-    const showing = new Set(visibleFeathers(data, sky, [...collected]).map((f) => f.id));
-    for (const [id, model] of featherModels) {
-      if (showing.has(id) && !model.visible) {
-        model.userData.grow = instant ? 1 : 0;
-        sizeFeather(model);
-      }
-      model.visible = showing.has(id);
-    }
+    feathers.show(sky, { instant });
     if (!trip) {
       showStanding(olaNow());
-      if (!instant && wasNight !== (sky.time === 'night')) bounce();   // wakes up or settles down with a bounce
+      if (!instant && (before.time === 'night') !== (sky.time === 'night')) bounce();   // wakes up or settles down with a bounce
     }
   }
   applySky(startSky, { instant: true });
@@ -293,10 +233,7 @@ export function createScene({
         else items.push({ id: `animal:${a.slug}`, kind: 'animal', text: a.name, found: metSet.has(a.slug) });
       }
     }
-    for (const [id, model] of featherModels) {
-      if (model.visible) items.push({ id: `feather:${id}`, kind: 'feather', text: '🪶', label: 'Golden feather' });
-    }
-    return items;
+    return [...items, ...feathers.labelItems()];
   }
   const pinPoints = new Map(land.habitats.map((h) => [h.id, new THREE.Vector3(h.x, h.sea ? 0.35 : Math.max(0, land.heightAt(h.x, h.z)) + 0.6, h.z)]));
 
@@ -315,10 +252,7 @@ export function createScene({
     }
     const ola = flyer.visible ? flyer : resting.visible ? resting : guide;
     points.push({ id: 'ola', position: ola.position.clone().add(HEAD).applyMatrix4(world.matrixWorld), visible: true });
-    for (const [id, model] of featherModels) {
-      if (!model.visible) continue;
-      points.push({ id: `feather:${id}`, position: model.position.clone().add(new THREE.Vector3(0, 0.45, 0)).applyMatrix4(world.matrixWorld), visible: true });
-    }
+    for (const p of feathers.points()) points.push({ ...p, position: p.position.applyMatrix4(world.matrixWorld) });
     const projected = projectAnchors(points, camera, size);
     if (current && !flyer.visible) {
       // Ola's bubble opens away from the habitat's middle, over open ground instead of over the animals.
@@ -338,7 +272,7 @@ export function createScene({
     scene.updateMatrixWorld();
     camera.updateMatrixWorld();
     raycaster.setFromCamera(ndc, camera);
-    const [feather] = raycaster.intersectObjects([...featherModels.values()].filter((m) => m.visible), true);
+    const [feather] = raycaster.intersectObjects(feathers.models, true);
     if (feather) {
       let o = feather.object;
       while (o && !o.userData.featherId) o = o.parent;
@@ -407,20 +341,10 @@ export function createScene({
     get section() { return section; },
     /** The habitat in view, or null on the whole island. */
     get habitat() { return current; },
-    get sky() { return { ...sky }; },
-    get skyColors() {
-      const { top, bottom } = skyLook(sky);
-      return { top, bottom };
-    },
+    get sky() { return skyRig.sky; },
+    get skyColors() { return skyRig.colors; },
     setSky(next) { applySky(next, { instant: reduceMotion() }); },
-    collectFeather(id) {
-      const model = featherModels.get(id);
-      const key = islandFeather(data, { id });
-      if (!model || collected.has(key)) return false;
-      collected.add(key);
-      model.visible = false;
-      return true;
-    },
+    collectFeather(id) { return feathers.collect(id); },
     /** Find a hidden animal (its 👀 was tapped). True the first time. */
     find(slugToFind) {
       const done = herd.find(slugToFind, { instant: reduceMotion() });
@@ -489,42 +413,20 @@ export function createScene({
       guide.rotation.y = FACE_CAMERA - angles.yaw;
       resting.rotation.y = FACE_CAMERA - angles.yaw;
       const still = reduceMotion();
-      const landNow = still && blend.blending;
-      if (landNow) blend.set(sky, { instant: true });
-      if (landNow || blend.step(dt)) {
-        paintLook(blend.state);
-        if (!blend.blending && leaving) {
-          dropWeather(leaving.effect);
-          leaving = null;
-        }
-      }
+      skyRig.step(dt, still);
       if (still !== wasStill) herd.setStill(still);
       if (still && !wasStill) {
         for (const m of olaMotions) m.rest();
         night.rest();
-        for (const model of featherModels.values()) {
-          model.userData.grow = 1;
-          model.scale.setScalar(1);
-        }
+        feathers.rest();
       }
       wasStill = still;
       if (!still) {
         herd.update(dt);
         for (let i = 0; i < olas.length; i++) if (olas[i].visible) olaMotions[i].update(dt);
-        weather?.update(dt, time);
-        leaving?.effect.update(dt, time);
-        if (night.group.visible) night.update(dt, time);
-        for (const model of featherModels.values()) {
-          if (!model.visible) continue;
-          model.rotation.y += dt * 1.2;
-          model.position.y = model.userData.baseY + Math.sin(time * 2) * 0.05;
-        }
+        skyRig.animate(dt, time);
       } else herd.update(0);
-      for (const model of featherModels.values()) {
-        if (!model.visible) continue;
-        model.userData.grow = Math.min(1, (model.userData.grow ?? 1) + dt / 0.4);
-        sizeFeather(model);
-      }
+      feathers.update(dt, time, still);
     },
     dispose() {
       trip?.skip();
