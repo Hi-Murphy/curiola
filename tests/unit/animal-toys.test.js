@@ -52,6 +52,58 @@ describe('Feed it', () => {
     expect(toy.meter).toBe(0);
   });
 
+  it('cheers from the mouth after the third meal, in bits small beside the food', () => {
+    const stage = fakeStage();
+    const holder = new THREE.Group();                                  // the scene scales the model's wrapper
+    holder.scale.setScalar(stage.scale);
+    holder.add(stage.model);
+    const toy = createFeed({ stage, choices: FOODS, rand: () => 0.5 });
+    let foodSize = 0;
+    for (let i = 0; i < FEEDS; i++) {
+      toy.press(place(toy, FOODS, true));
+      holder.updateMatrixWorld(true);
+      foodSize = stage.model.getObjectByName('Food').getWorldScale(new THREE.Vector3()).x;
+      run(toy, 1.3);
+    }
+    const burst = stage.model.getObjectByName('FeedBurst');
+    expect(burst.visible).toBe(true);
+    holder.updateMatrixWorld(true);
+    const mouth = stage.mouth.clone().applyMatrix4(stage.model.matrixWorld);
+    const matrix = new THREE.Matrix4();
+    const piece = new THREE.Vector3();
+    const pieceScale = new THREE.Vector3();
+    burst.geometry.computeBoundingSphere();
+    for (let i = 0; i < burst.count; i++) {
+      burst.getMatrixAt(i, matrix);
+      matrix.premultiply(burst.matrixWorld);
+      matrix.decompose(piece, new THREE.Quaternion(), pieceScale);
+      expect(piece.distanceTo(mouth)).toBeLessThan(0.4);                 // just out of the mouth
+      const across = 2 * burst.geometry.boundingSphere.radius * pieceScale.x;
+      expect(across).toBeLessThan(foodSize / 4);                          // confetti beside the food, not pebbles
+      expect(across).toBeGreaterThan(foodSize / 30);
+    }
+  });
+
+  it('lets the cheer fall to the ground, not stop at the mouth', () => {
+    const stage = fakeStage();
+    const holder = new THREE.Group();
+    holder.scale.setScalar(stage.scale);
+    holder.add(stage.model);
+    const toy = createFeed({ stage, choices: FOODS, rand: () => 0.5 });
+    for (let i = 0; i < FEEDS; i++) {
+      toy.press(place(toy, FOODS, true));
+      run(toy, 1.3);
+    }
+    run(toy, 1);
+    holder.updateMatrixWorld(true);
+    const burst = stage.model.getObjectByName('FeedBurst');
+    const matrix = new THREE.Matrix4();
+    burst.getMatrixAt(0, matrix);
+    const piece = new THREE.Vector3().setFromMatrixPosition(matrix.premultiply(burst.matrixWorld));
+    const mouth = stage.mouth.clone().applyMatrix4(stage.model.matrixWorld);
+    expect(piece.y).toBeLessThan(mouth.y);
+  });
+
   it('sniffs and turns away from a wrong food, and asks for a hint', () => {
     const onHint = vi.fn();
     const toy = createFeed({ stage: fakeStage(), choices: FOODS, onHint });

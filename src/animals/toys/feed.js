@@ -22,7 +22,7 @@ export function shuffled(order, rand) {
 }
 
 /**
- * @param stage { model, mouth (Vector3 in the model's space), scale (the stage's scale for the model), toward (unit Vector3 to the camera, model space) }
+ * @param stage { model, mouth (Vector3 in the model's space), scale (the stage's scale for the model), floor (ground height, model space), toward (unit Vector3 to the camera, model space) }
  * @param choices [{ icon, label, right? }] from the page
  */
 export function createFeed({ stage, choices, rand = Math.random, reduceMotion = () => false, onDone = () => {}, onHint = () => {} }) {
@@ -31,8 +31,13 @@ export function createFeed({ stage, choices, rand = Math.random, reduceMotion = 
   let act = null;          // { kind: 'eat' | 'sniff', t, food } while something is happening
   let restUntil = -1;      // after done, presses wait this long (so a quick extra tap can't undo the cheer)
   let time = 0;
-  const burst = createBurst({ name: 'FeedBurst', count: 24, colors: ['#f6c35a', '#f29a9a', '#ffffff'], size: 0.035, rise: 1.6, spread: 0.6, rand });
+  // The cheer bursts from the mouth in stage units (like the food), and falls to the ground.
+  const burst = createBurst({
+    name: 'FeedBurst', count: 24, colors: ['#f6c35a', '#f29a9a', '#ffffff'], size: 0.035, rise: 1.6, spread: 0.6,
+    floor: (stage.floor - stage.mouth.y) * stage.scale, rand,
+  });
   burst.mesh.position.copy(stage.mouth);
+  burst.mesh.scale.setScalar(1 / stage.scale);
   stage.model.add(burst.mesh);
   // The food comes from in front (toward the camera, a little up) to the mouth; wrong food stops just short of it.
   const from = stage.mouth.clone().addScaledVector(stage.toward, 1.2 / stage.scale).add(new THREE.Vector3(0, 0.45 / stage.scale, 0));
@@ -92,7 +97,7 @@ export function createFeed({ stage, choices, rand = Math.random, reduceMotion = 
         fed += 1;
         order = shuffled(order, rand);
         if (fed >= FEEDS) {
-          burst.start(stage.mouth, { calm });
+          burst.start(new THREE.Vector3(), { calm });
           restUntil = time + REST_SECONDS;
           onDone();
         }
